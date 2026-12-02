@@ -112,11 +112,7 @@ pub fn run_cpu(candidates: &[CandidateMc], samples: u32, seed: u64) -> Vec<u64> 
     use rayon::prelude::*;
     candidates
         .par_iter()
-        .map(|c| {
-            kill_mc::kill_counts(&c.events, c.hp0, samples, seed)
-                .iter()
-                .sum::<u64>()
-        })
+        .map(|c| kill_mc::kill_count(&c.events, c.hp0, samples, seed))
         .collect()
 }
 
