@@ -83,6 +83,7 @@ export async function saveConfig(config: Record<string, unknown>): Promise<void>
       atk_up: Number(xinfa.atk_up) || 0,
       pofang_up: Number(xinfa.pofang_up) || 0,
       huixin_up: Number(xinfa.huixin_up) || 0,
+      gcd_base: Number(xinfa.gcd_base) || 0,
     },
     buff: {
       base_atk_pct: Number(buff.base_atk_pct) || 0,
