@@ -8,7 +8,6 @@ import type { SkillResultDTO, ValueSetDTO } from "./types";
 import { DEFAULT_COEFFICIENT, STORAGE_KEYS } from "./utils/constants";
 vi.mock("./api/commands");
 vi.mock("./components/ForumPage", () => ({ default: () => <div>论坛</div> }));
-vi.mock("./components/ComboPage", () => ({ default: () => <div>连招</div> }));
 vi.mock("./components/OptimizePage", () => ({ default: () => <div>导数</div> }));
 vi.mock("./components/SkillEditorPage", () => ({ default: () => <div>编辑器</div> }));
 const valueSet: ValueSetDTO = { id: "live", name: "正式服", level: 130, is_default: true, available: true, source: "data", coefficient: DEFAULT_COEFFICIENT };
@@ -55,6 +54,41 @@ it("未计算的新属性不能钉住旧结果；恢复后忽略迟到的计算�
   await click("开始计算"); await click("恢复基准");
   await act(async () => resolve(result(900))); expect(host.textContent).not.toContain("900"); expect(numberInput("基础攻击").value).toBe("2");
 });
+
+it("恢复同心法基准后，忽略排轴页仍在加载的预设", async () => {
+  const draftKey = `${STORAGE_KEYS.comboDraft}:mowen`;
+  const savedDraft = () => JSON.parse(localStorage.getItem(draftKey)!).data;
+  type Preset = Awaited<ReturnType<typeof api.loadComboPreset>>;
+  let resolvePreset!: (value: Preset) => void;
+  vi.mocked(api.loadComboPreset).mockImplementationOnce(() => new Promise((resolve) => { resolvePreset = resolve; }));
+  vi.mocked(api.listComboPresets).mockResolvedValue(["迟到预设"]);
+  vi.mocked(api.loadCombatBundle).mockResolvedValue({
+    skills: [],
+    combat: {
+      meta: { profession: "mowen", version: "test", note: "" },
+      form: [], qifeng: [], skill_combat: [], buff: [], miji: [],
+      qixue: [{ id: "qx_dongtian", name: "洞天", slot: 1 }],
+    },
+  });
+  await mount();
+  await click("开始计算");
+  await click("钉住基准");
+  await act(async () => host.querySelector<HTMLButtonElement>('button[title="排轴器"]')!.click());
+  await click("洞天");
+  expect(savedDraft().qixue).toEqual(["qx_dongtian"]);
+  const select = host.querySelector<HTMLOptionElement>('option[value="迟到预设"]')!.closest("select")!;
+  await act(async () => {
+    select.value = "迟到预设";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await act(async () => host.querySelector<HTMLButtonElement>('button[title="计算"]')!.click());
+  await click("恢复基准");
+  expect(savedDraft().qixue).toEqual([]);
+  await act(async () => resolvePreset({ name: "迟到预设", steps: [], flags: [{ position: 0, start: true }] }));
+  expect(savedDraft()).toMatchObject({ sequence: [], presetName: "", selectedPreset: "", qixue: [] });
+  expect(select.value).toBe("");
+});
+
 it("损坏存储安全回退；恢复时不会重新加载心法覆盖已保存修正", async () => {
   localStorage.setItem(STORAGE_KEYS.cockpit, '{"version":1,"data":{"form":{}}}');
   await mount(); await click("手动属性"); await edit("基础攻击", "42");
