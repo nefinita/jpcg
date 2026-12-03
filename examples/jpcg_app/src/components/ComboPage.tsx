@@ -27,9 +27,10 @@ interface Props {
   draft?: ComboDraft;
   onDraftChange?: Dispatch<SetStateAction<ComboDraft>>;
   configurationOnly?: boolean;
+  active?: boolean;
 }
 
-export default function ComboPage({ xinfaName, formData, draft: controlledDraft, onDraftChange, configurationOnly = false }: Props) {
+export default function ComboPage({ xinfaName, formData, draft: controlledDraft, onDraftChange, configurationOnly = false, active = true }: Props) {
   const [localDraft, setLocalDraft] = usePersistentState(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(xinfaName ?? "mowen")}`, defaultComboDraft, comboDraftSchema);
   const draft = controlledDraft ?? localDraft;
   const setDraft = onDraftChange ?? setLocalDraft;
@@ -239,13 +240,14 @@ export default function ComboPage({ xinfaName, formData, draft: controlledDraft,
   const [timelineError, setTimelineError] = useState<string | null>(null);
 
   const runTimeline = useCallback(async () => {
-    if (!formData) return;
+    if (!active || !formData) return;
     const revision = ++timelineRevision.current;
     setTimelineBusy(true);
     setTimelineError(null);
     setTimelineResult(null);
     try {
       const bundle = await api.loadCombatBundle(formData.xinfa_config.profession);
+      if (revision !== timelineRevision.current) return;
       const result = await api.calculateTimeline(buildTimelineRequest(formData, bundle, sequence, selMiji, selQixue, 50000, 12345));
       if (revision === timelineRevision.current) setTimelineResult(result);
     } catch (err) {
@@ -253,23 +255,21 @@ export default function ComboPage({ xinfaName, formData, draft: controlledDraft,
     } finally {
       if (revision === timelineRevision.current) setTimelineBusy(false);
     }
-  }, [formData, combatBundle, sequence, selMiji, selQixue]);
+  }, [active, formData, combatBundle, sequence, selMiji, selQixue]);
 
   useLayoutEffect(() => {
     timelineRevision.current += 1;
     setTimelineResult(null);
     setTimelineError(null);
-    setTimelineBusy(Boolean(formData && sequence.length));
-    if (!formData || sequence.length === 0) {
-      setTimelineResult(null);
-      return;
-    }
+    const shouldRun = active && Boolean(formData) && sequence.length > 0;
+    setTimelineBusy(shouldRun);
+    if (!shouldRun) return;
     const timer = setTimeout(() => { void runTimeline(); }, 350);
     return () => {
       clearTimeout(timer);
       timelineRevision.current += 1;
     };
-  }, [runTimeline, formData, sequence.length]);
+  }, [active, runTimeline, formData, sequence.length]);
 
   const handleSavePreset = useCallback(async () => {
     if (!presetName.trim()) return;
