@@ -1,5 +1,5 @@
 import { buildTimelineRequest } from "../utils/timelineRequest";
-import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, type SetStateAction, type Dispatch } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, type SetStateAction, type Dispatch, type RefObject } from "react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import type {
@@ -26,10 +26,14 @@ interface Props {
   formData?: FormData | null;
   draft?: ComboDraft;
   onDraftChange?: Dispatch<SetStateAction<ComboDraft>>;
+  presetLoadRevision?: RefObject<number>;
   configurationOnly?: boolean;
 }
 
-export default function ComboPage({ xinfaName, formData, draft: controlledDraft, onDraftChange, configurationOnly = false }: Props) {
+export default function ComboPage({
+  xinfaName, formData, draft: controlledDraft, onDraftChange, presetLoadRevision: controlledPresetLoadRevision,
+  configurationOnly = false,
+}: Props) {
   const [localDraft, setLocalDraft] = usePersistentState(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(xinfaName ?? "mowen")}`, defaultComboDraft, comboDraftSchema);
   const draft = controlledDraft ?? localDraft;
   const setDraft = onDraftChange ?? setLocalDraft;
@@ -39,16 +43,17 @@ export default function ComboPage({ xinfaName, formData, draft: controlledDraft,
   }, [setDraft]);
   const { sequence, presetName, poolQuery } = draft;
   const collapsedGroups = useMemo(() => new Set(draft.collapsedGroups), [draft.collapsedGroups]);
-  const presetLoadRevision = useRef(0);
-  useLayoutEffect(() => () => { presetLoadRevision.current += 1; }, [xinfaName]);
+  const localPresetLoadRevision = useRef(0);
+  const presetLoadRevision = controlledPresetLoadRevision ?? localPresetLoadRevision;
+  useLayoutEffect(() => () => { presetLoadRevision.current += 1; }, [xinfaName, presetLoadRevision]);
   const setSequence = useCallback((update: SetStateAction<SequenceItem[]>) => {
     presetLoadRevision.current += 1;
     setDraftField("sequence", update);
-  }, [setDraftField]);
+  }, [presetLoadRevision, setDraftField]);
   const setPresetName = useCallback((value: string) => {
     presetLoadRevision.current += 1;
     setDraftField("presetName", value);
-  }, [setDraftField]);
+  }, [presetLoadRevision, setDraftField]);
   const setPoolQuery = useCallback((value: string) => setDraftField("poolQuery", value), [setDraftField]);
   const setCollapsedGroups = useCallback((update: SetStateAction<Set<string>>) => {
     setDraftField("collapsedGroups", (previous) => [...(typeof update === "function" ? update(new Set(previous)) : update)]);
@@ -294,6 +299,16 @@ export default function ComboPage({ xinfaName, formData, draft: controlledDraft,
     }
   }, [presetName, sequence, setDraftField]);
 
+  const [loadedPreset, setLoadedPreset] = useState<{ revision: number; name: string; sequence: SequenceItem[] } | null>(null);
+  useLayoutEffect(() => {
+    if (!loadedPreset) return;
+    setLoadedPreset(null);
+    // 等响应提交后再校验，避免 React 队列里已失效的响应先写入草稿。
+    if (loadedPreset.revision !== presetLoadRevision.current) return;
+    const { name, sequence } = loadedPreset;
+    setDraft((previous) => ({ ...previous, sequence, presetName: name, selectedPreset: name }));
+  }, [loadedPreset, presetLoadRevision, setDraft]);
+
   const handleLoadPreset = useCallback(async (name: string) => {
     const revision = ++presetLoadRevision.current;
     try {
@@ -305,14 +320,11 @@ export default function ComboPage({ xinfaName, formData, draft: controlledDraft,
         const step = preset.steps[i];
         if (step) restored.push({kind: "skill", skill: step.skill, overrides: step.overrides});
       }
-      // 同时更新预设标记和序列；外部恢复的草稿也不能被迟到结果覆盖。
-      setDraft((previous) => previous.sequence !== sequence || previous.presetName !== presetName
-        ? previous
-        : { ...previous, sequence: restored, presetName: name, selectedPreset: name });
+      setLoadedPreset({ revision, name, sequence: restored });
     } catch (err) {
       if (revision === presetLoadRevision.current) console.error(err);
     }
-  }, [setDraft, sequence, presetName]);
+  }, [presetLoadRevision]);
 
   const handleDeletePreset = useCallback(async (name: string) => {
     try {

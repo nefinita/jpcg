@@ -55,6 +55,7 @@ export default function App() {
   const [validatedRules, setValidatedRules] = useState<{ inputKey: string; catalog: GearCatalog; composition: GearComposition } | null>(null);
   const formData = cockpit.form;
   const [comboDraft, setComboDraft] = usePersistentState(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(formData.xinfa)}`, defaultComboDraft, comboDraftSchema);
+  const comboPresetLoadRevision = useRef(0);
   const [comboBusy, setComboBusy] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const optimizeLock = useRef(false);
@@ -171,6 +172,7 @@ export default function App() {
     ++requestRevision.current; ++actionRevision.current; setCalculating(false); setGearError("");
     const base = cockpit.baseline;
     if (base.comboDraft) {
+      ++comboPresetLoadRevision.current;
       if (base.form.xinfa === formData.xinfa) setComboDraft(base.comboDraft);
       else writePreference(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(base.form.xinfa)}`, JSON.stringify({ version: comboDraftSchema.version, data: base.comboDraft }));
     }
@@ -395,7 +397,10 @@ export default function App() {
         </> : <div className={styles.manualBody}><div className={styles.configPanel}>{configPanel}</div>{resultPanel}</div>}
       </div>
       {visitedPages.has("forum") && <div className={styles.residentPage} hidden={curPage !== "forum"}><ForumPage addToast={addToast} /></div>}
-      {visitedPages.has("combo") && <div className={styles.residentPage} hidden={curPage !== "combo"}><ComboPage key={formData.xinfa} xinfaName={formData.xinfa} formData={activeForm} draft={comboDraft} onDraftChange={setComboDraft} /></div>}
+      {visitedPages.has("combo") && <div className={styles.residentPage} hidden={curPage !== "combo"}>
+        <ComboPage key={formData.xinfa} xinfaName={formData.xinfa} formData={activeForm} draft={comboDraft}
+          onDraftChange={setComboDraft} presetLoadRevision={comboPresetLoadRevision} />
+      </div>}
       {visitedPages.has("optimize") && <div className={styles.residentPage} hidden={curPage !== "optimize"}><OptimizePage formData={activeForm} /></div>}
       {visitedPages.has("editor") && <div className={styles.residentPage} hidden={curPage !== "editor"}><SkillEditorPage addToast={addToast} /></div>}
     </div>
