@@ -7,8 +7,7 @@
 //   - GCD 用「通道（lane）」隔离：不同形态/双持等各自一条通道，互不阻塞。
 //   - 形态由数据驱动：FormDef + 技能 on_cast（切形态 / 额外 GCD 通道 / 锁技能），
 //     引擎不写任何门派分支。
-//   - dot：施加时快照进攻属性与加速（决定跳数、逐跳时间点、每跳基础伤害），
-//     每跳结算时用「当前」目标减伤重算（目标减伤实时）。
+//   - dot：施加时快照进攻属性和加速，结算时使用本次模拟的目标配置及单次施放的减伤覆盖。
 //   - 旧 engine.rs（按步累加）保持不动，作为兼容层。
 // ============================================================================
 
@@ -353,7 +352,7 @@ struct ActiveBuff {
     expires: f32,
 }
 
-/// dot 施加时快照（进攻侧），每跳按当前 hostile 重算
+/// DOT 施加时的进攻快照和逐跳时间。
 #[derive(Debug, Clone)]
 struct DotInstance {
     applied_at: f32,
@@ -380,7 +379,7 @@ struct DotInstance {
 }
 
 impl DotInstance {
-    fn tick_dice(&self, hostile: &HostilepileConfig, index: usize) -> DamageDice {
+    fn prepare_tick_dice(&self, hostile: &HostilepileConfig) -> impl Fn(usize) -> DamageDice {
         let mut hostile = hostile.clone();
         if let Some(value) = self.target_reduction {
             hostile.jianshang_bili = value;
@@ -395,31 +394,31 @@ impl DotInstance {
         );
         let damage = calc.q_cal();
         let crit_rate = (calc.guo_huixin() + self.skill.huixin_up as f32 / 100.0).clamp(0.0, 1.0);
-        let fixed = self.skill.has_critical_strike;
-        if damage.dot_jumps.is_empty() {
-            DamageDice {
-                g: damage.g_damage,
-                h: damage.h_damage,
-                rate: crit_rate,
-                fixed,
-                q: damage.q_damage,
-                lost_hp_factor: self.skill.lost_hp_zhenshishanghai,
-            }
-        } else {
-            let base_q = damage.dot_jumps.first().copied().unwrap_or(1);
-            let jq = damage.dot_jumps.get(index).copied().unwrap_or(0);
+        let dice = DamageDice {
+            g: damage.g_damage,
+            h: damage.h_damage,
+            rate: crit_rate,
+            fixed: self.skill.has_critical_strike,
+            q: damage.q_damage,
+            lost_hp_factor: self.skill.lost_hp_zhenshishanghai,
+        };
+        let jumps = damage.dot_jumps;
+        let base_q = jumps.first().copied();
+        move |index| {
+            let Some(base_q) = base_q else {
+                return dice;
+            };
+            let jq = jumps.get(index).copied().unwrap_or(0);
             let ratio = if base_q > 0 {
                 jq as f32 / base_q as f32
             } else {
                 1.0
             };
             DamageDice {
-                g: (damage.g_damage as f32 * ratio) as u32,
-                h: (damage.h_damage as f32 * ratio) as u32,
-                rate: crit_rate,
-                fixed,
+                g: (dice.g as f32 * ratio) as u32,
+                h: (dice.h as f32 * ratio) as u32,
                 q: jq,
-                lost_hp_factor: self.skill.lost_hp_zhenshishanghai,
+                ..dice
             }
         }
     }
@@ -1392,13 +1391,15 @@ impl<'a> Sim<'a> {
             }
         }
 
-        // ---- dot 逐跳结算（每跳用当前 hostile 重算减伤） ----
+        // 同一实例各跳共用进攻快照、目标配置和本次施放覆盖。
         for dot in &self.dots {
+            let mut tick_dice = None;
             for (i, &t) in dot.tick_times.iter().enumerate() {
                 if t > self.input.window {
                     continue;
                 }
-                let dice = dot.tick_dice(&self.input.hostile, i);
+                let dice =
+                    tick_dice.get_or_insert_with(|| dot.prepare_tick_dice(&self.input.hostile))(i);
                 self.events.push(TimelineEvent {
                     time: t,
                     owner_step: dot.step_index,
@@ -1945,7 +1946,7 @@ mod tests {
         sk.dot_flag = 1;
         sk.dot_interval = 2.0;
         sk.dot_duration = 18.0;
-        sk.dot_up = 0.0;
+        sk.dot_up = 0.12;
         let input = base_input(
             vec![timing(sk.clone(), "default")],
             vec![TimelineAction::cast(1, 0)],
@@ -1972,15 +1973,23 @@ mod tests {
         )
         .q_cal();
         let expected_sum: f64 = expected.dot_jumps.iter().map(|d| *d as f64).sum();
-        let tick_sum: f64 = result
+        let tick_dice: Vec<_> = result
             .events
             .iter()
             .filter_map(|e| match &e.kind {
-                TimelineEventKind::DotTick { damage, .. } => Some(*damage as f64),
+                TimelineEventKind::DotTick { dice, .. } => Some(*dice),
                 _ => None,
             })
-            .sum();
-        assert!((expected_sum - tick_sum).abs() < 1.0);
+            .collect();
+        assert_eq!(result.total_damage, expected_sum);
+        assert_eq!(tick_dice.len(), expected.dot_jumps.len());
+        assert!(expected.dot_jumps[0] > 0);
+        for (dice, &q) in tick_dice.iter().zip(&expected.dot_jumps) {
+            let ratio = q as f32 / expected.dot_jumps[0] as f32;
+            assert_eq!(dice.q, q);
+            assert_eq!(dice.g, (expected.g_damage as f32 * ratio) as u32);
+            assert_eq!(dice.h, (expected.h_damage as f32 * ratio) as u32);
+        }
     }
 
     #[test]

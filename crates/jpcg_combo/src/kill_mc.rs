@@ -3,7 +3,7 @@
 //! - 同一 `seed` 下，所有候选/所有序列共用同一组随机流（common random numbers），
 //!   保证不同配装之间的比较公平且可复现。
 //! - 标量实现是唯一参考；x86 AVX-512 实现逐位同序（parity 单测保证）。
-//! - 返回值是「每个事件的击杀数」，由调用方按事件→动作 step 的归属累加成曲线。
+//! - 时间轴按事件记录击杀数来构造曲线，配装调优只累计最终击杀数。
 
 /// 单个伤害事件的掷点参数。
 ///
@@ -39,7 +39,18 @@ fn seed32(seed: u64) -> u32 {
 /// 标量参考实现。
 pub fn kill_counts_scalar(events: &[McEvent], hp0: f32, samples: u32, seed: u32) -> Vec<u64> {
     let mut out = vec![0u64; events.len()];
-    for s in 0..samples {
+    tally_scalar(events, hp0, 0..samples, seed, |e, count| out[e] += count);
+    out
+}
+
+fn tally_scalar(
+    events: &[McEvent],
+    hp0: f32,
+    samples: std::ops::Range<u32>,
+    seed: u32,
+    mut record: impl FnMut(usize, u64),
+) {
+    for s in samples {
         let mut hp = hp0;
         let base = seed ^ s.wrapping_mul(0x85EB_CA6B);
         for (e, ev) in events.iter().enumerate() {
@@ -57,12 +68,11 @@ pub fn kill_counts_scalar(events: &[McEvent], hp0: f32, samples: u32, seed: u32)
                 }
             }
             if hp <= 0.0 {
-                out[e] += 1;
+                record(e, 1);
                 break;
             }
         }
     }
-    out
 }
 
 /// AVX-512 实现（16 样本一条向量；运行时检测后调用）。
@@ -77,8 +87,21 @@ pub unsafe fn kill_counts_avx512(
     samples: u32,
     seed: u32,
 ) -> Vec<u64> {
-    use std::arch::x86_64::*;
     let mut out = vec![0u64; events.len()];
+    tally_avx512(events, hp0, samples, seed, |e, count| out[e] += count);
+    out
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx512f,avx512dq,avx512vl,avx512bw")]
+fn tally_avx512(
+    events: &[McEvent],
+    hp0: f32,
+    samples: u32,
+    seed: u32,
+    mut record: impl FnMut(usize, u64),
+) {
+    use std::arch::x86_64::*;
     let nb = events.len();
     let full = (samples / 16) * 16;
     let hp0v = _mm512_set1_ps(hp0);
@@ -137,7 +160,7 @@ pub unsafe fn kill_counts_avx512(
             }
             let dead = _mm512_cmp_ps_mask(hp, zero, _CMP_LE_OQ) & !killed;
             if dead != 0 {
-                out[e] += dead.count_ones() as u64;
+                record(e, u64::from(dead.count_ones()));
                 killed |= dead;
                 if killed == 0xFFFF {
                     break;
@@ -146,34 +169,8 @@ pub unsafe fn kill_counts_avx512(
         }
         s += 16;
     }
-    // 余数（samples 非 16 倍数时）走标量，保证与参考实现一致。
-    if full < samples {
-        // 尾部样本的 base 与标量公式里 s 保持一致。
-        for t in full..samples {
-            let mut hp = hp0;
-            let base = seed ^ t.wrapping_mul(0x85EB_CA6B);
-            for (e, ev) in events.iter().enumerate() {
-                let r = mix32(base ^ (e as u32).wrapping_mul(0xC2B2_AE35));
-                let u = (r >> 8) as f32 * (1.0 / 16_777_216.0);
-                let dmg = if u < ev.rate { ev.h } else { ev.g };
-                hp -= dmg as f32;
-                if hp < 0.0 {
-                    hp = 0.0;
-                }
-                if ev.lost > 0.0 && hp > 0.0 {
-                    hp -= (hp0 - hp) * ev.lost;
-                    if hp < 0.0 {
-                        hp = 0.0;
-                    }
-                }
-                if hp <= 0.0 {
-                    out[e] += 1;
-                    break;
-                }
-            }
-        }
-    }
-    out
+    // 从 full 继续使用原样本编号，保证尾部随机序列与标量参考一致。
+    tally_scalar(events, hp0, full..samples, seed, record);
 }
 
 /// 必须覆盖 target_feature 声明的完整指令子集。
@@ -191,21 +188,39 @@ pub fn avx512_available() -> bool {
     }
 }
 
-/// 击杀计数入口：x86 上优先 AVX-512，否则标量。
+/// 按首次击杀发生的事件计数，供时间轴构造击杀曲线。
 pub fn kill_counts(events: &[McEvent], hp0: f64, samples: u32, seed: u64) -> Vec<u64> {
+    let mut out = vec![0u64; events.len()];
+    tally_kills(events, hp0, samples, seed, |e, count| out[e] += count);
+    out
+}
+
+/// 累计所有路径的击杀总数，供只比较最终击杀率的配装调优使用。
+pub fn kill_count(events: &[McEvent], hp0: f64, samples: u32, seed: u64) -> u64 {
+    let mut total = 0;
+    tally_kills(events, hp0, samples, seed, |_, count| total += count);
+    total
+}
+
+fn tally_kills(
+    events: &[McEvent],
+    hp0: f64,
+    samples: u32,
+    seed: u64,
+    record: impl FnMut(usize, u64),
+) {
+    if events.is_empty() || samples == 0 {
+        return;
+    }
     let hp0 = hp0 as f32;
     let seed = seed32(seed);
-    if events.is_empty() || samples == 0 {
-        return vec![0u64; events.len()];
-    }
     #[cfg(target_arch = "x86_64")]
-    {
-        if avx512_available() {
-            // SAFETY: 已确认 target_feature 声明的全部 AVX-512 子集可用。
-            return unsafe { kill_counts_avx512(events, hp0, samples, seed) };
-        }
+    if avx512_available() {
+        // SAFETY: 已确认 target_feature 声明的全部 AVX-512 子集可用。
+        unsafe { tally_avx512(events, hp0, samples, seed, record) };
+        return;
     }
-    kill_counts_scalar(events, hp0, samples, seed)
+    tally_scalar(events, hp0, 0..samples, seed, record);
 }
 
 #[cfg(test)]
@@ -231,9 +246,35 @@ mod tests {
         assert!(a.iter().sum::<u64>() > 0);
     }
 
+    #[test]
+    fn total_matches_scalar_curve_with_fixed_seed() {
+        let mut events = events();
+        events.push(McEvent {
+            g: 1000,
+            h: 1000,
+            rate: 1.0,
+            lost: 0.0,
+        });
+        let seed = 0x1234_5678_9abc_def0;
+        assert_eq!(kill_count(&[], 9000.0, 50_000, seed), 0);
+        for hp0 in [0.0, 9000.0, 100_000.0] {
+            for samples in [0, 1, 15, 16, 87, 50_000] {
+                let expected = kill_counts_scalar(&events, hp0, samples, seed32(seed));
+                assert_eq!(
+                    kill_count(&events, f64::from(hp0), samples, seed),
+                    expected.iter().sum::<u64>()
+                );
+                assert_eq!(
+                    kill_counts(&events, f64::from(hp0), samples, seed),
+                    expected
+                );
+            }
+        }
+    }
+
     #[cfg(target_arch = "x86_64")]
     #[test]
-    fn avx512_matches_scalar_scalar_only_when_16_aligned() {
+    fn avx512_matches_scalar_when_16_aligned() {
         if !avx512_available() {
             return;
         }
