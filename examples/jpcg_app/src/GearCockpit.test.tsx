@@ -486,9 +486,9 @@ it.each([false, true])("调优期间锁定整个编辑区，完成或失败后�
   expect(host.textContent).not.toContain("调优期间已锁定配装、属性和连招");
 });
 
-async function prepareOptimizeTest() {
+async function prepareOptimizeTest(hp: Partial<ReturnType<typeof defaultCockpit>["form"]["hostile"]> = { target_hp: 1000 }, metric = "window_dps") {
   const state = saved();
-  state.form.hostile.target_hp = "1000";
+  Object.assign(state.form.hostile, hp);
   localStorage.setItem(STORAGE_KEYS.cockpit, JSON.stringify({ version: 2, data: state }));
   const draft = defaultComboDraft(); draft.sequence = [{ kind: "flag", flag: "start" }];
   localStorage.setItem(`${STORAGE_KEYS.comboDraft}:mowen`, JSON.stringify({ version: 3, data: draft }));
@@ -497,7 +497,7 @@ async function prepareOptimizeTest() {
   await render(); await wait(); await wait();
   await act(async () => {
     const select = section("调优设置").querySelector<HTMLSelectElement>("select")!;
-    select.value = "window_dps";
+    select.value = metric;
     select.dispatchEvent(new Event("change", { bubbles: true }));
   });
 }
@@ -546,6 +546,33 @@ it("准备阶段停止后不启动后端调优，空请求也可靠解锁", asyn
   await click("自动调优");
   expect(host.querySelector("[inert]")).toBeNull();
   expect(host.textContent).toContain("请先在排轴器编辑连招");
+});
+
+it.each([
+  { label: "有最大和当前血量但未填旧目标血量", target_hp: "", max_hp: 2400, current_hp: 1200, expected: true },
+  { label: "只有旧版目标血量", target_hp: 2400, max_hp: "", current_hp: "", expected: true },
+  { label: "只填写当前血量", target_hp: "", max_hp: "", current_hp: 1200, expected: false },
+])("击杀率调优使用时间轴的满血输入：$label", async ({ label: _label, expected, ...hp }) => {
+  await prepareOptimizeTest(hp, "kill_probability");
+  vi.mocked(api.optimizeGear).mockResolvedValue({
+    best: null, baseline: { composed: fixture.cases[0].composed, score: 0 }, pareto: [],
+    delta: null, complete: true, stop_reason: "exhausted",
+    progress: { visited: 1, evaluated: 1, combinations: 1 }, warnings: [],
+  });
+  await click("自动调优");
+  if (expected) {
+    expect(api.optimizeGear).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(api.optimizeGear).mock.lastCall?.[0]).toMatchObject({
+      objective: { kind: "timeline", metric: "kill_probability",
+        request: { hostile: {
+          target_hp: Number(hp.target_hp), max_hp: Number(hp.max_hp), current_hp: Number(hp.current_hp),
+        } },
+      },
+    });
+  } else {
+    expect(api.optimizeGear).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("击杀率目标需要先设置目标");
+  }
 });
 
 it("从调优设置导出的 JSON 包含当前约束和计算平台", async () => {

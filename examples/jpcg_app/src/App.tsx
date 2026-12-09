@@ -229,8 +229,11 @@ export default function App() {
       addToast("配装、属性计算或职业规则尚未就绪", "warning"); return null;
     }
     if (!comboDraft.sequence.length) { addToast("请先在排轴器编辑连招", "warning"); return null; }
-    const targetHp = Number(formData.hostile?.target_hp) || 0;
-    if (opts.metric === "kill_probability" && targetHp <= 0) { addToast("击杀率目标需要先设置目标血量", "warning"); return null; }
+    const config = toCalculateRequest(calculation.form);
+    // 与时间轴击杀率口径一致：最大血量优先，旧目标血量作为回退。
+    if (opts.metric === "kill_probability" && config.hostile.max_hp <= 0 && config.hostile.target_hp <= 0) {
+      addToast("击杀率目标需要先设置目标最大血量或目标血量", "warning"); return null;
+    }
     const arenaSet = catalog.sets.find((x) => x.source === "mingjian" && x.kind === "armor");
     const requiredSets: Record<string, number> = opts.arena4 && arenaSet ? { [arenaSet.id]: 4 } : {};
     const stats: Record<string, { min?: number; max?: number }> = opts.hasteMin != null ? { jiasu: { min: opts.hasteMin } } : {};
@@ -241,13 +244,13 @@ export default function App() {
     const request = buildTimelineRequest(calculation.form, bundle, comboDraft.sequence, comboDraft.miji ?? [], comboDraft.qixue ?? [], samples, samples > 0 ? 12345 : null);
     return {
       loadout,
-      config: toCalculateRequest(calculation.form),
+      config,
       objective: { kind: "timeline", request, metric },
       constraints: { sources: ["mingjian", "weiwang", "baowu"], allow_upgraded: true, locked: [], banned: [], required_sources: {}, banned_sources: {}, stats, allow_cross_source_2plus2: true, required_sets: requiredSets },
       max_combinations: 1_000_000,
       compute: opts.compute,
     };
-  }, [catalog, loadout, compatible, rulesCurrent, cockpit.calculation, desiredGearKey, comboDraft, formData, addToast]);
+  }, [catalog, loadout, compatible, rulesCurrent, cockpit.calculation, desiredGearKey, comboDraft, addToast]);
 
   const handleCancelOptimize = useCallback(async () => {
     optimizeCancelled.current = true;
