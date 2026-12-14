@@ -13,7 +13,7 @@ jpcg_api.workspace = true
 jpcg_combo.workspace = true
 pollster = "1.0"
 rayon.workspace = true
-wgpu = "30"
+wgpu = "31"
 
 [lints]
 workspace = true
