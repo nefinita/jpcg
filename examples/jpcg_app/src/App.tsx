@@ -16,8 +16,9 @@ import StatusBar from "./components/StatusBar";
 import Toast from "./components/Toast";
 import { IconBug, IconCalc } from "./components/icons";
 import { toCalculateRequest } from "./utils/normalize";
-import { buildTimelineRequest } from "./utils/timelineRequest";
+import { buildTimelineRequest, timelineInputKey } from "./utils/timelineRequest";
 import { usePersistentState, writePreference, readPreference } from "./hooks/usePersistentState";
+import { useTimelineCalculation } from "./hooks/useTimelineCalculation";
 import { cockpitSchema, defaultCockpit, comboDraftSchema, defaultComboDraft } from "./state/cockpit";
 import SnapshotDiff from "./components/SnapshotDiff";
 import type { GearCatalog, GearLoadout, GearComposition, OptimizeOptions, GearOptimizeResult, GearOptimizeRequest, GearTimelineMetric } from "./types/gear";
@@ -56,7 +57,6 @@ export default function App() {
   const formData = cockpit.form;
   const [comboDraft, setComboDraft] = usePersistentState(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(formData.xinfa)}`, defaultComboDraft, comboDraftSchema);
   const comboPresetLoadRevision = useRef(0);
-  const [comboBusy, setComboBusy] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const optimizeLock = useRef(false);
   const optimizeCancelled = useRef(false);
@@ -183,7 +183,7 @@ export default function App() {
       return { ...previous, mode: base.mode ?? "manual", form: base.manualForm ?? base.form,
         loadouts: base.loadout ? { ...previous.loadouts, [base.loadout.school]: base.loadout } : previous.loadouts,
         calculation: base, manualReady: true, manualHydration: { xinfa: true, coefficient: true },
-        combo: base.comboResult && base.comboDraft ? { inputKey: JSON.stringify({ request: toCalculateRequest(base.form), sequence: base.comboDraft.sequence, miji: base.comboDraft.miji, qixue: base.comboDraft.qixue }), result: base.comboResult } : undefined };
+        combo: base.comboResult && base.comboDraft ? { inputKey: timelineInputKey(base.form, base.comboDraft), result: base.comboResult } : undefined };
     });
     setRestoreRevision((value) => value + 1); setStatus("已恢复钉住时的配装、属性与结果");
   };
@@ -339,12 +339,20 @@ export default function App() {
   };
   const composition = cockpit.calculation?.mode === "gear" && cockpit.calculation.loadout?.school === formData.xinfa ? cockpit.calculation.composition : undefined;
   const activeForm = gearMode ? (compatible && rulesCurrent && !stale && cockpit.calculation?.mode === "gear" ? cockpit.calculation.form : null) : formData;
-  const comboKey = JSON.stringify({ request: activeForm ? toCalculateRequest(activeForm) : null, sequence: comboDraft.sequence, miji: comboDraft.miji, qixue: comboDraft.qixue });
+  const comboKey = timelineInputKey(activeForm, comboDraft);
+  const comboCalculation = useTimelineCalculation({
+    form: activeForm,
+    draft: comboDraft,
+    inputKey: comboKey,
+    saved: cockpit.combo,
+    active: curPage === "calc" || curPage === "combo",
+    onResult: saveComboResult,
+  });
   const resultPanel = <div className={styles.resultPanel}>
-    <SnapshotDiff snapshot={cockpit.baseline} calculation={cockpit.calculation} stale={stale} calculating={calculating || comboBusy}
+    <SnapshotDiff snapshot={cockpit.baseline} calculation={cockpit.calculation} stale={stale} calculating={calculating || comboCalculation.busy}
       onToggle={() => setCockpit((previous) => ({ ...previous, baseline: previous.baseline ? null : previous.calculation ? { ...previous.calculation, comboDraft, comboResult: previous.combo?.inputKey === comboKey ? previous.combo.result : undefined } : null }))} onRestore={restoreBaseline} />
-    <CockpitCombo form={activeForm} draft={comboDraft} inputKey={comboKey} saved={cockpit.combo} baseline={cockpit.baseline?.comboResult}
-      active={curPage === "calc"} onResult={saveComboResult} onBusy={setComboBusy} />
+    <CockpitCombo draft={comboDraft} result={comboCalculation.result} error={comboCalculation.error} busy={comboCalculation.busy}
+      form={activeForm} baseline={cockpit.baseline?.comboResult} />
     <ResultTable results={results} baseline={cockpit.baseline?.results} calculating={calculating} />
   </div>;
   const configPanel = <ConfigPanel key={restoreRevision} form={formData} onFormChange={setFormData}
@@ -407,7 +415,9 @@ export default function App() {
       {visitedPages.has("forum") && <div className={styles.residentPage} hidden={curPage !== "forum"}><ForumPage addToast={addToast} /></div>}
       {visitedPages.has("combo") && <div className={styles.residentPage} hidden={curPage !== "combo"}>
         <ComboPage key={formData.xinfa} xinfaName={formData.xinfa} formData={activeForm} draft={comboDraft}
-          onDraftChange={setComboDraft} presetLoadRevision={comboPresetLoadRevision} />
+          onDraftChange={setComboDraft} presetLoadRevision={comboPresetLoadRevision}
+          timelineResult={comboCalculation.result} timelineBusy={comboCalculation.busy}
+          timelineError={comboCalculation.error} onRetryTimeline={comboCalculation.retry} />
       </div>}
       {visitedPages.has("optimize") && <div className={styles.residentPage} hidden={curPage !== "optimize"}><OptimizePage formData={activeForm} /></div>}
       {visitedPages.has("editor") && <div className={styles.residentPage} hidden={curPage !== "editor"}><SkillEditorPage addToast={addToast} /></div>}

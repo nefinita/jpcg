@@ -87,7 +87,7 @@ it("合成失败显示错误且保留上次结果，TOML 导入调用宿主后�
   expect(saved().loadouts.mowen.choices).toEqual(fixture.cases[0].composed.loadout.choices);
 });
 
-it("连招在驾驶台计算，配置页不计算；钉住恢复连招草稿与击杀率", async () => {
+it("连招由共享入口按当前页计算；跨页复用结果，钉住恢复连招草稿与击杀率", async () => {
   const draft = defaultComboDraft();
   draft.sequence = [{ kind: "skill", skill: { skill_name: "测试连招", skill_id: 1, sub_id: 0, base_damage1: 1, base_damage2: 1, atk_xishu: 1, watk_xishu: 0, hit_up: 0, huixin_up: 0, huixiao_up: 0, wushifangyu: 0, wushihuajin: 0, dot_flag: 0, has_critical_strike: false, lost_hp_zhenshishanghai: 0 }, overrides: null }];
   localStorage.setItem(`${STORAGE_KEYS.comboDraft}:mowen`, JSON.stringify({ version: 1, data: draft }));
@@ -95,8 +95,8 @@ it("连招在驾驶台计算，配置页不计算；钉住恢复连招草稿与�
   await render(); await wait(); await wait();
   expect(section("连招结果").textContent).toContain("击杀率 50.0%"); await click("钉住基准");
   await act(async () => host.querySelector<HTMLButtonElement>('button[title="排轴器"]')!.click());
-  await click("追加连招"); await wait(); expect(api.calculateTimeline).toHaveBeenCalledTimes(1);
   vi.mocked(api.calculateTimeline).mockResolvedValue({ events: [], steps: [], total_damage: 12000, window_dps: 0, skipped_actions: 0, final_kill_prob: .8, kill_prob_curve: [] });
+  await click("追加连招"); await wait(); expect(api.calculateTimeline).toHaveBeenCalledTimes(2);
   await act(async () => host.querySelector<HTMLButtonElement>('button[title="计算"]')!.click()); await wait();
   expect(section("连招结果").textContent).toContain("Δ +30.0 个百分点");
   const count = vi.mocked(api.calculateTimeline).mock.calls.length;
