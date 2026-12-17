@@ -1,5 +1,16 @@
 import type { FormData, SequenceItem, CombatBundleDTO, TimelineRequestDTO } from "../types";
+import type { ComboDraft } from "../state/cockpit";
 import { toCalculateRequest } from "./normalize";
+
+/** 同一份面板与连招跨页面复用一个结果；草稿中的展示状态不参与计算键。 */
+export function timelineInputKey(form: FormData | null, draft: ComboDraft): string {
+  return JSON.stringify({
+    request: form ? toCalculateRequest(form) : null,
+    sequence: draft.sequence,
+    miji: draft.miji,
+    qixue: draft.qixue,
+  });
+}
 
 /** 由当前面板 + 战斗 overlay + 连招序列组装时间轴请求（排轴器与配装调优共用）。 */
 export function buildTimelineRequest(

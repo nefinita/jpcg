@@ -1,11 +1,14 @@
-import { act, StrictMode } from "react";
+import { act, StrictMode, useCallback, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ComboPage from "./ComboPage";
 import * as api from "../api/commands";
-import { defaultManualForm } from "../state/cockpit";
+import { defaultManualForm, defaultComboDraft, comboDraftSchema } from "../state/cockpit";
+import { usePersistentState } from "../hooks/usePersistentState";
+import { useTimelineCalculation } from "../hooks/useTimelineCalculation";
+import { timelineInputKey } from "../utils/timelineRequest";
 import { STORAGE_KEYS } from "../utils/constants";
-import type { SkillPoolItemDTO } from "../types";
+import type { SkillPoolItemDTO, TimelineResultDTO } from "../types";
 vi.mock("../api/commands");
 const skill: SkillPoolItemDTO = { skill_name: "测试技·一", skill_id: 1, sub_id: 0, base_damage1: 10, base_damage2: 20, atk_xishu: 1, watk_xishu: 0, hit_up: 0, huixin_up: 0, huixiao_up: 0, wushifangyu: 0, wushihuajin: 0, dot_flag: 0, has_critical_strike: false, lost_hp_zhenshishanghai: 0 };
 const form = defaultManualForm();
@@ -28,7 +31,16 @@ beforeEach(() => {
   vi.mocked(api.listComboPresets).mockResolvedValue(["已保存"]);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
-async function mount(xinfa = "mowen", revision = 0) { await act(async () => root.render(<ComboPage key={`${xinfa}-${revision}`} xinfaName={xinfa} formData={form} />)); }
+function ComboPageHarness({ xinfa }: { xinfa: string }) {
+  const [draft, setDraft] = usePersistentState(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(xinfa)}`, defaultComboDraft, comboDraftSchema);
+  const [saved, setSaved] = useState<{ inputKey: string; result: TimelineResultDTO }>();
+  const inputKey = timelineInputKey(form, draft);
+  const onResult = useCallback((key: string, result: TimelineResultDTO) => setSaved({ inputKey: key, result }), []);
+  const calculation = useTimelineCalculation({ form, draft, inputKey, saved, active: true, onResult });
+  return <ComboPage xinfaName={xinfa} formData={form} draft={draft} onDraftChange={setDraft}
+    timelineResult={calculation.result} timelineBusy={calculation.busy} timelineError={calculation.error} onRetryTimeline={calculation.retry} />;
+}
+async function mount(xinfa = "mowen", revision = 0) { await act(async () => root.render(<ComboPageHarness key={`${xinfa}-${revision}`} xinfa={xinfa} />)); }
 async function click(text: string) {
   const button = [...host.querySelectorAll<HTMLElement>("button, [data-skill-card]")]
     .find((b) => b.textContent === text || b.title === text || b.getAttribute("data-skill-name") === text)!;
@@ -249,6 +261,7 @@ it("输入变化清空已完成时间轴，失败可重试且不显示旧伤害"
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("后端拒绝选择");
     vi.mocked(api.calculateTimeline).mockResolvedValue({ events: [], steps: [], total_damage: 654321, window_dps: 2181, skipped_actions: 0 });
     await click("重试模拟");
+    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
     expect(host.textContent).toContain("654,321");
     expect(host.querySelector('[role="alert"]')).toBeNull();
   } finally { vi.useRealTimers(); }
@@ -364,7 +377,7 @@ it("并发加载预设只保留最后选择，重挂载仍是新预设", async (
   vi.mocked(api.loadComboPreset)
     .mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }))
     .mockResolvedValueOnce({ name: "新预设", steps: [{ skill: newer, overrides: null }] });
-  await act(async () => root.render(<StrictMode><ComboPage key="mowen-0" xinfaName="mowen" formData={form} /></StrictMode>));
+  await act(async () => root.render(<StrictMode><ComboPageHarness key="mowen-0" xinfa="mowen" /></StrictMode>));
   await selectPreset("旧预设");
   await selectPreset("新预设");
   expect(host.querySelector("select")!.value).toBe("新预设");

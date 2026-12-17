@@ -61,13 +61,10 @@ export default function SkillEditorPage({ addToast }: Props) {
   });
 
   useEffect(() => {
-    api.listProfessions().then(setProfessionOptions).catch(() => {});
+    let cancelled = false;
+    api.listProfessions().then((value) => { if (!cancelled) setProfessionOptions(value); }).catch(() => {});
+    return () => { cancelled = true; };
   }, []);
-
-  useEffect(() => {
-    if (professionOptions.length > 0) return;
-    api.listProfessions().then(setProfessionOptions).catch(() => {});
-  }, [professionOptions.length]);
 
   const loadData = useCallback(async (prof: string) => {
     const revision = ++loadRevision.current;
