@@ -12,6 +12,9 @@
 > `version` = 应用版本（含 `v` 前缀，如 `v2.1.0`）；`data_version` = `update.toml` 中声明的数据版本，
 > 当前由 `manifest-gen --version` 写入，等于发布 tag（如 `v2.1.0`）。
 
+> 本文记录旧 Tauri 更新服务器的接口。当前 GPUI 通过 GitHub Release 分发 Windows 和 macOS 安装包，Linux 自行编译，未接入该服务器。
+> GPUI 的 `dist/data_manifest.toml` 从 `dist/data` 生成（见下文的“数据文件”）。
+
 ## 客户端 URL 约定（与 `jpcg_update` 实现一致）
 
 | 用途 | 稳定版 | Beta |
@@ -24,7 +27,7 @@
 
 ## 部署 stage 目录结构（`deploy-gen` 输出）
 
-`release.yml` 的 package job 以 GitHub Release 资产为输入调 `deploy-gen` 生成可直接落位的 stage：
+旧版部署使用 `deploy-gen` 生成以下 stage 布局。
 
 ### 稳定版（版本目录式）
 
@@ -119,23 +122,12 @@ hash_type = "SHA256"
 
 ## 更新器二进制
 
-`jpcg_updater` 在 Tauri bundle 中通过 `externalBin` 包含，构建前需按 **host-triple 后缀**
-复制到 `examples/jpcg_app/src-tauri/binaries/`（`make updater` 一步完成）：
+GPUI 安装包把 `jpcg_updater` 与 `jpcg_gpui` 放在同一目录：macOS 的 `莫问PVP计算器.app/Contents/MacOS/`、
+Windows 安装文件夹与 Linux 便携目录。`jpcg_core::host::update::locate_updater` 先读
+`JPCG_UPDATER_PATH`，再找 exe 同目录的 `jpcg_updater` / `jpcg_updater.exe`。根目录
+`make package` 会同时编译并装入两者。
 
-```json
-"externalBin": ["binaries/jpcg_updater"]
-```
-
-```sh
-make updater
-# 等价手工命令：
-cargo build -p jpcg_updater
-cp target/debug/jpcg_updater \
-  examples/jpcg_app/src-tauri/binaries/jpcg_updater-$(rustc -vV | grep host | cut -d' ' -f2)
-```
-
-> Release 也会单独上传 updater 二进制资产；服务端通道 stage（`deploy-gen` 输出）只编排
-> app 二进制 + 模块 dll + 数据，不包含 updater。
+旧 Tauri 使用带 host-triple 后缀的 externalBin。GPUI 在安装包内携带更新器，不单独上传更新器或旧通道包。
 
 ## 数据文件
 
@@ -155,7 +147,7 @@ hash = "sha256hex值"
 hash_type = "SHA256"
 ```
 
-- 清单递归覆盖 `data/` 下的所有文件，包括 `AGENTS.md`、`shuxing/`、`combat/`、`gear/`、`values/` 等；生成前必须移除不想发布的本地缓存、嵌套副本和中间产物
+- `manifest-gen` 不自行排除文件：直接对 `./data` 生成清单会包含 `AGENTS.md`、`_template`、证据截图等非运行内容。GPUI 的 `make package` 先 `stage-data` 到 `dist/data`（只含 `data/values/` 与含 `shuxing.toml` 的职业目录），再把该目录交给 `manifest-gen`
 - 客户端按 hash 差量下载；stable 存 `{data_version}/data/`，beta 存 `data/`
 - 数据版本（`data_version`）用于数据更新判断；shuxing 文件内另有 `[version]` 记录等级、赛季（若适用）与修改日期
 

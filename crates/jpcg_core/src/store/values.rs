@@ -3,7 +3,7 @@
 //
 // 真源：data/values/index.toml + 同目录快照文件（随 data 通道下发）。
 // 兜底：本地缺失/损坏时回退内置（jpcg_const::level_constant::CURRENT，
-//       即体验服·苍生铸世一测），UI 通过 source="builtin" 可见来源。
+//       即正式服·50级），UI 通过 source="builtin" 可见来源。
 //
 // 解析策略：白名单严格解析（deny_unknown_fields），换算分母必须 > 0，
 //           pvp_global_jianshang ∈ [0,1]；任一不合法即整体回退并告警。
@@ -23,9 +23,9 @@ use serde::Deserialize;
 use super::paths::values_dir;
 
 const INDEX_FILENAME: &str = "index.toml";
-/// 内置兜底值集的 id / 显示名（与 data/values/cszj-exp-260908.toml 同源）
-pub const BUILTIN_ID: &str = "builtin-cszj-exp-260908";
-pub const BUILTIN_NAME: &str = "体验服·苍生铸世一测";
+/// 内置兜底值集的 id / 显示名（与 data/values/live-50.toml 同源）
+pub const BUILTIN_ID: &str = "builtin-live-50";
+pub const BUILTIN_NAME: &str = "正式服·50级";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -348,8 +348,19 @@ mod tests {
     use crate::store::paths::values_dir_from_env;
     use std::path::{Path, PathBuf};
 
-    const EXP: &str = include_str!("../../../../data/values/cszj-exp-260908.toml");
-    const LIVE: &str = include_str!("../../../../data/values/live-130.toml");
+    const EXP: &str = include_str!("../../../../data/values/live-50.toml");
+    const LIVE: &str = r#"
+level = 130
+pofang_xishu = 225957.6
+huixin_xishu = 197703.0
+huixiao_xishu = 72844.2
+yujin_xishu = 197703.0
+yuhui_xishu = 55123.2
+huajin_xishu = 30115.8
+fangyu_xishu = 126007.2
+pvp_global_jianshang = 0.9
+jiasu_xishu = 0.0
+"#;
     // 单测清单独立于正式数据维护，覆盖默认值、同等级备选和高等级快照的通用行为。
     const INDEX: &str = r#"
 default = "live-50"
@@ -475,7 +486,7 @@ file = "live-130.toml"
     fn invalid_snapshot_marks_unavailable_and_falls_back() {
         let t = TempData::new("invalid");
         // 分母置 0（校验失败）
-        let bad = LIVE.replace("huixin_xishu  = 197703.0", "huixin_xishu  = 0.0");
+        let bad = LIVE.replace("huixin_xishu = 197703.0", "huixin_xishu = 0.0");
         std::fs::write(t.values().join("live-130.toml"), bad).unwrap();
 
         let sets = list_from(t.values());
@@ -574,7 +585,7 @@ file = "live-130.toml"
 
     #[test]
     fn cache_recovers_after_invalid_snapshot_is_repaired() {
-        let bad = LIVE.replace("huixin_xishu  = 197703.0", "huixin_xishu  = 0.0");
+        let bad = LIVE.replace("huixin_xishu = 197703.0", "huixin_xishu = 0.0");
         assert_ne!(bad, LIVE);
         assert_cache_recovers_after_snapshot_repair("cache-invalid", Some(&bad));
     }
@@ -588,7 +599,7 @@ file = "live-130.toml"
         );
         // 改写同一快照文件（同 id、同路径）——mtime 变化应使缓存失效
         std::thread::sleep(std::time::Duration::from_millis(20));
-        let modified = LIVE.replace("huixin_xishu  = 197703.0", "huixin_xishu  = 111.0");
+        let modified = LIVE.replace("huixin_xishu = 197703.0", "huixin_xishu = 111.0");
         std::fs::write(t.values().join("live-130.toml"), modified).unwrap();
         assert_eq!(
             load_cached(t.values(), Some("live-130"))

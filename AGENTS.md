@@ -4,7 +4,7 @@
 
 ## 项目与 workspace
 
-JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ Tauri v2 + React 19 + TypeScript + Vite。`examples/jpcg_app/` 是正式桌面应用，不是可随意替换的示例。
+JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ GPUI 桌面应用。`examples/jpcg_gpui/` 是当前打包对象；`examples/jpcg_app/` 是保留作对照的旧 Tauri v2 + React 19 + TypeScript + Vite 应用，不参与 GPUI 打包。
 
 | 路径 | 职责 |
 | --- | --- |
@@ -16,7 +16,9 @@ JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ Tauri 
 | `crates/jpcg_const/` | 等级常数、药品/食物常量；独立版本 |
 | `crates/jpcg_update/` | App、data、模块库更新 |
 | `crates/jpcg_updater/` | 独立更新器，替换主程序并重启 |
-| `examples/jpcg_app/` | Tauri/React 桌面应用 |
+| `examples/jpcg_gpui/` | GPUI 桌面应用（当前打包对象） |
+| `examples/jpcg_app/` | 旧 Tauri/React 桌面应用（保留对照，不参与 GPUI 打包） |
+| `packaging/gpui/` | GPUI 打包模板（macOS Info.plist / AppIcon.icns、Windows NSIS 安装器与图标） |
 | `server_tools/` | `manifest-gen`、`deploy-gen`、`forum`、`json-to-toml` |
 | `data/` | 技能、时序、配装、值集与数据生产材料；规则见 `data/AGENTS.md` |
 
@@ -32,28 +34,30 @@ JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ Tauri 
 ## 常用命令
 
 ```sh
-make setup                 # npm ci；缓存默认在工作区 .cache/npm，可用 NPM_CACHE 覆盖
-make all                   # 前端 + updater + dynamic app/五模块 + static app
-make check-all             # fmt、clippy、模块、双模式、Rust/前端测试与构建
-make help
+make build                 # release 编译 jpcg_gpui + jpcg_updater → target/<build>/
+make package               # 当前平台打包（先 stage-data + data-manifest）
+make verify-package        # 校验 dist/data_manifest.toml 与当前平台包
+make check-all             # fmt、clippy、GPUI/workspace 测试、动态回归、当前平台打包与校验
+make help                  # 全部目标；BUILD=release|debug、DIST_DIR、ARCH 等可覆盖
 
-make build-static          # 静态链接引擎
-make build-dynamic         # 运行时加载模块
-make build-modules         # core / combo / gear / update / const 五个 cdylib
-make modules-dir           # dynamic app + 五模块到 target/<build>/modules/
+make stage-data            # 只整理运行数据 → dist/data/（不含 _template、skill-shots、raw-src、AGENTS.md）
+make data-manifest         # manifest-gen 基于 dist/data 生成 dist/data_manifest.toml
 
-cargo test --workspace
+cargo run --locked -p jpcg_gpui
+cargo test --locked --workspace --exclude jpcg_app
 cargo test -p jpcg_core -- golden
 cargo test -p jpcg_combo -p jpcg_core
 cargo test -p jpcg_gear --locked
 
-cd examples/jpcg_app
+# 旧 Tauri 对照前端（examples/jpcg_app/）：
 npm ci && npm test && npm run build
 npm run dev                # 仅 Vite，端口 1420
-npx tauri dev              # 完整桌面开发模式
+npx tauri dev              # 旧 Tauri 完整桌面开发模式
 ```
 
-前端统一使用 npm 与 `package-lock.json`。不要只改本地命令就引入 bun/pnpm；迁移包管理器必须同时评审 Makefile、Tauri、CI、发布、Dependabot、audit 和版本同步。
+旧 Tauri 对照前端统一使用 npm 与 `package-lock.json`。不要只改本地命令就引入 bun/pnpm；迁移包管理器必须同时评审 CI、Dependabot、audit 和版本同步。
+
+GPUI 打包由 `make package` 按宿主平台调用 `scripts/package-gpui.py`：macOS 生成安装到 `/Applications` 的 `.pkg`（`Contents/Resources/data` 随包），Windows 生成 NSIS 安装器（安装到一个文件夹，完成页可选桌面快捷方式），Linux 只生成便携 `.tar.gz`，不做安装器。`verify-package` 校验数据清单与当前平台产物；Windows 和 macOS 共用 `installers.yml` 构建发布包，Linux 保留 CI 源码构建和测试，便携包仅供本地自编译。
 
 发布/数据工具的常用入口：
 
@@ -76,10 +80,11 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 - 更新进度经 `HostEventsTable` / `jpcg_set_host_events`，前端事件名为 `update-progress`。
 - Tauri lib 名是 `jpcg_app_lib`；`withGlobalTauri=true`，前端使用 `window.__TAURI__`，CSP 当前关闭。
 
-### static / dynamic
+### 桌面链接方式
 
-- `static` 是默认特性；`dynamic` 经 `commands/ffi_bridge.rs`、`gear_bridge.rs` 等加载模块，不能在动态壳里又静态链接计算引擎。
-- core 加载优先级：显式环境变量 → exe 同目录 `modules/` → exe 同目录 → target 候选。gear 使用 `JPCG_GEAR_LIB`，core 使用 `JPCG_CORE_LIB`。
+- 当前 GPUI 应用 `examples/jpcg_gpui/` 直接链接 `jpcg_core` / `jpcg_combo` / `jpcg_gear` 的 Rust host API（`jpcg_core` 用 `default-features=false` 关闭 net，更新直接依赖 `jpcg_update`），不加载动态模块库。
+- 旧 Tauri 对照应用仍保留 static（默认）/ dynamic 双模式：`dynamic` 经 `commands/ffi_bridge.rs`、`gear_bridge.rs` 等加载模块，不能在动态壳里又静态链接计算引擎。
+- 旧 Tauri 动态模式的 core 加载优先级：显式环境变量 → exe 同目录 `modules/` → exe 同目录 → target 候选。gear 使用 `JPCG_GEAR_LIB`，core 使用 `JPCG_CORE_LIB`。
 - 新 DTO 能力若旧模块无法支持，要显式做能力探测并报错，不能静默走错公式。例如转换后的配装要求 `converted_attack_v1`。
 
 ### combo / timeline / gear
@@ -101,7 +106,9 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 - `saved_config.toml` 读写自 CWD，不是 exe 目录。
 - `toml_input()` 自动追加 `.toml`，调用方不要重复扩展名。
 - `player.jcsx` 是 `String`，前端清理数字字段时不得把它强制转成数字。
-- `tauri.conf.json` 的 `frontendDist` 与 updater `externalBin` 会在 app 编译时校验；优先用 make 目标保证前端 dist 和 updater sidecar 的构建顺序。static/dynamic app 均经 `cargo tauri build`，默认 release 产物在 `target/release/bundle/`，不要把临时构建产物放到源码目录或 `dev` 分支。
+- GPUI 打包只携带运行数据：`make stage-data` 输出 `dist/data/`，只含 `data/values/` 与含 `shuxing.toml` 的职业目录；`_template`、`skill-shots`、`raw-src`、`AGENTS.md` 与系统垃圾文件不进包。不要在 `data/` 里随手放松排除规则。
+- GPUI 的运行期可写数据根用 `jpcg_core::data_paths::data_root_writable()` 解析（`JPCG_DATA_DIR` → macOS 用户数据目录 → exe 同目录 `data/`）；GPUI 会话文件也写该根下的 `mowen-session.json`。不要把 `CARGO_MANIFEST_DIR` 等编译机源码路径烧进运行期路径，也不要把临时构建产物提交到 `dev` 分支。
+- 旧 Tauri 对照应用的 `tauri.conf.json` 的 `frontendDist` 与 updater `externalBin` 会在 app 编译时校验；旧 Tauri 应用不参与发布。`release.yml` 仅上传 Windows 安装版 exe 和 macOS pkg 到 GitHub Release，未接入旧更新服务器。
 
 ## 分支、版本与发布
 

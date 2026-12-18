@@ -1,7 +1,6 @@
 # scripts/ — 发布与版本同步脚本
 
-本目录包含项目发布/版本管理的自动化脚本。全部为普通 shell 脚本，**无需特殊系统权限**，
-只在你显式调用时在当前 git 仓库内执行。
+本目录包含项目发布/版本管理的自动化脚本与 GPUI 打包脚本。除 `package-gpui.py` 外为普通 shell 脚本，**无需特殊系统权限**，只在你显式调用时在当前 git 仓库内执行。
 
 ## 文件
 
@@ -9,6 +8,20 @@
 |------|------|
 | `release.sh` | 三分支发布脚本（`alpha`/`beta`/`release`）：测试 → bump 版本 → 聚合 CHANGELOG → commit + tag → 推 prep 分支并开 PR → 推 tag |
 | `sync-version.sh` | 读取 workspace 版本，同步到 package.json / tauri.conf.json / commands.ts 模拟串 / package-lock.json |
+| `package-gpui.py` | GPUI 打包：`stage-data`、`package-{macos,linux,windows}`、`verify`、`clean`（由根 `Makefile` 调用） |
+
+---
+
+## package-gpui.py（GPUI 打包）
+
+根目录 `make package` / `make verify-package` 会自动调用，通常不需要直接运行：
+
+- `stage-data`：只把运行数据复制到 `dist/data/`（`data/values/` 与含 `shuxing.toml` 的职业目录；`_template`、`skill-shots`、`raw-src`、`AGENTS.md` 与系统垃圾文件不进包）。
+- `package-macos`：构造 `莫问PVP计算器.app`（`Contents/MacOS/{jpcg_gpui,jpcg_updater}`、`Contents/Resources/data`），用 `pkgbuild` 和 `productbuild` 生成带发布者欢迎页、安装到 `/Applications` 的 `.pkg`；默认 ad-hoc 签名。
+- `package-windows`：调用 `makensis` 生成 NSIS 单文件夹安装器；完成页的桌面快捷方式复选框默认不勾选。
+- `package-linux`：仅供 Linux 用户自行编译后本地打包，GitHub Release 不分发 Linux 二进制。
+- `verify`：按 `dist/data_manifest.toml` 校验数据文件、SHA256 与平台包结构。
+- `clean`：只删除 `dist/`。
 
 ---
 
@@ -45,13 +58,13 @@ scripts/release.sh alpha
 **beta（公测）**
 ```sh
 git checkout beta && git pull origin beta
-scripts/release.sh beta            # → 打 beta tag（vX.Y.Z-beta.n），触发 beta 通道构建
+scripts/release.sh beta            # → 打 beta tag（vX.Y.Z-beta.n），触发 GitHub 预发布构建
 ```
 
 **release（稳定）**
 ```sh
 git checkout release && git pull origin release
-scripts/release.sh release         # → tag v2.1.0，触发 stable 通道构建
+scripts/release.sh release         # → tag v2.1.0，触发 GitHub 正式发布构建
 ```
 
 ### 脚本内部 8 步
@@ -97,10 +110,10 @@ scripts/release.sh release         # → tag v2.1.0，触发 stable 通道构建
 # 1. 日常：feature 合入 dev（经 PR）
 # 2. 公测：
 git checkout beta && git pull origin beta
-scripts/release.sh beta              # 打 vX.Y.Z-beta.n → beta 通道
+scripts/release.sh beta              # 打 vX.Y.Z-beta.n → GitHub 预发布
 # 3. 稳定版：
 git checkout release && git pull origin release
-scripts/release.sh release           # 打 v2.1.0 → stable 通道
+scripts/release.sh release           # 打 v2.1.0 → GitHub 正式发布
 # 4. hotfix：从 release 切，修后向前传播 release→beta→dev
 ```
 

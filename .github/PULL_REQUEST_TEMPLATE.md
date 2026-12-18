@@ -17,11 +17,12 @@
 
 ## 测试验证 (Verification)
 
-- [ ] `make check-all` 通过（fmt + clippy + 模块库 + 双模式构建 + 全量测试 + 前端 test/build）
+- [ ] `make check-all` 通过（fmt + clippy + GPUI/workspace 测试 + 动态回归 + 当前平台打包 + 校验）
 - [ ] 金标准回归：`cargo test -p jpcg_core -- golden`
 - [ ] `cargo fmt --all -- --check` 通过
-- [ ] `cargo clippy --workspace --all-targets` 通过（CI 不 `-D warnings`，但避免新增告警）
-- [ ] 前端 `npm test` + `npm run build` 通过
+- [ ] `cargo clippy --locked --workspace --exclude jpcg_app --all-targets` 通过（CI 不 `-D warnings`，但避免新增告警）
+- [ ] Linux 源码构建与测试、Windows 和 macOS 安装包校验通过
+- [ ] 如改动 `examples/jpcg_app/`：旧 Tauri 对照前端 `npm test` + `npm run build` 通过
 - [ ] 如有数据/模块版本变化，已更新对应 change 日志
 
 ## Change 日志

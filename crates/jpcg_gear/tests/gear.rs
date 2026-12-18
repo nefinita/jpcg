@@ -1076,3 +1076,56 @@ fn joint_json_session_matches_direct_engine_and_cli_stdout_is_clean() {
     assert_eq!(result["complete"], false);
     assert_eq!(result["stop_reason"], "cancelled");
 }
+
+#[cfg(feature = "engine")]
+#[test]
+fn mowen_50_weiwang_and_mingjian_armor_stack() -> Result<(), Box<dyn std::error::Error>> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    if std::env::var_os("JPCG_MOWEN_ARMOR_CHILD").is_none() {
+        let status = std::process::Command::new(std::env::current_exe()?)
+            .args(["--exact", "mowen_50_weiwang_and_mingjian_armor_stack"])
+            .env("JPCG_MOWEN_ARMOR_CHILD", "1")
+            .env("JPCG_DATA_DIR", &root)
+            .status()?;
+        assert!(status.success());
+        return Ok(());
+    }
+    let dir = root.join("mowen/gear");
+    let mut catalog = Catalog::load(&dir)?;
+    let mut gear: Loadout =
+        toml::from_str(&std::fs::read_to_string(dir.join("sample-loadout.toml"))?)?;
+    // 冰心头和裤子不参与计数，莫问名剑衣腰、威望手鞋各两件。
+    for slot in [Slot::Tou, Slot::Yi, Slot::Yao] {
+        select(&mut gear, slot, Source::Mingjian, Tier::Upgraded);
+    }
+    gear.choices
+        .iter_mut()
+        .find(|c| c.slot == Slot::Tou)
+        .ok_or("缺头部")?
+        .school = Some("bingxin".into());
+    let out = catalog.compose(&gear)?;
+    for id in ["weiwang-armor", "jingji-armor"] {
+        assert_eq!(out.set_counts[id], 2);
+        assert_eq!(
+            out.active_bonuses
+                .iter()
+                .filter(|b| b.set == id && b.threshold == 2)
+                .count(),
+            1
+        );
+    }
+    assert!(out.cooldowns.is_empty());
+    // 对照组仅替换两套防具的奖励，保留非零属性以满足目录校验。
+    for set in catalog.sets.iter_mut().filter(|s| s.kind == SetKind::Armor) {
+        for tier in &mut set.tiers {
+            tier.bonus2 = Stats {
+                gongji: 1,
+                ..Default::default()
+            };
+        }
+    }
+    let control = catalog.compose(&gear)?;
+    assert_eq!(out.stats.huixin, control.stats.huixin + 102);
+    assert_eq!(out.stats.pofang, control.stats.pofang + 102);
+    Ok(())
+}

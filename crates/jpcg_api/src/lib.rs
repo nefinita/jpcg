@@ -58,12 +58,14 @@ pub struct HostileConfigDTO {
     pub current_hp: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(default)]
 pub struct BuffConfigDTO {
     pub base_atk_pct: f32,
     pub huixin_pct: f32,
     pub huixiao_pct: f32,
+    /// 破防等级的相对增幅，先于等级换算。
+    pub pofang_dengji_pct: f32,
     pub pofang_pct: f32,
     pub wushi_fangyu_pct: f32,
     pub shanghai_pct: f32,

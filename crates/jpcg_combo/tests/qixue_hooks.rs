@@ -1261,3 +1261,38 @@ fn variant_skills_share_base_miji() {
             .all(|id| bianzheng.miji_ids.contains(id))
     );
 }
+
+#[test]
+fn mowen_sword_casts_ignore_music_books() -> Result<(), String> {
+    for (id, sub, name) in [
+        (14449, 18656, "剑·宫"),
+        (25225, 25225, "剑·商"),
+        (14451, 0, "剑·徵"),
+        (14452, 14455, "剑·羽"),
+        (40291, 40293, "剑·角"),
+    ] {
+        let mut request = req_instrument("jian", vec![], vec![cast(id, sub, name)]);
+        let combat = request.combat.as_ref().ok_or("缺少战斗数据")?;
+        let skill = combat
+            .skill_combat
+            .iter()
+            .find(|s| (s.skill_id, s.sub_id) == (id, sub))
+            .ok_or("缺少剑招")?;
+        assert!(skill.miji_ids.is_empty(), "{name}");
+        let base = jpcg_combo::timeline_host::calculate_timeline(request.clone())?;
+        assert!(!casts(&base).is_empty(), "{name}");
+        request.miji = [
+            "gong_cast1",
+            "gong_dmg4",
+            "shang_dmg4",
+            "zheng_dmg4",
+            "yu_dmg4",
+        ]
+        .map(String::from)
+        .to_vec();
+        let equipped = jpcg_combo::timeline_host::calculate_timeline(request)?;
+        assert_eq!(casts(&base), casts(&equipped), "{name}");
+        assert_eq!(base.total_damage, equipped.total_damage, "{name}");
+    }
+    Ok(())
+}

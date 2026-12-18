@@ -2,7 +2,7 @@
 # data/values/index.toml —— 数值集清单
 #
 # 运行期由客户端读取：选定值集 → 加载对应快照文件（本目录内）。
-# 随 data 通道（data_manifest）下发；客户端本地缺失时回退内置兜底（体验服一测）。
+# 随 data 通道（data_manifest）下发；客户端本地缺失时回退同值的内置 50 级兜底。
 #
 # 字段：
 #   default        — 默认值集 id（客户端未显式选择时使用）
@@ -17,8 +17,3 @@ name = "正式服·50级"
 level = 50
 file = "live-50.toml"
 
-[[value_sets]]
-id = "live-130"
-name = "正式服·130级"
-level = 130
-file = "live-130.toml"

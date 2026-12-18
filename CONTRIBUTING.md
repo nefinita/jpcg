@@ -1,6 +1,6 @@
 # JPCG 贡献指南
 
-JPCG 是一个剑网3 伤害计算器，采用**三分支线性**模型，Rust workspace + Tauri v2 桌面应用。
+JPCG 是一个剑网3 伤害计算器，采用**三分支线性**模型，Rust workspace + GPUI 桌面应用（`examples/jpcg_gpui/`；旧 Tauri/React 应用保留作对照）。
 
 ## 分支模型（三分支线性：release ⊂ beta ⊂ dev）
 
@@ -49,16 +49,17 @@ test(engine): ... build: ...       chore: ...         docs: ...
 ## 验证命令（合并前必须全绿）
 
 ```sh
-make check-all                  # fmt + clippy + 模块库 + 双模式构建 + 全量测试 + 前端 test/build
+make check-all                  # fmt + clippy + GPUI 测试 + 动态回归 + 当前平台打包 + 校验
 cargo test -p jpcg_core -- golden   # 金标准回归（计算数值锁定）
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets   # CI 与本地一致：不 -D warnings（既有告警暂不阻断）
-# 前端（examples/jpcg_app/）：
+cargo clippy --locked --workspace --exclude jpcg_app --all-targets   # CI 与本地一致：不 -D warnings（既有告警暂不阻断）
+# 旧 Tauri 对照前端（examples/jpcg_app/，CI 单独 job）：
 npm ci && npm test && npm run build     # vitest + tsc 类型检查 + vite build
 ```
 
-> 等价 make 目标：`make fmt-check` / `make clippy` / `make test` / `make frontend-test` /
-> `make frontend`；`make check-all` 已按顺序串联以上检查，失败即停。
+> `make check-all` 串联 fmt、clippy、GPUI/workspace 测试、动态回归和当前平台的 `make package` + `make verify-package`；失败即停。
+> 也可单独运行 `make fmt-check` / `make clippy` / `make test` / `make test-dynamic` / `make package` / `make verify-package`。
+> CI 在 Linux 构建并测试源码，Windows 和 macOS 的安装包共用 `installers.yml`。
 
 ## 版本管理
 
@@ -67,7 +68,7 @@ npm ci && npm test && npm run build     # vitest + tsc 类型检查 + vite build
 | 组件 | 版本方案 | 说明 |
 |------|---------|------|
 | 根 workspace（core/tag 源） | semver（当前 `2.1.0`） | 算法演进，**release tag / 安装包命名源** |
-| jpcg_app / jpcg_api / jpcg_combo / jpcg_update | 继承根 workspace | `version.workspace = true` 自动跟随 |
+| jpcg_gpui / jpcg_app / jpcg_api / jpcg_combo / jpcg_update | 继承根 workspace | `version.workspace = true` 自动跟随 |
 | jpcg_const | `等级.赛季.日期`（当前 `130.3.20260602`） | 策划调常量时更新日期位，独立版本 |
 | jpcg_updater | semver（当前 `2.1.0`） | 独立更新器，独立版本 |
 | data_manifest.data_version | `vX.Y.Z`（当前 `v2.1.0`） | 由 manifest-gen `--version` 写入，用于数据更新判断 |
@@ -86,23 +87,21 @@ npm ci && npm test && npm run build     # vitest + tsc 类型检查 + vite build
 版本阶段：dev=`X.Y.Z-alpha.n` → beta=`X.Y.Z-beta.n` → release=`X.Y.Z`
 
 1. **dev**（alpha）：日常集成，`scripts/release.sh alpha`（不 tag），或直接随 PR 合入
-2. **beta**（公测）：在 `beta` 分支 `scripts/release.sh beta` → 打 `vX.Y.Z-beta.n` → 触发 release.yml 走 beta 通道
+2. **beta**（公测）：在 `beta` 分支 `scripts/release.sh beta` → 打 `vX.Y.Z-beta.n` → 触发 release.yml 创建 GitHub 预发布
 3. **release**（稳定）：beta 公测稳定后，在 `release` 分支 `scripts/release.sh release` → 打 `vX.Y.Z` → stable 发布
 4. 三分支均受保护，`release.sh` **不直推目标分支**：先推 `prep/<版本>` 并开 PR，随后推 tag 触发 release.yml；review + squash 合并后版本提交落地目标分支
-5. tag 触发 release.yml：三平台矩阵构建 → 上传 GitHub Release 资产；package job 调 `server_tools/deploy-gen`
-   生成通道布局并打包 `jpcg-<channel>-<tag>.tgz`（+`.sha256`）上传同一 Release；服务器侧 webhook 拉取落位
-   （布局见 `server_manifest.md`）
+5. 两个安装包校验通过后统一上传 Windows setup.exe 和 macOS .pkg。Linux 从源码编译，旧更新通道包不再随标签发布。
 
 **hotfix**：从 `release` 切出 → 修后**向前传播** release→beta→dev（保持线性超集）
 
 ## 测试要求
 
 - 任何计算逻辑改动必须通过金标准（`engine/atkcal.rs::golden_tests`）
-- 新增功能建议补充单元/冒烟测试（core FFI 协议、dynamic 桥接、前端 vitest 已有先例）
+- 新增功能建议补充单元/冒烟测试（core FFI 协议、dynamic 桥接、旧 Tauri 对照前端的 vitest 已有先例）
 - 不得在库代码使用 `.unwrap()` / `.expect()`（用 `Result` / 安全默认值）
 
 ## Code style
 
 - 中文（拼音）字段名/注释/配置键（项目约定）
 - `rustfmt` 强制（CI `cargo fmt --check`）；`clippy` 以"不产生编译错误"为门禁，新代码应避免新增告警
-- 前端 React + TS，类型定义集中在 `src/types/index.ts`，命令调用在 `src/api/commands.ts`
+- 当前 GPUI 桌面应用在 `examples/jpcg_gpui/src/`（Rust）；旧 Tauri 对照前端是 React + TS，类型定义集中在 `examples/jpcg_app/src/types/index.ts`，命令调用在 `examples/jpcg_app/src/api/commands.ts`

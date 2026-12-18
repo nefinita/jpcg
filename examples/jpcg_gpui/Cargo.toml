@@ -1,0 +1,29 @@
+[package]
+name = "jpcg_gpui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+gpui = { version = "=0.3.0", features = ["font-kit"] }
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders", "wayland", "x11"] }
+jpcg_api.workspace = true
+jpcg_core = { workspace = true, default-features = false }
+jpcg_combo.workspace = true
+jpcg_compute.workspace = true
+jpcg_gear = { workspace = true, features = ["engine"] }
+jpcg_update.workspace = true
+reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "json", "rustls"] }
+rfd = "0.15.4"
+open = "5.4.5"
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+anyhow = "1.0.100"
+
+[target.'cfg(windows)'.build-dependencies]
+tauri-winres = "0.3.7"
+
+[lints]
+workspace = true

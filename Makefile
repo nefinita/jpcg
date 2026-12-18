@@ -1,258 +1,175 @@
 # ============================================================================
-# JPCG 构建矩阵
+# JPCG（GPUI）构建与打包
 #
-# 一键流程（干净检出后一条命令）：
-#   make all
-#     = setup → frontend → updater（复制到 Tauri externalBin 位置）
-#       → modules-dir（动态 app + 5 个模块库，动态 app 另存为 jpcg_app-dynamic）
-#       → build-static（最后落地：jpcg_app 为默认 static 变体）
+# 常用：
+#   make build              编译 release 的 jpcg_gpui 与同目录 jpcg_updater
+#   make package            当前平台安装包（macOS .pkg / Windows setup.exe / Linux tar.gz）
+#   make verify-package     校验 dist/ 中的数据清单与平台安装包
+#   make check-all          fmt + clippy + 测试 + 当前平台打包与校验
+#   make help               查看全部目标
 #
-# 目标一览：
-#   make setup         前端依赖安装（npm ci；缓存放 $(NPM_CACHE)，规避只读 $HOME）
-#   make frontend      前端构建（npm run build → examples/jpcg_app/dist/）
-#   make frontend-test 前端测试（npm test / vitest）
-#   make build-static  静态模式 app（编译期链接 jpcg_core；默认）
-#   make build-dynamic 动态模式 app（运行时 dlopen libjpcg_core）
-#   make build-modules 五个模块 cdylib（core / combo / update / const / gear）
-#   make modules-dir   动态 app + 5 个模块库，复制到 $(MODULES_DIR)
-#   make updater       构建 jpcg_updater 并复制到 app 的 externalBin 位置
-#   make test          cargo test --workspace + dynamic 模式库测试
-#   make fmt-check     rustfmt 检查
-#   make clippy        clippy 静态检查（与 CI 一致，不 -D warnings）
-#   make check-all     fmt + clippy + 构建 + 全量测试 + 前端 test/build
+# 产物在 $(DIST_DIR)（可用 make DIST_DIR=dist 覆盖）：
+#   dist/data/                                  只含运行数据（无 _template/截图/原始资料）
+#   dist/data_manifest.toml                     manifest-gen 基于 dist/data 生成
+#   dist/JPCG-<version>-macos-<arch>.pkg         莫问PVP计算器.app（Contents/Resources/data）安装到 /Applications
+#   dist/JPCG-<version>-windows-<arch>-setup.exe NSIS 安装到一个文件夹；完成页可选桌面快捷方式
+#   dist/JPCG-<version>-linux-<arch>.tar.gz     便携目录，仅编译打包，不做安装器
 #
-# 两种 app 构建模式（见 examples/jpcg_app/src-tauri/Cargo.toml）：
-#   static  — 编译期链接 jpcg_core（默认，日常开发）
-#   dynamic — dlopen libjpcg_core.{dylib,so,dll}（B 模式：更新只换 dll）
-#
-# 依赖顺序（重要）：
-#   前端 dist 在编译期嵌入 app（tauri frontendDist），因此 build-static /
-#   build-dynamic 依赖 frontend，frontend / frontend-test 依赖 setup 安装的
-#   node_modules。默认 goal 仍是 build-static（保持既有 `make` 行为）。
-#   Tauri 的 build script（tauri-build）在**每次**编译 app 时都会校验
-#   frontendDist 并复制 externalBin sidecar，缺一即构建失败（不是只在
-#   `tauri build`/打包阶段才需要）。因此所有会编译 app 的目标（build-static /
-#   build-dynamic / clippy / test）都挂 $(APP_BUILD_DEPS) = frontend + updater
-#   作为前置，干净检出后单跑其中任一目标都不会缺 updater sidecar。
-#   build-static / build-dynamic 统一经 cargo tauri build 执行 beforeBuildCommand、
-#   编译 app 并生成平台 bundle，不再用裸 cargo build 代替完整 Tauri 打包。
-#   static/dynamic 编译输出同名 target/$(BUILD)/jpcg_app，后构建者覆盖前者，
-#   因此：modules-dir 在构建 dynamic 后先把它另存为 jpcg_app-dynamic，`all`
-#   再把 build-static 放到最后，一键结束后 jpcg_app=默认 static、
-#   jpcg_app-dynamic=dynamic 变体，两种产物同时存在（无需额外 target 目录）。
-#
-# 产物布局（BUILD=release 默认；显式 BUILD=debug 时落在 target/debug/）：
-#   target/$(BUILD)/jpcg_app                      app 本体（make all 后为默认 static 变体）
-#   target/$(BUILD)/bundle/                       Tauri 平台 app / 安装包及随包 data 资源
-#   target/$(BUILD)/jpcg_app-dynamic[.exe]        dynamic 变体（modules-dir 另存，便于对比/发布）
-#   target/$(BUILD)/libjpcg_{core,combo,update,const,gear}.{so,dylib}
-#   target/$(BUILD)/jpcg_*.dll                    五个模块库（动态模式/跨语言/增量更新）
-#   target/$(BUILD)/modules/                      上述 5 个库的副本（动态模式加载首选）
-#   examples/jpcg_app/dist/                       前端静态资源（编译期嵌入 app）
-#   examples/jpcg_app/src-tauri/binaries/jpcg_updater-<host-triple>[.exe]
-#                                                 Tauri externalBin（打包必需）
+# 可用变量：BUILD=release|debug、CARGO_JOBS=N、DIST_DIR=路径、ARCH=架构、
+#   MACOS_CODESIGN_IDENTITY（默认 '-' ad-hoc；留空跳过签名）、
+#   MACOS_PKG_SIGN_IDENTITY、MAKENSIS、PYTHON。
+# 详细发布说明见 README.md 的「编译与运行」章节。
 # ============================================================================
 
-SHELL := /bin/bash
-
-APP_DIR := examples/jpcg_app/src-tauri
-FRONTEND_DIR := examples/jpcg_app
-BUILD ?= release
+.DEFAULT_GOAL := help
 
 CARGO ?= cargo
-NPM ?= npm
-# $HOME 只读环境下的 npm 缓存（必须在工作区内）；可用 `make NPM_CACHE=/path ...` 覆盖
-NPM_CACHE ?= $(CURDIR)/.cache/npm
-# 默认在 node_modules 内 stamp 新于 package.json/package-lock.json 时跳过 npm ci；
-# FORCE_SETUP=1 强制重装（等价于每次都跑 npm ci）
-FORCE_SETUP ?= 0
-CARGO_JOBS ?=
+BUILD ?= release
+DIST_DIR ?= dist
 
-CARGO_BUILD_FLAGS :=
-TAURI_BUILD_FLAGS :=
-TAURI_CARGO_FLAGS :=
-ifeq ($(BUILD),release)
-CARGO_BUILD_FLAGS += --release
-else
-TAURI_BUILD_FLAGS += --debug
-endif
-ifneq ($(CARGO_JOBS),)
-CARGO_BUILD_FLAGS += -j$(CARGO_JOBS)
-TAURI_CARGO_FLAGS += -j$(CARGO_JOBS)
-endif
-
-UNAME_S := $(shell uname -s)
-EXE_SUFFIX :=
 ifeq ($(OS),Windows_NT)
-EXE_SUFFIX := .exe
-else ifneq (,$(filter MINGW% MSYS% CYGWIN%,$(UNAME_S)))
-EXE_SUFFIX := .exe
+HOST_PLATFORM := windows
+PYTHON ?= python
+SHELL := bash
+else
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+HOST_PLATFORM := macos
+else ifeq ($(UNAME_S),Linux)
+HOST_PLATFORM := linux
+else
+$(error 不支持的主机平台 '$(UNAME_S)'；仅支持 macOS、Linux 与 Windows Git Bash)
+endif
+PYTHON ?= python3
 endif
 
-HOST_TRIPLE := $(shell rustc -vV 2>/dev/null | sed -n 's/^host: //p')
+ifeq ($(BUILD),release)
+CARGO_PROFILE := --release
+else ifeq ($(BUILD),debug)
+CARGO_PROFILE :=
+else
+$(error BUILD 只支持 release 或 debug，收到 '$(BUILD)')
+endif
 
-BIN_DIR := target/$(BUILD)
-MODULES_DIR ?= $(BIN_DIR)/modules
-MODULES := jpcg_core jpcg_combo jpcg_update jpcg_const jpcg_gear
-APP_BIN := $(BIN_DIR)/jpcg_app$(EXE_SUFFIX)
-APP_DYN := $(BIN_DIR)/jpcg_app-dynamic$(EXE_SUFFIX)
-UPDATER_SRC := $(BIN_DIR)/jpcg_updater$(EXE_SUFFIX)
-UPDATER_DST := $(APP_DIR)/binaries/jpcg_updater-$(HOST_TRIPLE)$(EXE_SUFFIX)
-FRONTEND_ABS := $(abspath $(FRONTEND_DIR))
-SETUP_STAMP := $(FRONTEND_ABS)/node_modules/.jpcg-setup-stamp
-NPM_ENV := npm_config_cache="$(NPM_CACHE)"
+CARGO_JOBS ?=
+CARGO_JOBS_FLAG := $(if $(CARGO_JOBS),--jobs $(CARGO_JOBS),)
+CARGO_TARGET_DIR ?= target
+BIN_DIR := $(CARGO_TARGET_DIR)/$(BUILD)
+STAGED_DATA := $(DIST_DIR)/data
+DATA_MANIFEST := $(DIST_DIR)/data_manifest.toml
 
-# 编译 app 必需的资源前置：前端 dist（tauri frontendDist）+ updater sidecar
-# （tauri externalBin）。tauri-build 在 cargo build 阶段即会校验/复制两者，
-# 因此凡是会编译 app 的目标都必须先备齐，见下方「依赖顺序（重要）」注释。
-APP_BUILD_DEPS := frontend updater
+HOST_TRIPLE := $(shell $(CARGO) -vV 2>/dev/null | sed -n 's/^host: //p')
+ARCH ?= $(firstword $(subst -, ,$(HOST_TRIPLE)))
+ifeq ($(strip $(ARCH)),)
+$(error 无法确定架构；请传 ARCH=<aarch64|x86_64>)
+endif
 
-.DEFAULT_GOAL := build-static
+VERSION := $(shell $(PYTHON) scripts/package-gpui.py workspace-version 2>/dev/null)
+ifeq ($(strip $(VERSION)),)
+$(error 无法读取 workspace 版本：请确认 $(PYTHON) 可用且 Cargo.toml 含 [workspace.package] version)
+endif
 
-.PHONY: all setup frontend frontend-test build-static build-dynamic build-modules \
-        modules-dir updater test fmt-check clippy check-all help
+MACOS_CODESIGN_IDENTITY ?= -
+MACOS_PKG_SIGN_IDENTITY ?=
+MAKENSIS ?= makensis
 
-# 一键/全绿目标内部有产物顺序要求（dynamic app 另存、static 最后落地、
-# 模块库先于 dynamic 冒烟测试），即使外部传 -j 也强制其前置目标串行执行。
-.NOTPARALLEL: all check-all
+.PHONY: help build build-gpui updater stage-data data-manifest package \
+        package-macos package-linux package-windows verify-package \
+        test test-dynamic fmt-check clippy check-all clean all
 
-# ----------------------------------------------------------------------------
-# 一键目标
-# ----------------------------------------------------------------------------
-
-## 一键：依赖安装 → 前端构建 → 动态 app + 5 个模块库（另存 dynamic 变体）→ updater
-##       → 静态 app（最后落地，jpcg_app = 默认 static）
-all: setup frontend updater modules-dir build-static
-	@echo "==> make all 完成"
-	@echo "    app(static):  $(APP_BIN)"
-	@echo "    app(dynamic): $(APP_DYN)"
-	@echo "    模块库:       $(MODULES_DIR)/（5 个）"
-	@echo "    updater:      $(UPDATER_DST)"
+# 预检/通用目标内部有先后依赖，传 -j 也保持串行。
+.NOTPARALLEL: check-all
 
 # ----------------------------------------------------------------------------
-# 前端（npm）
+# 编译
 # ----------------------------------------------------------------------------
 
-## 前端依赖安装：npm ci（缓存写入 $(NPM_CACHE)，$HOME 只读也能跑）
-setup:
-	@STAMP="$(SETUP_STAMP)"; \
-	if [ "$(FORCE_SETUP)" != "1" ] && [ -f "$$STAMP" ] \
-	    && [ "$$STAMP" -nt "$(FRONTEND_ABS)/package.json" ] \
-	    && [ "$$STAMP" -nt "$(FRONTEND_ABS)/package-lock.json" ]; then \
-	  echo "==> 前端依赖已是最新（跳过 npm ci；FORCE_SETUP=1 可强制重装）"; \
-	else \
-	  echo "==> npm ci（cache=$(NPM_CACHE)）"; \
-	  mkdir -p "$(NPM_CACHE)" && \
-	  cd "$(FRONTEND_DIR)" && $(NPM_ENV) $(NPM) ci --no-audit --no-fund && \
-	  touch "$$STAMP"; \
-	fi
+## 编译 GPUI 应用与独立更新器（同一 target/<build> 目录，便于一起打包）
+build:
+	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked -p jpcg_gpui -p jpcg_updater
 
-## 前端构建：tsc + vite → examples/jpcg_app/dist/（app 编译期嵌入）
-frontend: setup
-	@echo "==> npm run build（$(FRONTEND_DIR)）"
-	@mkdir -p "$(NPM_CACHE)"
-	@cd "$(FRONTEND_DIR)" && $(NPM_ENV) $(NPM) run build
+build-gpui:
+	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked -p jpcg_gpui
 
-## 前端测试：vitest（jsdom）
-frontend-test: setup
-	@echo "==> npm test（$(FRONTEND_DIR)）"
-	@mkdir -p "$(NPM_CACHE)"
-	@cd "$(FRONTEND_DIR)" && $(NPM_ENV) $(NPM) test
-
-# ----------------------------------------------------------------------------
-# Rust 构建
-# ----------------------------------------------------------------------------
-
-## 静态模式 app（默认；经 Tauri CLI 构建前端、app 与安装包）
-build-static: $(APP_BUILD_DEPS)
-	@echo "==> cargo tauri build（static，$(BUILD)）"
-	cd "$(FRONTEND_DIR)" && $(CARGO) tauri build $(TAURI_BUILD_FLAGS) $(if $(TAURI_CARGO_FLAGS),-- $(TAURI_CARGO_FLAGS))
-
-## 动态模式 app（dlopen libjpcg_core；经 Tauri CLI 构建前端、app 与安装包）
-build-dynamic: $(APP_BUILD_DEPS)
-	@echo "==> cargo tauri build（dynamic，$(BUILD)）"
-	cd "$(FRONTEND_DIR)" && $(CARGO) tauri build $(TAURI_BUILD_FLAGS) -- --no-default-features --features dynamic $(TAURI_CARGO_FLAGS)
-
-## 五个模块库 cdylib（jpcg_core / jpcg_combo / jpcg_update / jpcg_const / jpcg_gear）
-build-modules:
-	@echo "==> cargo build 五个模块库"
-	$(CARGO) build -p jpcg_core -p jpcg_combo -p jpcg_update -p jpcg_const -p jpcg_gear $(CARGO_BUILD_FLAGS)
-
-## 动态 app + 5 个模块库：复制到 $(MODULES_DIR)；dynamic app 另存为 $(APP_DYN)
-modules-dir: build-dynamic build-modules
-	@echo "==> 复制 5 个模块库到 $(MODULES_DIR)"
-	@mkdir -p "$(MODULES_DIR)"; missing=0; \
-	for lib in $(MODULES); do \
-	  src=""; \
-	  for cand in "$(BIN_DIR)/lib$$lib.dylib" "$(BIN_DIR)/lib$$lib.so" "$(BIN_DIR)/$$lib.dll"; do \
-	    if [ -f "$$cand" ]; then src="$$cand"; break; fi; \
-	  done; \
-	  if [ -z "$$src" ]; then \
-	    echo "  ✗ 缺少 $$lib（$(BIN_DIR)）"; missing=1; \
-	  else \
-	    cp -f "$$src" "$(MODULES_DIR)/" && echo "  ✓ $$src"; \
-	  fi; \
-	done; \
-	[ "$$missing" -eq 0 ] || { echo "错误：模块库不完整" >&2; exit 1; }; \
-	echo "  已就绪：$$(ls "$(MODULES_DIR)" | grep -E 'jpcg_(core|combo|update|const|gear)' | tr '\n' ' ')"; \
-	if [ -f "$(APP_BIN)" ]; then \
-	  cp -f "$(APP_BIN)" "$(APP_DYN)" && echo "  ✓ $(APP_BIN) → $(APP_DYN)（dynamic 变体另存）"; \
-	else \
-	  echo "  ✗ 缺少 $(APP_BIN)（build-dynamic 未产出？）" >&2; exit 1; \
-	fi
-
-## updater：构建并复制到 Tauri externalBin 位置（打包必需）
 updater:
-	@test -n "$(HOST_TRIPLE)" || { echo "错误：无法获取 host triple（rustc 不可用？）" >&2; exit 1; }
-	@echo "==> cargo build -p jpcg_updater → $(UPDATER_DST)"
-	$(CARGO) build -p jpcg_updater $(CARGO_BUILD_FLAGS)
-	@mkdir -p "$(APP_DIR)/binaries"
-	@test -f "$(UPDATER_SRC)" || { echo "错误：未生成 $(UPDATER_SRC)" >&2; exit 1; }
-	@cp -f "$(UPDATER_SRC)" "$(UPDATER_DST)"
-	@echo "  ✓ $(UPDATER_DST)"
+	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked -p jpcg_updater
+
+all: build
+
+# ----------------------------------------------------------------------------
+# 运行数据：只打包 data/<profession>/ 与 data/values/，不把证据/模板打进包
+# ----------------------------------------------------------------------------
+
+stage-data:
+	$(PYTHON) scripts/package-gpui.py stage-data --source data --output "$(STAGED_DATA)"
+
+data-manifest: stage-data
+	$(CARGO) run --quiet $(CARGO_PROFILE) --locked -p manifest-gen -- --version v$(VERSION) --data-dir "$(STAGED_DATA)" --output "$(DATA_MANIFEST)"
+
+# ----------------------------------------------------------------------------
+# 三平台打包（package 根据当前主机自动选择）。脚本会拒绝在错误平台运行。
+# ----------------------------------------------------------------------------
+
+package: package-$(HOST_PLATFORM)
+
+package-macos: build data-manifest
+	$(PYTHON) scripts/package-gpui.py package-macos --version "$(VERSION)" --arch "$(ARCH)" --bin-dir "$(BIN_DIR)" --data-dir "$(STAGED_DATA)" --dist-dir "$(DIST_DIR)" --codesign-identity "$(MACOS_CODESIGN_IDENTITY)" --pkg-sign-identity "$(MACOS_PKG_SIGN_IDENTITY)"
+
+package-linux: build data-manifest
+	$(PYTHON) scripts/package-gpui.py package-linux --version "$(VERSION)" --arch "$(ARCH)" --bin-dir "$(BIN_DIR)" --data-dir "$(STAGED_DATA)" --dist-dir "$(DIST_DIR)"
+
+package-windows: build data-manifest
+	$(PYTHON) scripts/package-gpui.py package-windows --version "$(VERSION)" --arch "$(ARCH)" --bin-dir "$(BIN_DIR)" --data-dir "$(STAGED_DATA)" --dist-dir "$(DIST_DIR)" --makensis "$(MAKENSIS)"
+
+verify-package:
+	$(PYTHON) scripts/package-gpui.py verify --platform "$(HOST_PLATFORM)" --version "$(VERSION)" --arch "$(ARCH)" --dist-dir "$(DIST_DIR)"
 
 # ----------------------------------------------------------------------------
 # 测试与检查
 # ----------------------------------------------------------------------------
 
-## 全量测试（含 dynamic 端到端冒烟；dll 由 build-modules 生成，缺失时该用例自动跳过）
-test: build-modules $(APP_BUILD_DEPS)
-	$(CARGO) test --workspace $(CARGO_BUILD_FLAGS)
-	$(CARGO) test -p jpcg_app --lib --no-default-features --features dynamic $(CARGO_BUILD_FLAGS)
+## 后端 + GPUI 的全 workspace 测试（排除尚未迁移的 Tauri 旧应用 jpcg_app）
+test:
+	$(CARGO) test $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --workspace --exclude jpcg_app
 
-## rustfmt 检查（不修改文件）
+## 双 cdylib 动态快照/gear FFI 回归（脚本固定读 target/debug，需 Python 3.11+）
+test-dynamic:
+	$(CARGO) build --locked --target-dir target $(CARGO_JOBS_FLAG) -p jpcg_core -p jpcg_combo -p jpcg_gear
+	$(PYTHON) scripts/test-values-dynamic.py
+	$(PYTHON) scripts/test-gear-dynamic.py
+
 fmt-check:
 	$(CARGO) fmt --all -- --check
 
-## clippy（与 CI 一致：仅要求不产生编译错误，既有警告不计入门禁）
-clippy: $(APP_BUILD_DEPS)
-	$(CARGO) clippy --workspace --all-targets $(CARGO_BUILD_FLAGS)
+clippy:
+	$(CARGO) clippy $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --workspace --exclude jpcg_app --all-targets
 
-## 全绿检查：fmt + clippy + 构建 + 全量测试 + 前端 test/build（失败即停；
-## build-static 放最后，结束时 jpcg_app 为默认 static 变体）
-check-all: fmt-check clippy build-modules test frontend-test frontend build-dynamic build-static
-	@echo "==> 全部通过（fmt / clippy / 构建 / 全量测试 / 前端 test+build）"
+## 全绿：串行执行 fmt、clippy、全量测试、双 cdylib 回归、当前平台打包与校验
+check-all: fmt-check clippy test test-dynamic package verify-package
+	@echo '==> 全部通过（fmt / clippy / test / test-dynamic / package / verify-package）'
+
+clean:
+	$(PYTHON) scripts/package-gpui.py clean --dist-dir "$(DIST_DIR)"
 
 # ----------------------------------------------------------------------------
 # 帮助
 # ----------------------------------------------------------------------------
 
-## 列出可用目标
 help:
-	@echo "JPCG Makefile 目标（BUILD=$(BUILD)，缓存=$(NPM_CACHE)）："
-	@echo "  make all            一键：setup + frontend + updater + modules-dir + build-static"
-	@echo "                      （结束：$(APP_BIN)=static，$(APP_DYN)=dynamic）"
-	@echo "  make setup          npm ci（缓存写入工作区，规避只读 HOME）"
-	@echo "  make frontend       npm run build（dist，编译期嵌入 app）"
-	@echo "  make frontend-test  npm test（vitest）"
-	@echo "  make build-static   cargo tauri build 静态 app + bundle（默认 goal）"
-	@echo "  make build-dynamic  cargo tauri build 动态 app + bundle（dlopen 模块库）"
-	@echo "  make build-modules  五个模块 cdylib（core/combo/update/const/gear）"
-	@echo "  make modules-dir    动态 app + 5 个模块库 → $(MODULES_DIR)（dynamic app 另存 $(APP_DYN)）"
-	@echo "  make updater        构建 updater → $(APP_DIR)/binaries/"
-	@echo "  make test           cargo test --workspace + dynamic 库测试"
-	@echo "  make fmt-check      rustfmt 检查"
-	@echo "  make clippy         clippy 静态检查"
-	@echo "  make check-all      fmt + clippy + 构建 + 测试 + 前端 test/build"
-	@echo "  bundle 目录：$(BIN_DIR)/bundle/（默认 BUILD=release）"
-	@echo "  可用变量：BUILD=debug CARGO_JOBS=N FORCE_SETUP=1 NPM_CACHE=/path MODULES_DIR=/path"
+	@echo '莫问PVP计算器 · powered by jpcg 构建/打包（host=$(HOST_PLATFORM) BUILD=$(BUILD) ARCH=$(ARCH) VERSION=$(VERSION)）'
+	@echo '  make build             编译 jpcg_gpui + jpcg_updater -> $(BIN_DIR)/'
+	@echo '  make stage-data        整理运行数据 -> $(STAGED_DATA)/'
+	@echo '  make data-manifest     stage-data 后生成 $(DATA_MANIFEST)'
+	@echo '  make package           当前平台打包（macos=pkg / windows=setup.exe / linux=tar.gz）'
+	@echo '  make package-macos     macOS 莫问PVP计算器.app + .pkg（安装到 /Applications）'
+	@echo '  make package-windows   Windows NSIS 安装到一个文件夹（完成页可选桌面快捷方式）'
+	@echo '  make package-linux     Linux 便携 tar.gz（不做安装器）'
+	@echo '  make verify-package    校验 data_manifest 与当前平台安装包'
+	@echo '  make test              cargo test --workspace --exclude jpcg_app'
+	@echo '  make test-dynamic      双 cdylib 数值快照 + gear FFI 回归'
+	@echo '  make fmt-check         rustfmt 检查'
+	@echo '  make clippy            clippy（workspace 排除 jpcg_app）'
+	@echo '  make check-all         fmt + clippy + test + test-dynamic + package + verify'
+	@echo '  make clean             删除 $(DIST_DIR)/（不删 target/）'
+	@echo '  变量：BUILD=release|debug CARGO_JOBS=N DIST_DIR=dist ARCH=<...>'
+	@echo '       MACOS_CODESIGN_IDENTITY=- MACOS_PKG_SIGN_IDENTITY= MAKENSIS=makensis PYTHON=python3'

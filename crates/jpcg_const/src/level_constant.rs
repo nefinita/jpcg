@@ -3,7 +3,7 @@
 //
 // 数据源：data/values/*.toml（运行期真源，随 data 通道下发）。本 crate 以
 //         include_str! 将其编译为内置兜底（本地 data 缺失/损坏时使用）。
-//         默认兜底 = 体验服·苍生铸世一测（cszj-exp-260908）。
+//         默认兜底 = 正式服 50 级（live-50）。
 // 解析：const fn 逐行白名单解析，任何未知 key / 缺字段 / 坏值都会在
 //       编译期 panic（const 求值 = 编译错误），防"策划改字段忘同步解析器"。
 // 设计：运行时零依赖、零 I/O；level 只作快照记录（LEVEL），不进入结构。
@@ -53,16 +53,27 @@ impl LevelConstant {
     }
 }
 
-/// 内置兜底快照（默认值集：体验服·苍生铸世一测）
-const FALLBACK_SNAPSHOT: &str = include_str!("../../../data/values/cszj-exp-260908.toml");
-/// 正式服 130 级快照（历史金标准 / 对照用）
-pub const LIVE_130: LevelConstant =
-    parse_snapshot(include_str!("../../../data/values/live-130.toml")).1;
+/// 内置兜底快照（正式服 50 级）
+const FALLBACK_SNAPSHOT: &str = include_str!("../../../data/values/live-50.toml");
+/// 历史高等级快照仅用于通用解析与金标准测试，不属于运行期数据清单。
+const LIVE_130_SNAPSHOT: &str = r#"
+level = 130
+pofang_xishu = 225957.6
+huixin_xishu = 197703.0
+huixiao_xishu = 72844.2
+yujin_xishu = 197703.0
+yuhui_xishu = 55123.2
+huajin_xishu = 30115.8
+fangyu_xishu = 126007.2
+pvp_global_jianshang = 0.9
+jiasu_xishu = 0.0
+"#;
+pub const LIVE_130: LevelConstant = parse_snapshot(LIVE_130_SNAPSHOT).1;
 
 /// 内置兜底快照对应等级（仅记录/预计算用）
 pub const LEVEL: u32 = parse_snapshot(FALLBACK_SNAPSHOT).0;
 
-/// 内置兜底默认的等级常数（体验服一测；运行期真源在 data/values/index.toml）
+/// 内置兜底默认的等级常数（正式服 50 级；运行期真源在 data/values/index.toml）
 pub const CURRENT: LevelConstant = parse_snapshot(FALLBACK_SNAPSHOT).1;
 
 /// 解析快照文本 → (level, LevelConstant)
@@ -306,7 +317,10 @@ const fn parse_f32(b: &[u8], s: usize, e: usize) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{CURRENT, LEVEL, LIVE_130, LevelConstant, parse_snapshot};
+    use super::{
+        CURRENT, FALLBACK_SNAPSHOT, LEVEL, LIVE_130, LIVE_130_SNAPSHOT, LevelConstant,
+        parse_snapshot,
+    };
 
     #[test]
     fn live_130_matches_rust_literal_bits() {
@@ -345,13 +359,11 @@ mod tests {
 
     #[test]
     fn full_text_parse_roundtrip() {
-        let (live_level, live_val) =
-            parse_snapshot(include_str!("../../../data/values/live-130.toml"));
+        let (live_level, live_val) = parse_snapshot(LIVE_130_SNAPSHOT);
         assert_eq!(live_level, 130);
         assert_eq!(live_val, LIVE_130);
 
-        let (exp_level, exp_val) =
-            parse_snapshot(include_str!("../../../data/values/cszj-exp-260908.toml"));
+        let (exp_level, exp_val) = parse_snapshot(FALLBACK_SNAPSHOT);
         assert_eq!(exp_level, LEVEL);
         assert_eq!(exp_val, CURRENT);
     }

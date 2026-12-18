@@ -72,8 +72,7 @@ impl<'a> JpcgConfig<'a> {
     }
 
     fn y_cal(&self) -> u32 {
-        let pofang = self.player.guo_pofang_with(self.coeff)
-            + (self.buff.pofang_pct * 1024.0 / 100.0) as u32;
+        let pofang = self.player.pofang_with_buff(self.coeff, self.buff);
         1024 + pofang - ((1024.0 + pofang as f32) * (self.guo_fangyu() as f32 / 1024.0)) as u32
     }
 
@@ -285,7 +284,8 @@ impl<'a> JpcgConfig<'a> {
         // 5. pofang_dengji: Y → G → Q
         //    dY/dpofang = 1 - fangyu/1024
         //    dG/dY = I2 * (1+hit_up) * sh_buff / 1024 * ...
-        let dpofang_d_pd = 1024.0 / self.coeff.pofang_xishu;
+        let dpofang_d_pd =
+            1024.0 / self.coeff.pofang_xishu * (1.0 + self.buff.pofang_dengji_pct / 100.0);
         let fangyu = self.guo_fangyu() as f32;
         let dy_dpofang = 1.0 - fangyu / 1024.0;
         let dg_dy = i_hit * (1.0 + hit_up) * shanghai_buff / 1024.0
@@ -463,6 +463,7 @@ mod golden_tests {
             base_atk_pct: 10.0,
             huixin_pct: 5.0,
             huixiao_pct: 8.0,
+            pofang_dengji_pct: 0.0,
             pofang_pct: 3.0,
             wushi_fangyu_pct: 0.0,
             shanghai_pct: 6.0,

@@ -224,106 +224,64 @@ pub enum Roadmap {
 - ~~**智能配装器**~~（已实现：v2.2 配装调优 —— 有界优化 + 升级档全量穷举，
   CPU AVX-512 / wgpu GPU 双后端批量精确 MC，穷举请求可导出 CLI 跑批）
 - **论坛系统**：用户账号、评论互动、配置评分
-- **安装包**：Windows（.msi）/ macOS（.dmg）安装包
+- **安装包**：GPUI 版 macOS `.pkg`（含运行数据）/ Windows NSIS 安装器（单文件夹 + 可选桌面快捷方式）/ Linux 从源码自行编译
 
 ---
 
 ## 🔧 编译与运行
 
-> 源码编译需要 Rust ≥ 1.85（rustup 默认 toolchain）、Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`（前端工具链要求，CI 使用 Node 22），以及 Tauri CLI（`cargo install tauri-cli --locked`）。
-> Windows / macOS / Linux 三平台均可构建。
+> 源码编译需要 Rust ≥ 1.85（rustup 稳定工具链）与 Python 3.9+。
+> Linux 还需 GPUI 的 X11/Wayland、字体与 Vulkan 系统依赖：
+> `sudo apt-get install -y build-essential pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1`。
+> Windows 打包额外需要 Git Bash、GNU make 与 NSIS 3（`choco install make nsis`）；
+> macOS 打包使用系统自带的 `codesign`、`pkgbuild` 与 `productbuild`。
 
-### 一键构建（推荐）
-
-```sh
-make setup        # 安装前端依赖（npm ci；npm 缓存默认工作区 .cache/npm）
-make frontend     # 前端构建（tsc + vite build → dist/，Tauri 嵌入前置）
-make updater      # 编译 jpcg_updater 并复制为 Tauri externalBin（host-triple 后缀）
-make all          # setup → frontend → updater → modules-dir（dynamic app + 5 模块 dll）→ build-static
-                  # 结束后：jpcg_app = static；jpcg_app-dynamic = dynamic 变体
-make check-all    # fmt + clippy + 模块库 + 双模式构建 + 全量测试 + 前端测试/构建
-
-# 默认即 release，产物位于 target/release/bundle/：make all
-# 显式调试构建：make all BUILD=debug
-```
-
-> 顺序要点：前端 `dist/` 与 updater sidecar（externalBin）都在**编译 app 阶段**被 tauri-build 校验/嵌入，
-> 故两者必须先于任何 app 编译（`make all` 与 `build-static`/`build-dynamic`/`clippy`/`test` 均已通过
-> `APP_BUILD_DEPS` 排好序，`make build-*` 单独跑也不会缺文件；`scripts/check-make-order.sh` 在 CI 中守卫该顺序）。
-> `build-static` / `build-dynamic` 统一执行 `cargo tauri build`，会运行前端构建并生成 `target/<build>/bundle/`
-> 下的平台 app／安装包，不再以裸 `cargo build` 代替完整 Tauri 打包。
-> static/dynamic 编译产物同名 `target/<build>/jpcg_app`，`modules-dir` 会先把 dynamic 产物另存为
-> `jpcg_app-dynamic`，最后 `build-static` 落地默认 `jpcg_app`（static），两种产物同时保留。
-> npm 缓存默认写工作区 `.cache/npm`，可用 `NPM_CACHE=/path` 覆盖。
-
-### 快速开始
+### 一键构建（GPUI）
 
 ```sh
-cargo build                 # 构建全部 workspace 成员（含 Tauri 应用）
-cargo test --workspace      # 全量测试（含金标准回归）
+make build             # release 编译 jpcg_gpui 与 jpcg_updater → target/release/
+make stage-data        # 只整理运行数据 → dist/data/
+make data-manifest     # 生成 dist/data_manifest.toml（基于 dist/data，含 SHA256）
+make package           # 当前平台打包：macOS .pkg / Windows setup.exe / Linux .tar.gz
+make verify-package    # 校验数据清单与平台产物
+make check-all         # fmt + clippy + 测试 + 动态回归 + 当前平台打包 + 校验
+make clean             # 删除 dist/，不删 target/
+make help              # 全部目标与可覆盖变量
 ```
 
-### 前端与桌面应用（Tauri v2）
+默认 `BUILD=release`（`BUILD=debug` 可切换调试构建），`DIST_DIR=dist`。
+`package` 在当前主机按平台自动选择目标，不提供交叉编译；Windows 和 macOS 共用 `.github/workflows/installers.yml` 打包校验，Linux CI 保留源码构建与测试。
+
+**产物与安装方式**
+
+| 平台 | 文件 | 内容 / 安装 |
+|------|------|-------------|
+| macOS | `dist/JPCG-<version>-macos-<arch>.pkg` | `莫问PVP计算器.app` 安装到 `/Applications`；`Contents/MacOS/{jpcg_gpui,jpcg_updater}` 与 `Contents/Resources/data` 一并安装 |
+| Windows | `dist/JPCG-<version>-windows-<arch>-setup.exe` | NSIS，每用户安装到 `%LOCALAPPDATA%\Programs\JPCG` 文件夹（`jpcg_gpui.exe`、`jpcg_updater.exe`、`data/`）；安装向导**最后完成页**提供默认不勾选的“在桌面创建莫问PVP计算器快捷方式” |
+| Linux | 源码 | 安装上述依赖后，在源码根目录执行 `make build`，再运行 `JPCG_DATA_DIR="$PWD/data" ./target/release/jpcg_gpui`。 |
+| 数据 | `dist/data/`、`dist/data_manifest.toml` | 仅 `data/values/` 与 `data/<职业>/` 运行数据；不包含 `_template`、`skill-shots`、`raw-src`、`AGENTS.md` 等非运行内容 |
+
+macOS 默认对 `.app` 做 ad-hoc 签名，正式分发时可用 `MACOS_CODESIGN_IDENTITY`、`MACOS_PKG_SIGN_IDENTITY` 指定签名身份。
+Windows 安装器的构建与结构校验由 CI 覆盖，尚未在真实 Windows 上完成交互式安装验证。
+
+### 开发运行
 
 ```sh
-# 首次：安装前端依赖
-cd examples/jpcg_app
-npm install
-
-# 方式一：仅前端 Vite dev server（端口 1420）
-npm run dev
-
-# 方式二：完整 Tauri 开发模式（Rust + 前端热重载）
-npx tauri dev
-
-# 前端构建（产物输出到 dist/）
-npm run build
+cargo run --locked -p jpcg_gpui      # 直接运行 GPUI 桌面应用
+cargo test --locked -p jpcg_gpui
+cargo test --locked --workspace --exclude jpcg_app
+cargo test --locked -p jpcg_core -- golden
 ```
 
-### 双构建模式（应用 ↔ 引擎库）
+GPUI 前端 © 2026 悬解工场 Nefinita。应用「莫问PVP计算器」（powered by jpcg）位于 `examples/jpcg_gpui/`。旧的 `examples/jpcg_app/` Tauri / React 应用仍保留作对照，但不参与 GPUI 打包；`make test` 与 CI 的 Rust 检查均排除 `jpcg_app`。
 
-应用与 `jpcg_core` / `jpcg_combo` 引擎存在两种链接方式：
+### 发布与许可
 
-| 模式 | 命令 | 说明 |
-|------|------|------|
-| **static**（默认） | `cargo build-app-static` / `make build-static` | 编译期静态链接引擎，调试最直接 |
-| **dynamic** | `cargo build-app-dynamic` / `make build-dynamic` | 运行时 dlopen `libjpcg_core`，更新只需替换 dll |
-| **模块 dll** | `cargo build-modules` / `make build-modules` | 构建五个 cdylib：core / combo / gear / update / const |
-| **模块目录** | `make modules-dir` | 构建 dynamic app + 5 个模块 dll，复制到 `target/<build>/modules/`（ffi_bridge 动态加载首选目录，优先于 exe 同目录），并把 dynamic app 另存为 `jpcg_app-dynamic` |
+推送与工作区版本一致的 `v*` 标签后，GitHub Actions 构建并校验 Windows x86_64 的 NSIS 安装器和 macOS Apple Silicon 的 PKG。两个安装包均通过后，`release.yml` 将它们上传到同一个 GitHub Release。带预发布后缀的版本标记为预发布。Linux 用户下载对应标签源码自行编译。
 
-### 打包发布
+GPUI 发布流程不生成旧 Tauri 更新服务器的通道包。独立更新器随安装包分发，在线更新服务器尚未接入 GPUI 发布流程。
 
-```sh
-# 完整 Tauri 打包：自动准备前端与 updater，生成 app／安装包
-make build-static BUILD=release
-
-# 动态模式；产物均在 target/release/bundle/
-make build-dynamic BUILD=release
-```
-
-### 更新发布（自动链路）
-
-打 tag 后全链路自动完成，无需人工介入：
-
-```
-推 tag vX.Y.Z(-beta.n)
-  └─ release.yml
-       ├─ 三平台构建 → 资产上传 GitHub Release
-       └─ package job：deploy-gen 生成通道布局
-            → jpcg-<channel>-<tag>.tgz + .sha256 上传同一 Release
-GitHub Release webhook
-  └─ 更新服务器（独立私有服务，不随本仓库发布）
-       验签 → 拉取 tgz → sha256 校验 → 原子切换（beta 覆写 / stable 保留 3 版）
-```
-
-相关工具：`server_tools/deploy-gen`（布局编排）、`scripts/release.sh`（三分支发布）、
-`scripts/sync-version.sh`（版本同步）；服务器文件结构见 `server_manifest.md`。
-
-### 完整校验
-
-```sh
-make check-all      # fmt + clippy + 模块库 + 双模式构建 + 全量测试 + 前端测试/构建 全绿检查
-```
+GPUI 前端代码沿用仓库的 [GPL-3.0 许可](LICENSE)。工作室署名限于其享有版权的原创前端部分，其他贡献者和第三方仍保有各自权利。代码许可不授予以工作室名义发布官方版本或声称获得工作室背书的权利。
 
 ### 常用开发命令
 
@@ -349,7 +307,8 @@ crates/jpcg_compute/  批量 MC 计算后端（CPU AVX-512 / wgpu GPU 枚举与�
 crates/jpcg_update/   App / 数据 / 模块(dll) 自动更新（nefinita-ai.com）
 crates/jpcg_updater/  独立更新器（替换主程序并重启）
 crates/jpcg_const/    药品/食物/等级常量（独立版本 130.3.{日期}，编译期由 preset TOML 固化）
-examples/jpcg_app/    Tauri v2 桌面应用（React 19 + TypeScript + Vite）
+examples/jpcg_gpui/   GPUI 桌面应用（当前打包对象）
+examples/jpcg_app/    旧 Tauri v2 桌面应用（React 19 + TypeScript + Vite，保留对照）
 data/{门派}/          单职业技能 shuxing.toml、时序 combat.toml 与 gear/ 配装目录
 data/_template/       技能与时序结构模板，不参与职业列表
 data/values/          数值集清单 index.toml + 各值集快照（换算常数，运行期可选）

@@ -660,6 +660,7 @@ fn validate_context(catalog: &Catalog, req: &OptimizeRequest) -> Result<(), Stri
         b.base_atk_pct,
         b.huixin_pct,
         b.huixiao_pct,
+        b.pofang_dengji_pct,
         b.pofang_pct,
         b.wushi_fangyu_pct,
         b.shanghai_pct,

@@ -168,5 +168,5 @@ pub mod calculate {
 
 /// 与现有 data 通道同源的宿主数据路径（不暴露存储实现）。
 pub mod data_paths {
-    pub use crate::store::paths::gear_dir;
+    pub use crate::store::paths::{data_root_writable, gear_dir};
 }

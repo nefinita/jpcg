@@ -6,10 +6,17 @@ pub struct BuffConfig {
     pub base_atk_pct: f32,
     pub huixin_pct: f32,
     pub huixiao_pct: f32,
+    /// 破防等级的相对增幅，先于等级换算。
+    pub pofang_dengji_pct: f32,
     pub pofang_pct: f32,
     pub wushi_fangyu_pct: f32,
     pub shanghai_pct: f32,
     pub mode_is_point: bool,
+}
+
+/// 直接破防独立截断后叠加到破防郭值，不能和等级换算合并取整。
+pub fn pofang_bonus_guo(pct: f32) -> u32 {
+    (pct * 1024.0 / 100.0) as u32
 }
 
 impl Default for BuffConfig {
@@ -18,6 +25,7 @@ impl Default for BuffConfig {
             base_atk_pct: 0.0,
             huixin_pct: 0.0,
             huixiao_pct: 0.0,
+            pofang_dengji_pct: 0.0,
             pofang_pct: 0.0,
             wushi_fangyu_pct: 0.0,
             shanghai_pct: 0.0,

@@ -82,9 +82,24 @@ impl PlayerConfig {
 
     /// 使用可配置系数的破防计算
     pub fn guo_pofang_with(&self, coeff: &CoefficientConfig) -> u32 {
+        Self::convert_pofang(self.pofang_dengji, coeff)
+    }
+
+    pub fn pofang_with_buff(
+        &self,
+        coeff: &CoefficientConfig,
+        buff: &super::buff::BuffConfig,
+    ) -> u32 {
+        let rating = (f64::from(self.pofang_dengji)
+            * (1.0 + f64::from(buff.pofang_dengji_pct) / 100.0)) as u32;
+        Self::convert_pofang(rating, coeff)
+            .saturating_add(super::buff::pofang_bonus_guo(buff.pofang_pct))
+    }
+
+    fn convert_pofang(rating: u32, coeff: &CoefficientConfig) -> u32 {
         // 装备与基础属性合成后可能超过 u32::MAX / 1024；先扩宽整数乘法。
         // 原范围内乘积完全相同，后续 f32 换算及取整保持金标准语义。
-        ((u64::from(self.pofang_dengji) * 1024) as f32 / coeff.pofang_xishu) as u32
+        ((u64::from(rating) * 1024) as f32 / coeff.pofang_xishu) as u32
     }
 
     /// 使用可配置系数的会效计算
