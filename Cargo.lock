@@ -1509,7 +1509,7 @@ dependencies = [
 
 [[package]]
 name = "deploy-gen"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "clap",
  "hex",
@@ -2103,7 +2103,7 @@ dependencies = [
 
 [[package]]
 name = "forum"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "axum",
  "futures-util",
@@ -3787,14 +3787,14 @@ dependencies = [
 
 [[package]]
 name = "jpcg_api"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "jpcg_app"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "jpcg_api",
  "jpcg_combo",
@@ -3815,7 +3815,7 @@ dependencies = [
 
 [[package]]
 name = "jpcg_combo"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "jpcg_api",
  "jpcg_core",
@@ -3827,7 +3827,7 @@ dependencies = [
 
 [[package]]
 name = "jpcg_compute"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "jpcg_api",
  "jpcg_combo",
@@ -3842,7 +3842,7 @@ version = "130.3.20260602"
 
 [[package]]
 name = "jpcg_core"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "colorized",
  "jpcg_api",
@@ -3856,7 +3856,7 @@ dependencies = [
 
 [[package]]
 name = "jpcg_gear"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "clap",
  "jpcg_api",
@@ -3874,7 +3874,7 @@ dependencies = [
 
 [[package]]
 name = "jpcg_gpui"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "anyhow",
  "gpui",
@@ -3896,7 +3896,7 @@ dependencies = [
 
 [[package]]
 name = "jpcg_update"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "clap",
  "flate2",
@@ -3942,7 +3942,7 @@ dependencies = [
 
 [[package]]
 name = "json-to-toml"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "clap",
  "regex",
@@ -4219,7 +4219,7 @@ checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 
 [[package]]
 name = "manifest-gen"
-version = "2.2.0-alpha.1"
+version = "2.3.0-alpha.1"
 dependencies = [
  "clap",
  "hex",
