@@ -18,6 +18,18 @@ pub fn save_config(
     coefficient: CoefficientConfigDTO,
     value_set: Option<String>,
 ) {
+    let _ = try_save_config(player, hostilepile, xinfa, buff, coefficient, value_set);
+}
+
+/// 保存配置并把序列化或写盘错误返回给宿主。
+pub fn try_save_config(
+    player: PlayerConfigDTO,
+    hostilepile: HostileConfigDTO,
+    xinfa: XinfaConfigDTO,
+    buff: BuffConfigDTO,
+    coefficient: CoefficientConfigDTO,
+    value_set: Option<String>,
+) -> Result<(), String> {
     let player_core = crate::type_set::player::PlayerConfig::from(player);
     let hostile_core = crate::type_set::hostilepile::HostilepileConfig {
         waigong_fangyu: hostilepile.waigong_fangyu,
@@ -65,7 +77,7 @@ pub fn save_config(
         buff_core,
         coeff_core,
         value_set,
-    );
+    )
 }
 
 /// 加载默认配置（saved_config.toml，无则默认）

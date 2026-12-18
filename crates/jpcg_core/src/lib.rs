@@ -42,7 +42,7 @@ pub mod save_config {
         coefficient: CoefficientConfig,
         value_set: Option<String>,
     ) {
-        save_config(player, hostilepile, xinfa, buff, coefficient, value_set);
+        let _ = save_config(player, hostilepile, xinfa, buff, coefficient, value_set);
     }
 }
 
