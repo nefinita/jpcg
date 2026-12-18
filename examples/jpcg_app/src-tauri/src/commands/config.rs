@@ -21,8 +21,7 @@ fn save_config_impl(
     coefficient: CoefficientConfigDTO,
     value_set: Option<String>,
 ) -> Result<(), String> {
-    jpcg_core::host::config::save_config(player, hostile, xinfa, buff, coefficient, value_set);
-    Ok(())
+    jpcg_core::host::config::try_save_config(player, hostile, xinfa, buff, coefficient, value_set)
 }
 
 #[cfg(feature = "dynamic")]

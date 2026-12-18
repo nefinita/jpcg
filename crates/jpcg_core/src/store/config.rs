@@ -44,7 +44,7 @@ pub fn save_config(
     buff: BuffConfig,
     coefficient: CoefficientConfig,
     value_set: Option<String>,
-) {
+) -> Result<(), String> {
     let save_config = SaveConfig {
         player,
         hostilepile,
@@ -53,18 +53,18 @@ pub fn save_config(
         coefficient,
         value_set,
     };
-    // 序列化为 TOML 字符串
-    match toml::to_string(&save_config) {
-        Ok(toml_str) => {
-            // 写入文件
-            if let Err(e) = std::fs::write("saved_config.toml", toml_str) {
-                error(&format!("保存配置到文件失败: {}", e));
-            } else {
-                info("配置已成功保存到 saved_config.toml");
-            }
-        }
-        Err(e) => error(&format!("配置序列化为 TOML 失败: {}", e)),
-    }
+    let content = toml::to_string(&save_config).map_err(|e| {
+        let message = format!("配置序列化为 TOML 失败: {e}");
+        error(&message);
+        message
+    })?;
+    std::fs::write("saved_config.toml", content).map_err(|e| {
+        let message = format!("保存配置到文件失败: {e}");
+        error(&message);
+        message
+    })?;
+    info("配置已成功保存到 saved_config.toml");
+    Ok(())
 }
 
 // ============================================================================
