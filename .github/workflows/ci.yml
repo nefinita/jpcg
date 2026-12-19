@@ -48,6 +48,9 @@ jobs:
           cargo build --locked --workspace --exclude jpcg_app
           cargo test --locked --workspace --exclude jpcg_app
 
+      - name: GPUI 动态计算引擎回归
+        run: make test-engine
+
       - name: 双 cdylib 数值快照修复回归
         run: |
           cargo build --locked -p jpcg_core -p jpcg_combo -p jpcg_gear

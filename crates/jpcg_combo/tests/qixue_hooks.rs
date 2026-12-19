@@ -57,41 +57,54 @@ fn cast(id: u32, sub: u32, name: &str) -> TimelineActionDTO {
     }
 }
 
-fn gong_damage(result: &TimelineResultDTO) -> u32 {
-    result
-        .events
+fn procs(r: &TimelineResultDTO, name: &str) -> Vec<(f32, u32)> {
+    r.events
         .iter()
-        .find_map(|e| match &e.kind {
-            TimelineEventKindDTO::Cast {
-                skill_name, damage, ..
-            } if skill_name.starts_with("宫") => Some(*damage),
+        .filter_map(|e| match &e.kind {
+            TimelineEventKindDTO::AdditionalHit { skill_name, damage }
+                if skill_name.starts_with(name) =>
+            {
+                Some((e.time, *damage))
+            }
             _ => None,
         })
-        .unwrap_or(0)
+        .collect()
 }
 
 #[test]
-fn jingzhi_adds_damage_per_qifeng_spent() {
-    // 富商（+1 曲风）→ 宫（消耗全部）
-    let r = jpcg_combo::timeline_host::calculate_timeline(req(
-        vec![],
-        vec![cast(14065, 14311, "商"), cast(14064, 14474, "宫")],
-    ))
-    .expect("base");
-    let base = gong_damage(&r);
-    assert!(base > 0, "宫 应有伤害");
+fn jingzhi_consumes_then_ruyue_restores() -> Result<(), String> {
+    let run = |atk| {
+        let mut r = req(
+            vec!["ruyue".into(), "jingzhi".into()],
+            vec![cast(14064, 14474, "宫"), cast(14064, 14474, "宫")],
+        );
+        r.player.jichu_gongji = atk;
+        jpcg_combo::timeline_host::calculate_timeline(r)
+    };
+    let base = run(8438)?;
+    let hits = procs(&base, "净植");
+    assert_eq!(hits.len(), 12);
+    assert!(hits[0].1 > 0);
+    assert_eq!(procs(&base, "入月·9层").len(), 1);
+    assert_eq!(procs(&base, "入月·3层").len(), 1);
+    assert!(procs(&run(16876)?, "净植")[0].1 > hits[0].1);
+    assert_eq!(procs(&run(0)?, "净植")[0].1, 0);
+    Ok(())
+}
 
-    let r2 = jpcg_combo::timeline_host::calculate_timeline(req(
-        vec!["jingzhi".into()],
-        vec![cast(14065, 14311, "商"), cast(14064, 14474, "宫")],
-    ))
-    .expect("hook");
-    let boosted = gong_damage(&r2);
-    // 战斗内初始曲风满点 9（非战斗获取不建模），宫 一次消耗全部 9 点
-    assert_eq!(
-        boosted as i64 - base as i64,
-        9 * 1330,
-        "净植应按消耗的 9 点曲风加 9×1330"
+#[test]
+fn prerequisites_and_passive_casts_are_enforced() {
+    for id in ["jingzhi", "yince"] {
+        assert!(
+            jpcg_combo::timeline_host::calculate_timeline(req(vec![id.into()], vec![])).is_err()
+        );
+    }
+    assert!(
+        jpcg_combo::timeline_host::calculate_timeline(req(
+            vec![],
+            vec![cast(30589, 40330, "音彻")]
+        ))
+        .is_err()
     );
 }
 
@@ -127,38 +140,58 @@ fn shixiang_scales_with_qifeng() {
     .expect("hook");
     let w = casts(&with);
     assert_eq!(w.len(), 2);
-    // 初始 9 点曲风 → 师襄每点 +2% 会心效果，共 +18%
-    let expected = (base2 as f32 * 1.18).round() as i64;
-    assert!(
-        (w[1].1 as i64 - expected).abs() <= 2,
-        "师襄（9 点曲风 +18%）：期望约 {expected}，实际 {}",
-        w[1].1
-    );
+    // 无会心时会效不改变伤害。
+    assert_eq!(w[1].1, base2);
 }
 
 #[test]
-fn yince_adds_flat_damage_on_sword_skills() {
-    let base = jpcg_combo::timeline_host::calculate_timeline(req_instrument(
-        "jian",
-        vec![],
-        vec![cast(14451, 0, "剑·徵")],
-    ))
-    .expect("base");
-    let b = casts(&base);
-    let with = jpcg_combo::timeline_host::calculate_timeline(req_instrument(
-        "jian",
-        vec!["yince".into()],
-        vec![cast(14451, 0, "剑·徵")],
-    ))
-    .expect("hook");
-    let w = casts(&with);
-    assert_eq!(b.len(), 1);
-    assert_eq!(w.len(), 1);
-    assert_eq!(
-        w[0].1 as i64 - b[0].1 as i64,
-        2159,
-        "音彻：剑·音 命中追加 2159"
+fn yince_checks_each_hit_and_refunds_cooldown() -> Result<(), String> {
+    let run = |field, inside| {
+        let mut actions = vec![];
+        if field {
+            actions.push(cast(14073, 0, "笑傲光阴"));
+        }
+        let mut sword = cast(14451, 0, "剑·徵");
+        if let TimelineActionDTO::Cast { overrides, .. } = &mut sword {
+            *overrides = Some(StepOverrideDTO {
+                target_in_field: inside,
+                ..Default::default()
+            });
+        }
+        actions.push(sword);
+        actions.push(cast(14073, 0, "笑傲光阴"));
+        let mut r = req_instrument("jian", vec!["juexian".into(), "yince".into()], actions);
+        r.window = 90.;
+        r.player.jichu_gongji = 8438;
+        jpcg_combo::timeline_host::calculate_timeline(r)
+    };
+    assert!(procs(&run(false, None)?, "音彻").is_empty());
+    assert_eq!(procs(&run(false, Some(true))?, "音彻").len(), 4);
+    let outside = run(true, Some(false))?;
+    assert!(procs(&outside, "音彻").is_empty());
+    let inside = run(true, None)?;
+    let hits = procs(&inside, "音彻");
+    assert_eq!(hits.len(), 4);
+    assert!(hits[0].1 > 0);
+    assert_eq!(casts(&outside)[2].2 - casts(&inside)[2].2, 4.);
+    Ok(())
+}
+
+#[test]
+fn xiangyi_second_wave_is_delayed_and_clipped() -> Result<(), String> {
+    let mut r = req(vec!["xiangyi".into()], vec![cast(14081, 0, "孤影化双")]);
+    let waves = procs(
+        &jpcg_combo::timeline_host::calculate_timeline(r.clone())?,
+        "相依",
     );
+    assert_eq!(waves.len(), 2);
+    assert_eq!(waves[1].0 - waves[0].0, 4.);
+    r.window = 3.;
+    assert_eq!(
+        procs(&jpcg_combo::timeline_host::calculate_timeline(r)?, "相依").len(),
+        1
+    );
+    Ok(())
 }
 
 #[test]
@@ -190,30 +223,38 @@ fn miji_boosts_damage() {
 fn miji_cuts_cast_time() {
     let base = jpcg_combo::timeline_host::calculate_timeline(req(
         vec![],
-        vec![cast(14064, 14474, "宫"), cast(14065, 14311, "商")],
+        [
+            vec![cast(14064, 14474, "宫"); 10],
+            vec![cast(14065, 14311, "商")],
+        ]
+        .concat(),
     ))
     .expect("base");
     let with = jpcg_combo::timeline_host::calculate_timeline(req_full(
         vec![],
         vec!["gong_cast1".into(), "gong_cast2".into()],
-        vec![cast(14064, 14474, "宫"), cast(14065, 14311, "商")],
+        [
+            vec![cast(14064, 14474, "宫"); 10],
+            vec![cast(14065, 14311, "商")],
+        ]
+        .concat(),
     ))
     .expect("miji");
     let b = casts(&base);
     let w = casts(&with);
-    assert_eq!(b.len(), 2);
-    assert_eq!(w.len(), 2);
+    assert_eq!(b.len(), 11);
+    assert_eq!(w.len(), 11);
     assert!(
-        w[1].2 < b[1].2 - 0.2,
+        w[10].2 < b[10].2 - 0.2,
         "两条减读条秘籍应让后续技能提前（{} vs {}）",
-        w[1].2,
-        b[1].2
+        w[10].2,
+        b[10].2
     );
 }
 
 #[test]
 fn replacement_qixue_changes_skill() {
-    // 变徵（14299/18859）默认是 84-92 ×3；洞天替换成 4608 ×3 固定伤害
+    // 变徵（14299/18859）默认是 84-92 ×3；洞天在 8438 攻击力下替换成 4608 ×3
     let switch = || TimelineActionDTO::Cast {
         skill_id: 14069,
         sub_id: 0,
@@ -237,7 +278,7 @@ fn replacement_qixue_changes_skill() {
     assert_eq!(b.len(), 2, "曲目技能 + 变徵");
     assert_eq!(b[1].0, "变徵");
 
-    let with = jpcg_combo::timeline_host::calculate_timeline(req(
+    let mut request = req(
         vec!["dongtian".into()],
         vec![
             switch(),
@@ -248,8 +289,9 @@ fn replacement_qixue_changes_skill() {
                 overrides: None,
             },
         ],
-    ))
-    .expect("dongtian");
+    );
+    request.player.jichu_gongji = 8438;
+    let with = jpcg_combo::timeline_host::calculate_timeline(request).expect("dongtian");
     let w = casts(&with);
     assert_eq!(w.len(), 2);
     assert_eq!(w[1].0, "洞天", "替换后技能名应变为洞天");
@@ -265,18 +307,25 @@ fn replacement_qixue_changes_skill() {
         .sum();
     assert!(
         dot_total > 10_000.0,
-        "洞天 3 次固定伤害合计应过万，实际 {dot_total}"
+        "洞天 3 次伤害合计应过万，实际 {dot_total}"
     );
 }
 
 #[test]
 fn luanyu_replaces_qingxiao_with_dash_attack() {
-    // 青霄飞羽 14076 默认不是伤害技；鸾羽替换为「飞鸾动羽」999 点固定伤害
-    let with = jpcg_combo::timeline_host::calculate_timeline(req(
-        vec!["luanyu".into()],
-        vec![cast(14076, 0, "青霄飞羽")],
-    ))
-    .expect("luanyu");
+    // 999 是 8438 攻击力时的括号值。
+    let mut r = req(vec!["luanyu".into()], vec![cast(14076, 0, "青霄飞羽")]);
+    assert_eq!(
+        casts(&jpcg_combo::timeline_host::calculate_timeline(r.clone()).expect("zero"))[0].1,
+        0
+    );
+    r.player.jichu_gongji = 8438;
+    let with = jpcg_combo::timeline_host::calculate_timeline(r).expect("luanyu");
+    assert!(
+        with.events
+            .iter()
+            .any(|e| matches!(&e.kind,TimelineEventKindDTO::FormSwitch{to,..} if to=="jian"))
+    );
     let w = casts(&with);
     assert_eq!(w.len(), 1);
     assert_eq!(w[0].0, "飞鸾动羽");
@@ -316,7 +365,10 @@ fn dot_modifiers_apply_to_overlay_dot() {
     assert_eq!(ticks, 9, "殊曲后商 DOT 应为 9 跳，实际 {ticks}");
 
     // 冻泉：跳数 +4 → 10 跳
-    let mut dongquan = req(vec!["dongquan".into()], vec![cast(14065, 14311, "商")]);
+    let mut dongquan = req(
+        vec!["dongtian".into(), "dongquan".into()],
+        vec![cast(14065, 14311, "商")],
+    );
     dongquan.player.jichu_gongji = 8438;
     dongquan.window = 60.0; // 冻泉后 DOT 持续 30 秒，窗口需覆盖整段
     let result = jpcg_combo::timeline_host::calculate_timeline(dongquan).expect("dongquan");
@@ -948,7 +1000,7 @@ fn haste_overflow_beyond_cap_does_not_change_dps() {
 #[test]
 fn prepared_optimizer_request_matches_desktop_full_qixue_definitions() {
     let mut request = req(
-        vec!["dongquan".into(), "dongquan-gong".into()],
+        vec!["dongtian".into(), "dongquan".into(), "dongquan-gong".into()],
         vec![cast(14064, 14474, "宫"); 3],
     );
     request.xinfa.profession = "mowen".into();
@@ -1165,6 +1217,7 @@ fn dongtian_damage_is_nerfed_to_4608() {
             },
         ],
     );
+    request.player.jichu_gongji = 8438;
     request.coeff.pvp_global_jianshang = 1.0;
     let result = jpcg_combo::timeline_host::calculate_timeline(request).expect("dongtian");
     let ticks: Vec<u32> = result
@@ -1293,6 +1346,266 @@ fn mowen_sword_casts_ignore_music_books() -> Result<(), String> {
         let equipped = jpcg_combo::timeline_host::calculate_timeline(request)?;
         assert_eq!(casts(&base), casts(&equipped), "{name}");
         assert_eq!(base.total_damage, equipped.total_damage, "{name}");
+    }
+    Ok(())
+}
+
+#[test]
+fn field_expiry_is_checked_at_hit_not_channel_start() -> Result<(), String> {
+    let mut actions = vec![cast(14073, 0, "笑傲光阴")];
+    actions.extend(vec![cast(14449, 18656, "剑·宫"); 3]);
+    actions.push(cast(14451, 0, "剑·徵"));
+    let result = jpcg_combo::timeline_host::calculate_timeline(req_instrument(
+        "jian",
+        vec!["juexian".into(), "yince".into()],
+        actions,
+    ))?;
+    let ticks: Vec<_> = result
+        .events
+        .iter()
+        .filter_map(|e| {
+            matches!(e.kind, TimelineEventKindDTO::ChannelTick { .. }).then_some(e.time)
+        })
+        .collect();
+    assert_eq!(ticks.len(), 4);
+    assert!(ticks[0] < 8. && ticks[3] >= 8., "{ticks:?}");
+    let hits = procs(&result, "音彻");
+    assert_eq!(hits.len(), 3 + ticks.iter().filter(|&&t| t < 8.).count());
+    assert!(hits.iter().all(|h| h.0 < 8.));
+    Ok(())
+}
+
+#[test]
+fn channel_and_trigger_events_reach_optimizer() -> Result<(), String> {
+    let mut r = req_instrument(
+        "jian",
+        vec!["juexian".into(), "yince".into(), "zuijian".into()],
+        vec![cast(14073, 0, "笑傲光阴"), cast(14451, 0, "剑·徵")],
+    );
+    r.player.jichu_gongji = 8438;
+    r.hostile.max_hp = 100000;
+    let result = jpcg_combo::timeline_host::calculate_timeline(r.clone())?;
+    let mc = jpcg_combo::timeline_host::timeline_mc_input(r)?;
+    assert_eq!(procs(&result, "音彻").len(), 6);
+    assert_eq!(mc.events.iter().filter(|e| e.g > 0).count(), 12);
+    assert_eq!(mc.total_damage, result.total_damage);
+    Ok(())
+}
+
+#[test]
+fn triggered_dots_apply_once_or_refresh_as_described() -> Result<(), String> {
+    let run = |talents, actions| {
+        let mut r = req(talents, actions);
+        r.window = 45.;
+        r.player.jichu_gongji = 8438;
+        jpcg_combo::timeline_host::calculate_timeline(r)
+    };
+    let ice = run(
+        vec!["dongtian".into(), "dongquan".into()],
+        vec![cast(14064, 14474, "宫")],
+    )?;
+    assert_eq!(independent_dot_ticks(&ice, "商").len(), 10);
+    assert!(independent_dot_ticks(&ice, "角").is_empty());
+    let tai = run(
+        vec!["taichanglv".into()],
+        vec![
+            cast(30564, 0, "太常律"),
+            cast(14229, 0, "高山流水曲"),
+            cast(30564, 0, "太常律"),
+        ],
+    )?;
+    assert!(!tai.steps[0].legal && tai.steps[2].legal);
+    for name in ["商", "角"] {
+        let dots = independent_dot_ticks(&tai, name);
+        assert_eq!(dots.len(), 6);
+        assert!(dots[0].0 < 4.);
+    }
+    Ok(())
+}
+
+#[test]
+fn luming_spends_one_point_per_half_second_and_lingdong_ramps() -> Result<(), String> {
+    let r = jpcg_combo::timeline_host::calculate_timeline(req(
+        vec!["luming".into()],
+        vec![cast(14064, 14474, "宫"), cast(14065, 14311, "商")],
+    ))?;
+    let hits = procs(&r, "鹿鸣");
+    assert_eq!(hits.len(), 9);
+    assert_eq!(hits[0].0, 0.5);
+    assert_eq!(hits[8].0, 4.5);
+    assert_eq!(casts(&r)[1].2, 4.5);
+    let r = jpcg_combo::timeline_host::calculate_timeline(req(
+        vec!["lingdong".into()],
+        vec![cast(14067, 14227, "徵")],
+    ))?;
+    let hits: Vec<_> = r
+        .events
+        .iter()
+        .filter_map(|e| match e.kind {
+            TimelineEventKindDTO::ChannelTick { damage, .. } => Some(damage),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(hits.len(), 6);
+    assert!(hits.windows(2).all(|pair| pair[1] > pair[0]));
+    assert_eq!(hits[5], hits[0] * 3);
+    Ok(())
+}
+
+#[test]
+fn bloom_stacks_extend_one_timer_and_never_double_count() -> Result<(), String> {
+    let run = |mut actions: Vec<TimelineActionDTO>, window| {
+        actions.insert(0, cast(14230, 0, "阳春白雪曲"));
+        let mut r = req(
+            vec!["wujinzang".into(), "lingdong".into(), "haoqing".into()],
+            actions,
+        );
+        r.window = window;
+        r.player.jichu_gongji = 8438;
+        jpcg_combo::timeline_host::calculate_timeline(r)
+    };
+    let plain = run(vec![], 20.)?;
+    assert_eq!(procs(&plain, "阳春白雪·0层")[0].0, 5.);
+    let combo = vec![cast(14067, 14227, "徵"), cast(14068, 14100, "羽")];
+    let boosted = run(combo.clone(), 20.)?;
+    assert_eq!(procs(&boosted, "阳春白雪").len(), 1);
+    assert!(procs(&boosted, "阳春白雪·9层")[0].1 > procs(&plain, "阳春白雪")[0].1);
+    assert!(procs(&run(combo, 4.)?, "阳春白雪").is_empty());
+    let extended = run(vec![cast(14230, 0, "阳春白雪曲")], 20.)?;
+    let events = procs(&extended, "阳春白雪");
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].0, 10.);
+    Ok(())
+}
+
+#[test]
+fn chaoran_consumes_available_curve_charges_without_casting_their_buffs() -> Result<(), String> {
+    let mut r = req(
+        vec!["chaoran".into()],
+        vec![cast(14081, 0, "孤影化双"), cast(14229, 0, "高山流水曲")],
+    );
+    r.window = 60.;
+    let result = jpcg_combo::timeline_host::calculate_timeline(r)?;
+    assert_eq!(casts(&result)[1].2, 45.);
+    assert_eq!(procs(&result, "阳春白雪")[0].0, 13.);
+    let used = req(
+        vec!["chaoran".into()],
+        vec![cast(14229, 0, "高山流水曲"), cast(14081, 0, "孤影化双")],
+    );
+    assert!(
+        procs(
+            &jpcg_combo::timeline_host::calculate_timeline(used)?,
+            "阳春白雪"
+        )
+        .is_empty()
+    );
+    Ok(())
+}
+
+#[test]
+fn gated_actions_explain_which_condition_is_missing() -> Result<(), String> {
+    let run = |ids, actions| jpcg_combo::timeline_host::calculate_timeline(req(ids, actions));
+    let missing = run(vec![], vec![cast(30564, 0, "太常律")])?;
+    assert!(missing.steps[0].skipped_reason.contains("奇穴"));
+    let inactive = run(vec!["taichanglv".into()], vec![cast(30564, 0, "太常律")])?;
+    assert!(inactive.steps[0].skipped_reason.contains("高山流水"));
+    let mut actions = vec![cast(14069, 0, "高山流水")];
+    actions.extend(vec![cast(14299, 18859, "变徵"); 4]);
+    let spent = run(vec!["dongtian".into()], actions)?;
+    assert!(spent.steps[3].legal);
+    assert!(spent.steps[4].skipped_reason.contains("3 点曲风"));
+    Ok(())
+}
+
+#[test]
+fn field_cast_after_qingxiao_enables_future_sword_pulses() -> Result<(), String> {
+    let r = req_instrument(
+        "jian",
+        vec!["juexian".into(), "yince".into()],
+        vec![cast(14076, 0, "青霄飞羽"), cast(14073, 0, "笑傲光阴")],
+    );
+    let result = jpcg_combo::timeline_host::calculate_timeline(r)?;
+    assert_eq!(procs(&result, "青霄飞羽·剑气").len(), 6);
+    assert_eq!(procs(&result, "音彻").len(), 6);
+    Ok(())
+}
+
+// 模拟 GPUI 只选一次「冻泉」，由 store 展开整组效果。
+fn frost_run(
+    talents: &[&str],
+    actions: Vec<TimelineActionDTO>,
+) -> Result<TimelineResultDTO, String> {
+    let mut r = req(talents.iter().map(|id| (*id).into()).collect(), actions);
+    r.xinfa.profession = "mowen".into();
+    r.window = 60.;
+    r.player.jichu_gongji = 8438;
+    jpcg_combo::timeline_host::calculate_timeline_from_store(r)
+}
+
+#[test]
+fn dongquan_extends_both_independent_dots_with_and_without_shuqu() -> Result<(), String> {
+    for (id, sub, name) in [(14065, 14311, "商"), (14066, 14312, "角")] {
+        for (shuqu, base, interval) in [(false, 6, 3.), (true, 9, 2.)] {
+            let mut talents = vec!["dongtian"];
+            if shuqu {
+                talents.push("shuqu");
+            }
+            let before = frost_run(&talents, vec![cast(id, sub, name)])?;
+            assert_eq!(independent_dot_ticks(&before, name).len(), base);
+            talents.push("dongquan");
+            let after = frost_run(&talents, vec![cast(id, sub, name)])?;
+            let ticks = independent_dot_ticks(&after, name);
+            assert_eq!(ticks.len(), base + 4, "{name} {talents:?}");
+            for (i, (time, _)) in ticks.iter().enumerate() {
+                assert!(
+                    (time - (i + 1) as f32 * interval).abs() < 0.001,
+                    "{name} {time}"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn dongquan_both_gongs_are_instant_restore_three_and_apply_only_shang() -> Result<(), String> {
+    for (id, sub, name) in [(14064, 14474, "宫"), (14298, 18860, "变宫")] {
+        let gong = cast(id, sub, name);
+        assert!(frost_run(&["dongquan"], vec![gong.clone()]).is_err());
+        let high = cast(14069, 0, "高山流水");
+        let talents = ["dongtian", "dongquan"];
+        let single = frost_run(&talents, vec![high.clone(), gong.clone()])?;
+        assert_eq!(single.skipped_actions, 0);
+        assert_eq!(independent_dot_ticks(&single, "商").len(), 10);
+        assert!(independent_dot_ticks(&single, "角").is_empty());
+        let pair = frost_run(&talents, vec![high.clone(), gong.clone(), gong.clone()])?;
+        let times: Vec<_> = pair
+            .events
+            .iter()
+            .filter_map(|e| match &e.kind {
+                TimelineEventKindDTO::Cast {
+                    skill_name,
+                    start_time,
+                    ..
+                } if skill_name == name => {
+                    assert_eq!(e.time, *start_time, "{name} 应为瞬发");
+                    Some(*start_time)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(times, vec![0., 12.], "{name}");
+        // 先用三次洞天耗空九点，回复后恰好只能再打一次洞天。
+        let mut actions = vec![high];
+        let dong = cast(14299, 18859, "变徵");
+        actions.extend(vec![dong.clone(); 3]);
+        actions.extend([gong, dong.clone(), dong]);
+        let result = frost_run(&talents, actions)?;
+        assert!(result.steps[..6].iter().all(|s| s.legal), "{name}");
+        assert!(
+            result.steps[6].skipped_reason.contains("3 点曲风"),
+            "{name}"
+        );
     }
     Ok(())
 }

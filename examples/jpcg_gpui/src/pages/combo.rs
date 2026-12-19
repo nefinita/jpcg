@@ -123,7 +123,7 @@ pub fn render(
                             .child(match app.combo_tab {
                                 Tab::Talents => modifiers(app, cx),
                                 Tab::Presets => presets(app, cx),
-                                Tab::Step => step_fields(app),
+                                Tab::Step => step_fields(app, cx),
                             }),
                     )
                     .when(
@@ -353,7 +353,7 @@ fn action_list(app: &AppState, narrow: bool, cx: &mut Context<AppState>) -> gpui
         .into_any_element()
 }
 
-fn step_fields(app: &AppState) -> gpui::AnyElement {
+fn step_fields(app: &AppState, cx: &mut Context<AppState>) -> gpui::AnyElement {
     let t = app.theme();
     let Some((i, action @ TimelineActionDTO::Cast { .. })) = app
         .selected_step
@@ -365,6 +365,12 @@ fn step_fields(app: &AppState) -> gpui::AnyElement {
             .child("选择一个施放动作")
             .into_any_element();
     };
+    let inside = match action {
+        TimelineActionDTO::Cast { overrides, .. } => {
+            overrides.as_ref().and_then(|o| o.target_in_field)
+        }
+        _ => None,
+    };
     div()
         .id("step-fields")
         .flex_1()
@@ -375,6 +381,44 @@ fn step_fields(app: &AppState) -> gpui::AnyElement {
             i + 1,
             action_name(app, action)
         )))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .mb_2()
+                .text_xs()
+                .child("目标位置")
+                .children(
+                    [("自动", None), ("圈内", Some(true)), ("圈外", Some(false))]
+                        .into_iter()
+                        .map(|(label, value)| {
+                            div()
+                                .id(format!("field-{label}"))
+                                .rounded_sm()
+                                .px_2()
+                                .py_1()
+                                .cursor_pointer()
+                                .text_color(if inside == value { t.accent } else { t.muted })
+                                .bg(if inside == value {
+                                    t.accent_soft
+                                } else {
+                                    gpui::transparent_black().into()
+                                })
+                                .child(label)
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    if let Some(TimelineActionDTO::Cast { overrides, .. }) =
+                                        this.session.actions.get_mut(i)
+                                    {
+                                        overrides
+                                            .get_or_insert_with(Default::default)
+                                            .target_in_field = value;
+                                        this.schedule_calculation(cx);
+                                    }
+                                }))
+                        }),
+                ),
+        )
         .child(
             div().grid().grid_cols(2).gap_2().children(
                 OVERRIDE_SPECS
@@ -424,6 +468,7 @@ fn event_log(app: &AppState, height: gpui::Pixels) -> gpui::AnyElement {
                 .children(app.timeline.events.iter().map(|event| {
                     let (kind, damage) = match &event.kind {
                         Cast { damage, .. } => ("施放".into(), Some(*damage)),
+                        AdditionalHit { damage, .. } => ("附伤".into(), Some(*damage)),
                         ChannelTick { damage, index, .. } => {
                             (format!("引导 {index}"), Some(*damage))
                         }
@@ -521,12 +566,72 @@ fn modifiers(app: &AppState, cx: &mut Context<AppState>) -> gpui::AnyElement {
                                 app,
                                 cx,
                                 &item.id,
-                                &format!("{} · {}", item.group_label, item.name),
+                                &format!(
+                                    "{} · {}{}",
+                                    item.group_label,
+                                    item.name,
+                                    item.requires_qixue
+                                        .as_ref()
+                                        .and_then(|dep| app
+                                            .bundle
+                                            .combat
+                                            .qixue
+                                            .iter()
+                                            .find(|q| q.id == *dep))
+                                        .map_or_else(String::new, |d| format!(" · 需{}", d.name))
+                                ),
                             )
                         }),
                 ),
         )
         .into_any_element()
+}
+// 在副本上同时校验前置和混选上限，失败时保留原方案。
+fn toggle_qixue(data: &jpcg_api::CombatDataDTO, selected: &mut Vec<String>, id: &str) {
+    let mut values = selected.clone();
+    if let Some(i) = values.iter().position(|v| v == id) {
+        values.remove(i);
+    } else {
+        let Some(item) = data.qixue.iter().find(|q| q.id == *id) else {
+            return;
+        };
+        for key in item
+            .requires_qixue
+            .as_deref()
+            .into_iter()
+            .chain(std::iter::once(id))
+        {
+            let Some(q) = data.qixue.iter().find(|q| q.id == *key) else {
+                continue;
+            };
+            if q.slot < data.meta.mixed_slot_from {
+                values.retain(|v| {
+                    !data
+                        .qixue
+                        .iter()
+                        .any(|old| old.slot == q.slot && old.id == *v)
+                });
+            } else if data
+                .qixue
+                .iter()
+                .filter(|old| old.slot >= data.meta.mixed_slot_from && values.contains(&old.id))
+                .count()
+                >= data.meta.mixed_qixue_cap as usize
+            {
+                return;
+            }
+            values.push(key.to_owned());
+        }
+    }
+    for q in &data.qixue {
+        if q.requires_qixue
+            .as_ref()
+            .is_some_and(|dep| !values.contains(dep))
+        {
+            values.retain(|v| *v != q.id);
+        }
+    }
+    *selected = values;
 }
 fn modifier_row(
     app: &AppState,
@@ -551,12 +656,7 @@ fn modifier_row(
             gpui::transparent_black().into()
         })
         .on_click(cx.listener(move |this, _, _, cx| {
-            let values = &mut this.session.qixue;
-            if let Some(i) = values.iter().position(|v| v == &id) {
-                values.remove(i);
-            } else {
-                values.push(id.clone());
-            }
+            toggle_qixue(&this.bundle.combat, &mut this.session.qixue, &id);
             this.schedule_calculation(cx);
         }))
         .child(label.to_string())
@@ -855,6 +955,35 @@ pub fn preset_to_actions(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn switching_core_removes_dependents_and_full_mixed_slot_is_atomic() {
+        let mut data = jpcg_api::CombatDataDTO::default();
+        data.meta.mixed_slot_from = 7;
+        data.meta.mixed_qixue_cap = 1;
+        for (id, slot, dep) in [
+            ("ruyue", 1, None),
+            ("juexian", 1, None),
+            ("jingzhi", 5, Some("ruyue")),
+            ("qiushuang", 7, Some("juexian")),
+            ("shixiang", 7, None),
+        ] {
+            data.qixue.push(jpcg_api::QixueDefDTO {
+                id: id.into(),
+                slot,
+                requires_qixue: dep.map(str::to_owned),
+                ..Default::default()
+            });
+        }
+        let mut q = Vec::new();
+        toggle_qixue(&data, &mut q, "jingzhi");
+        assert_eq!(q, ["ruyue", "jingzhi"]);
+        toggle_qixue(&data, &mut q, "shixiang");
+        toggle_qixue(&data, &mut q, "qiushuang");
+        assert_eq!(q, ["ruyue", "jingzhi", "shixiang"]);
+        toggle_qixue(&data, &mut q, "shixiang");
+        toggle_qixue(&data, &mut q, "qiushuang");
+        assert_eq!(q, ["juexian", "qiushuang"]);
+    }
+    #[test]
     fn selected_cast_follows_adjacent_moves() {
         assert_eq!(super::moved_selection(Some(1), 1, 2), Some(2));
         assert_eq!(super::moved_selection(Some(2), 1, 2), Some(1));
@@ -884,6 +1013,7 @@ mod tests {
                 sub_id: 0,
                 skill_name: Some("宫".into()),
                 overrides: Some(jpcg_api::StepOverrideDTO {
+                    target_in_field: Some(false),
                     extra_crit_pct: Some(3.0),
                     ..Default::default()
                 }),
@@ -905,7 +1035,7 @@ mod tests {
         let restored = preset_to_actions(steps, flags);
         assert_eq!(restored.len(), 4);
         assert!(
-            matches!(&restored[1], TimelineActionDTO::Cast { overrides: Some(value), .. } if value.extra_crit_pct == Some(3.0))
+            matches!(&restored[1], TimelineActionDTO::Cast { overrides: Some(value), .. } if value.target_in_field==Some(false) && value.extra_crit_pct == Some(3.0))
         );
     }
 }

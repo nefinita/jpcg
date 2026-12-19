@@ -93,6 +93,7 @@ Section "${APP_NAME} 主程序与运行数据" SecMain
   SetOutPath "$INSTDIR"
   File "${SOURCE_DIR}/jpcg_gpui.exe"
   File "${SOURCE_DIR}/jpcg_updater.exe"
+  File "${SOURCE_DIR}/jpcg_engine.dll"
   File "/oname=LICENSE.txt" "${LICENSE_FILE}"
   File "/oname=JPCG.ico" "${ICON_FILE}"
 
@@ -130,6 +131,7 @@ Section "Uninstall"
 
   Delete "$INSTDIR\jpcg_gpui.exe"
   Delete "$INSTDIR\jpcg_updater.exe"
+  Delete "$INSTDIR\jpcg_engine.dll"
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\JPCG.ico"
   RMDir /r "$INSTDIR\data"

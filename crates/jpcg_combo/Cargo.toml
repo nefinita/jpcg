@@ -11,6 +11,7 @@ edition.workspace = true
 # 双产物：rlib（static 模式 Tauri 直调）/ cdylib（dynamic 模式 ffi_bridge 加载）。
 
 [dependencies]
+jpcg_mowen = { path = "../jpcg_mowen" }
 jpcg_api.workspace = true
 jpcg_core.workspace = true
 rand.workspace = true

@@ -1,0 +1,310 @@
+[[skill_combat]]
+skill_id = 14064
+sub_id = 14474
+requires_instrument = "qin"
+spend_all_qifeng = true
+cast_time = 1.75
+cooldown = 0.0
+
+# 变宫：高山流水曲下 宫 的变体，可移动吟唱
+[[skill_combat]]
+skill_id = 14298
+sub_id = 18860
+requires_instrument = "qin"
+requires_qifeng = "gaoshan"
+spend_all_qifeng = true
+cast_time = 1.75
+cooldown = 0.0
+
+[[skill_combat]]
+skill_id = 14065
+sub_id = 14311
+requires_instrument = "qin"
+qifeng_gain = 1
+cast_time = 0.0
+cooldown = 0.0
+# 对目标 DOT：每 3 秒 1 跳，持续 18 秒（伤害在 shuxing 表）
+dot_interval = 3.0
+dot_duration = 18.0
+dot_tick_base1 = 1
+dot_tick_base2 = 1
+dot_tick_xishu = 0.088884  # 每跳 +750（750 / 8438）
+
+[[skill_combat]]
+skill_id = 14067
+sub_id = 14227
+requires_instrument = "qin"
+qifeng_gain = 1
+cast_time = 2.8125  # 倒读条：约 45 帧内 3 段
+channel = true
+channel_ticks = 3
+cooldown = 0.0
+
+# 变徵：高山流水曲下 徵 的变体
+[[skill_combat]]
+skill_id = 14299
+sub_id = 18859
+requires_instrument = "qin"
+requires_qifeng = "gaoshan"
+cast_time = 2.8125  # 变徵同样是倒读条 3 段（可移动吟唱）
+channel = true
+channel_ticks = 3
+cooldown = 0.0
+
+[[skill_combat]]
+skill_id = 14066
+sub_id = 14312
+requires_instrument = "qin"
+qifeng_gain = 1
+cast_time = 0.0
+cooldown = 0.0
+# 平沙落雁曲下额外禁轻功 2 秒
+dot_interval = 3.0
+dot_duration = 18.0
+dot_tick_base1 = 1
+dot_tick_base2 = 1
+dot_tick_xishu = 0.086632  # 每跳 +731（731 / 8438）
+
+[[skill_combat]]
+skill_id = 14068
+sub_id = 14100
+requires_instrument = "qin"
+qifeng_gain = 1
+charges = 3
+recharge = 6.0
+cd_haste = true
+# 羽：命中后使自身「商」「角」的下两跳持续伤害立刻生效
+on_cast = { advance_dot_targets = [[14065, 14311], [14066, 14312]], advance_dot_ticks = 2 }
+# 3 层充能，6 秒恢复一层（受加速影响）
+
+# ----------------------------------------------------------------------------
+# 曲形态切换（主动）
+# ----------------------------------------------------------------------------
+[[skill_combat]]
+skill_id = 14230
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 0.0
+
+[[skill_combat]]
+skill_id = 14229
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 0.0
+
+[[skill_combat]]
+skill_id = 14232
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 0.0
+
+# ----------------------------------------------------------------------------
+# 气 / 影 / 辅助
+# ----------------------------------------------------------------------------
+[[skill_combat]]
+skill_id = 14076
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 1.0
+cooldown = 40.0
+# 青霄飞羽：浮空 6 秒（+2 秒秘籍）
+
+[[skill_combat]]
+skill_id = 14075
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 70.0
+# 云生结海
+
+[[skill_combat]]
+skill_id = 14074
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 70.0
+# 江逐月天
+
+[[skill_combat]]
+skill_id = 14154
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 70.0
+# 迴梦逐光
+
+[[skill_combat]]
+skill_id = 14073
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 70.0
+# 笑傲光阴
+
+[[skill_combat]]
+skill_id = 14082
+sub_id = 15076
+requires_instrument = "qin"
+cast_time = 0.0
+charges = 1
+recharge = 28.0
+# 疏影横斜（28 秒充能）
+
+[[skill_combat]]
+skill_id = 14081
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 150.0
+# 孤影化双（2 分 30 秒；超然奇穴降至 60 秒并受加速影响）
+
+# ----------------------------------------------------------------------------
+# 形态切换：清绝影歌 / 清绝影歌·回
+# ----------------------------------------------------------------------------
+[[skill_combat]]
+skill_id = 14083
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 60.0
+# 非战斗状态下无调息；重伤后重置调息
+
+on_cast = { switch_instrument = "jian" }
+[[skill_combat]]
+skill_id = 14522
+sub_id = 0
+requires_instrument = "jian"
+cast_time = 0.0
+cooldown = 0.0
+# 收剑回琴：只占 1 个 GCD。注：引擎暂无「回上一个形态」，先固定回阳春白雪
+
+# ----------------------------------------------------------------------------
+# 剑
+# ----------------------------------------------------------------------------
+on_cast = { switch_instrument = "qin" }
+[[skill_combat]]
+skill_id = 14449
+sub_id = 18656
+requires_instrument = "jian"
+cast_time = 0.0
+cooldown = 0.0
+
+[[skill_combat]]
+skill_id = 25225
+sub_id = 25225
+requires_instrument = "jian"
+charges = 2
+recharge = 20.0
+cd_haste = false
+# 2 层充能，20 秒一层；命中眩晕 4 秒
+
+[[skill_combat]]
+skill_id = 14451
+sub_id = 0
+requires_instrument = "jian"
+cast_time = 0.0
+cooldown = 11.0
+cd_haste = false
+# 每 0.5 秒 1 段，共 4 段（2 秒）
+
+[[skill_combat]]
+skill_id = 14452
+sub_id = 14455
+requires_instrument = "jian"
+charges = 1
+recharge = 16.0
+cd_haste = false
+# 16 秒充能；定身 2 秒，「影」持续 8 秒
+
+[[skill_combat]]
+skill_id = 40291
+sub_id = 40293
+requires_instrument = "jian"
+cast_time = 3.0
+channel = true
+cooldown = 20.0
+cd_haste = false
+# 蓄力技，最多 3 秒；蓄力档位影响定身/冲刺距离
+
+# ----------------------------------------------------------------------------
+# 奇穴主动（可选技能）
+# ----------------------------------------------------------------------------
+[[skill_combat]]
+skill_id = 14093
+sub_id = 41871
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 25.0
+jihuoqixue = "chongqiuming"
+# 冲秋冥（需奇穴「冲秋冥」）
+
+[[skill_combat]]
+skill_id = 29071
+sub_id = 29077
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 20.0
+jihuoqixue = "bukuijun"
+# 不愧君（需奇穴「不愧君」）
+
+[[skill_combat]]
+skill_id = 42529
+sub_id = 41903
+requires_instrument = "qin"
+cast_time = 0.0
+charges = 5
+recharge = 8.0
+cd_haste = false
+jihuoqixue = "duanshuiliu"
+# 断水流（需奇穴「断水流」）
+
+[[skill_combat]]
+skill_id = 36489
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 0.0
+jihuoqixue = "zhanchangjing"
+# 斩长鲸（爆发，无调息；需奇穴「斩长鲸」）
+
+[[skill_combat]]
+skill_id = 30564
+sub_id = 0
+requires_instrument = "qin"
+cast_time = 0.0
+cooldown = 0.0
+jihuoqixue = "taichanglv"
+# 太常律（爆发，无调息，0.75s 一跳共 2.25s；需奇穴「太常律」）
+
+# ----------------------------------------------------------------------------
+# 曲目技能：释放即切曲风（0 GCD，3 秒调息，剑形态不可用）
+# ----------------------------------------------------------------------------
+[[skill_combat]]
+skill_id = 14070
+sub_id = 14494
+requires_instrument = "qin"
+gcd_kind = 1
+cast_time = 0.0
+cooldown = 3.0
+on_cast = { switch_qifeng = "yangchun" }
+
+[[skill_combat]]
+skill_id = 14069
+sub_id = 0
+requires_instrument = "qin"
+gcd_kind = 1
+cast_time = 0.0
+cooldown = 3.0
+on_cast = { switch_qifeng = "gaoshan" }
+
+[[skill_combat]]
+skill_id = 14072
+sub_id = 0
+requires_instrument = "qin"
+gcd_kind = 1
+cast_time = 0.0
+cooldown = 3.0
+on_cast = { switch_qifeng = "pingsha" }

@@ -34,7 +34,7 @@ JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ GPUI �
 ## 常用命令
 
 ```sh
-make build                 # release 编译 jpcg_gpui + jpcg_updater → target/<build>/
+make build                 # release 编译 jpcg_gpui + jpcg_engine + jpcg_updater → target/<build>/
 make package               # 当前平台打包（先 stage-data + data-manifest）
 make verify-package        # 校验 dist/data_manifest.toml 与当前平台包
 make check-all             # fmt、clippy、GPUI/workspace 测试、动态回归、当前平台打包与校验
@@ -82,7 +82,8 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 
 ### 桌面链接方式
 
-- 当前 GPUI 应用 `examples/jpcg_gpui/` 直接链接 `jpcg_core` / `jpcg_combo` / `jpcg_gear` 的 Rust host API（`jpcg_core` 用 `default-features=false` 关闭 net，更新直接依赖 `jpcg_update`），不加载动态模块库。
+- GPUI 的 Makefile 构建关闭 `embedded-engine`，从主程序同目录加载 `jpcg_engine` 动态库。单技能、面板、导数、排轴、配装、设备和搜索都走该库的 C ABI。配置、预设、编辑和更新仍调用 Rust host。默认 cargo run 内嵌同一请求路由。用 `make test-engine` 验证真实动态加载。
+- `jpcg_mowen` 用 Rust impl 生成通用技能时序指令，combat overlay 通过 `skill_combat` 指定内置模块或使用旧数组。不要在通用模拟器里按职业分支。
 - 旧 Tauri 对照应用仍保留 static（默认）/ dynamic 双模式：`dynamic` 经 `commands/ffi_bridge.rs`、`gear_bridge.rs` 等加载模块，不能在动态壳里又静态链接计算引擎。
 - 旧 Tauri 动态模式的 core 加载优先级：显式环境变量 → exe 同目录 `modules/` → exe 同目录 → target 候选。gear 使用 `JPCG_GEAR_LIB`，core 使用 `JPCG_CORE_LIB`。
 - 新 DTO 能力若旧模块无法支持，要显式做能力探测并报错，不能静默走错公式。例如转换后的配装要求 `converted_attack_v1`。

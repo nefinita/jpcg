@@ -1,0 +1,19 @@
+[package]
+name = "jpcg_engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jpcg_api.workspace = true
+jpcg_core.workspace = true
+jpcg_combo.workspace = true
+jpcg_gear = { workspace = true, features = ["engine"] }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

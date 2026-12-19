@@ -28,6 +28,7 @@ pub struct StepOverride {
     pub gain_override: Option<f32>,
     pub extra_crit_pct: Option<f32>,
     pub extra_crit_dmg_pct: Option<f32>,
+    pub target_in_field: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

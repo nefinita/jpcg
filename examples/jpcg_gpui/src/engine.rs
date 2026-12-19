@@ -87,9 +87,11 @@ pub fn calculate_request(config: &ConfigDataDTO) -> CalculateRequest {
 }
 
 pub fn gear_call<T: Serialize, R: DeserializeOwned>(method: &str, input: &T) -> Result<R, String> {
-    let input = serde_json::to_string(input).map_err(|error| error.to_string())?;
-    serde_json::from_value(jpcg_gear::host::call(method, &input)?)
-        .map_err(|error| error.to_string())
+    crate::bridge::call(method, input)
+}
+
+pub fn bundle(profession: String) -> Result<CombatBundleDTO, String> {
+    crate::bridge::call("bundle", &profession)
 }
 
 pub fn catalog(profession: &str) -> Result<Catalog, String> {
@@ -159,31 +161,90 @@ pub fn calculate(
     qixue: &[String],
 ) -> Result<(Vec<SkillResultDTO>, TimelineResultDTO), String> {
     let request = calculate_request(config);
-    let skills = jpcg_core::host::calc::calculate(request)?;
+    let skills = crate::bridge::call("calculate", &request)?;
     if actions.is_empty() {
         return Ok((skills, TimelineResultDTO::default()));
     }
-    let timeline = jpcg_combo::timeline_host::calculate_timeline_from_store(timeline_request(
-        config,
-        bundle,
-        actions,
-        miji,
-        qixue,
-        jpcg_combo::DEFAULT_SAMPLES,
-    ))?;
+    let timeline = crate::bridge::call(
+        "timeline",
+        &timeline_request(
+            config,
+            bundle,
+            actions,
+            miji,
+            qixue,
+            jpcg_combo::DEFAULT_SAMPLES,
+        ),
+    )?;
     Ok((skills, timeline))
 }
 
 pub fn derivatives(config: &ConfigDataDTO) -> Result<DerivativesOutputDTO, String> {
-    jpcg_core::host::calc::compute_derivatives(calculate_request(config))
+    crate::bridge::call("derivatives", &calculate_request(config))
+}
+
+// 宿主同一时刻只允许一个联合任务。退出与启动共用锁，避免退出时漏掉刚创建的句柄。
+static ACTIVE_JOB: std::sync::Mutex<Option<u64>> = std::sync::Mutex::new(None);
+
+pub fn release_search() {
+    let mut active = ACTIVE_JOB.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(job_id) = active.take() {
+        let _ = gear_call::<_, serde_json::Value>(
+            "optimize_joint_release",
+            &jpcg_gear::OptimizeJobId { job_id },
+        );
+    }
 }
 
 pub fn optimize(
     request: OptimizeRequest,
     progress: Arc<jpcg_gear::OptimizeProgress>,
 ) -> Result<OptimizeResult, String> {
-    let catalog = jpcg_gear::host::catalog(&request.loadout.school)?;
-    jpcg_gear::optimize_joint(&catalog, &request, &progress)
+    use std::sync::atomic::Ordering::Relaxed;
+    struct Job {
+        id: jpcg_gear::OptimizeJobId,
+        collected: bool,
+    }
+    impl Drop for Job {
+        fn drop(&mut self) {
+            let mut active = ACTIVE_JOB.lock().unwrap_or_else(|e| e.into_inner());
+            if *active == Some(self.id.job_id) {
+                *active = None;
+                if !self.collected {
+                    let _ = gear_call::<_, serde_json::Value>("optimize_joint_release", &self.id);
+                }
+            }
+        }
+    }
+    let mut job = {
+        let mut active = ACTIVE_JOB.lock().unwrap_or_else(|e| e.into_inner());
+        let id: jpcg_gear::OptimizeJobId = gear_call("optimize_joint_start", &request)?;
+        *active = Some(id.job_id);
+        Job {
+            id,
+            collected: false,
+        }
+    };
+    let mut cancelled = false;
+    loop {
+        if progress.cancel.load(Relaxed) && !cancelled {
+            let _: serde_json::Value = gear_call("optimize_joint_cancel", &job.id)?;
+            cancelled = true;
+        }
+        let status: jpcg_gear::OptimizeJobStatus = gear_call("optimize_joint_poll", &job.id)?;
+        progress.total.store(status.progress.combinations, Relaxed);
+        progress.visited.store(status.progress.visited, Relaxed);
+        progress.evaluated.store(status.progress.evaluated, Relaxed);
+        if status.done {
+            // 完成时 poll 已领取结果并释放任务。
+            job.collected = true;
+            progress.done.store(true, Relaxed);
+            return status
+                .result
+                .ok_or_else(|| status.error.unwrap_or_else(|| "联合搜索缺少结果".into()));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(80));
+    }
 }
 
 pub const MOWEN: &str = "mowen";
@@ -216,7 +277,7 @@ pub fn load_workspace() -> Result<Workspace, String> {
     session.restore_value_set(None);
     session.config.xinfa_config =
         jpcg_core::host::skill::load_skill_data(profession.clone())?.xinfa;
-    let bundle = jpcg_combo::timeline_host::load_combat_bundle(profession.clone())?;
+    let bundle = bundle(profession.clone())?;
     if session.actions.is_empty() && !session.sequence.is_empty() {
         session.actions = session
             .sequence

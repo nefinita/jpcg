@@ -262,6 +262,7 @@ def package_macos(version: str, arch: str, bin_dir: Path, data_dir: Path, dist_d
     (resources / "data").mkdir(parents=True, exist_ok=True)
     _copy_file(bin_dir / BUNDLE_EXECUTABLE, macos / BUNDLE_EXECUTABLE, 0o755)
     _copy_file(bin_dir / UPDATER_EXECUTABLE, macos / UPDATER_EXECUTABLE, 0o755)
+    _copy_file(bin_dir / "libjpcg_engine.dylib", macos / "libjpcg_engine.dylib", 0o755)
     _copy_tree(data_dir, resources / "data")
     _copy_file(ROOT / "LICENSE", resources / "LICENSE.txt")
     _copy_file(PACKAGING_DIR / "macos" / "AppIcon.icns", resources / "AppIcon.icns")
@@ -360,6 +361,7 @@ def package_linux(version: str, arch: str, bin_dir: Path, data_dir: Path, dist_d
     bundle.mkdir(parents=True)
     _copy_file(bin_dir / BUNDLE_EXECUTABLE, bundle / BUNDLE_EXECUTABLE, 0o755)
     _copy_file(bin_dir / UPDATER_EXECUTABLE, bundle / UPDATER_EXECUTABLE, 0o755)
+    _copy_file(bin_dir / "libjpcg_engine.so", bundle / "libjpcg_engine.so", 0o755)
     _copy_tree(data_dir, bundle / "data")
     _copy_file(ROOT / "LICENSE", bundle / "LICENSE.txt")
     (bundle / "README.txt").write_text(
@@ -401,7 +403,7 @@ def _windows_quad_version(version: str) -> str:
 
 def package_windows(version: str, arch: str, bin_dir: Path, data_dir: Path, dist_dir: Path,
                     makensis: Optional[str]) -> Path:
-    _require_binaries(bin_dir, [BUNDLE_EXECUTABLE + ".exe", UPDATER_EXECUTABLE + ".exe"])
+    _require_binaries(bin_dir, [BUNDLE_EXECUTABLE + ".exe", UPDATER_EXECUTABLE + ".exe", "jpcg_engine.dll"])
     if not (data_dir / "values" / "index.toml").is_file():
         _fail("缺少 staged 运行数据：" + str(data_dir))
     exe = makensis or shutil.which("makensis") or shutil.which("makensis.exe")
@@ -487,7 +489,7 @@ def _verify_linux(version: str, arch: str, dist_dir: Path, expected: Set[str]) -
     outfile = _require_file(dist_dir / f"JPCG-{version}-linux-{arch}.tar.gz", "Linux 包")
     with tarfile.open(outfile, "r:gz") as tar:
         members = {member.name: member for member in tar.getmembers()}
-    for name in ("JPCG/jpcg_gpui", "JPCG/jpcg_updater", "JPCG/data/values/index.toml", "JPCG/LICENSE.txt"):
+    for name in ("JPCG/jpcg_gpui", "JPCG/jpcg_updater", "JPCG/libjpcg_engine.so", "JPCG/data/values/index.toml", "JPCG/LICENSE.txt"):
         if name not in members or not members[name].isfile():
             _fail("Linux 包缺少 " + name)
     for name in ("JPCG/jpcg_gpui", "JPCG/jpcg_updater"):
@@ -524,7 +526,7 @@ def _verify_macos(version: str, arch: str, dist_dir: Path, expected: Set[str]) -
             _fail("pkg 中没有找到唯一的 莫问PVP计算器.app")
         app = apps[0]
         contents = app / "Contents"
-        for rel in ("MacOS/jpcg_gpui", "MacOS/jpcg_updater", "Resources/data/values/index.toml"):
+        for rel in ("MacOS/jpcg_gpui", "MacOS/jpcg_updater", "MacOS/libjpcg_engine.dylib", "Resources/data/values/index.toml"):
             if not (contents / rel).is_file():
                 _fail("莫问PVP计算器.app 缺少 " + rel)
         for rel in expected:

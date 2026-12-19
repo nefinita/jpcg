@@ -194,9 +194,9 @@ atk_xishu = 0
 skill_name = "九衢闻曲"
 skill_id = 45730
 sub_id = 0
-base_damage1 = 0
-base_damage2 = 0
-atk_xishu = 0
+base_damage1 = 200
+base_damage2 = 225
+atk_xishu = 0.0901872482
 
 [[skill]]
 skill_name = "青霄飞羽"
@@ -288,6 +288,7 @@ atk_xishu = 0.219602
 
 [[skill]]
 skill_name = "不愧君"
+has_critical_strike = true
 skill_id = 29071
 sub_id = 29077
 base_damage1 = 850
@@ -306,9 +307,9 @@ atk_xishu = 0.65442048
 skill_name = "断水流"
 skill_id = 42529
 sub_id = 41903
-base_damage1 = 4099
-base_damage2 = 4099
-atk_xishu = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.4857786205
 
 [[skill]]
 skill_name = "斩长鲸"
@@ -322,33 +323,33 @@ atk_xishu = 0
 skill_name = "冲秋冥"
 skill_id = 14093
 sub_id = 41871
-base_damage1 = 463
-base_damage2 = 463
-atk_xishu = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.05487082246977957
 
 [[skill]]
 skill_name = "飞鸾动羽"
 skill_id = 40325
 sub_id = 40334
-base_damage1 = 999
-base_damage2 = 999
-atk_xishu = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.11839298411945959
 
 [[skill]]
 skill_name = "音彻"
 skill_id = 30589
 sub_id = 40330
-base_damage1 = 2159
-base_damage2 = 2159
-atk_xishu = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.2558663190
 
 [[skill]]
 skill_name = "净植"
 skill_id = 41796
 sub_id = 41791
-base_damage1 = 1330
-base_damage2 = 1330
-atk_xishu = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.1576202892
 
 [[skill]]
 skill_name = "鹿鸣"
@@ -360,6 +361,7 @@ atk_xishu = 1.08532828
 
 [[skill]]
 skill_name = "相依·1段"
+has_critical_strike = true
 skill_id = 14163
 sub_id = 43043
 base_damage1 = 459
@@ -368,6 +370,7 @@ atk_xishu = 0.58011377
 
 [[skill]]
 skill_name = "相依·2段"
+has_critical_strike = true
 skill_id = 14163
 sub_id = 43043
 base_damage1 = 552
@@ -378,17 +381,17 @@ atk_xishu = 0.83846883
 skill_name = "入月·1层"
 skill_id = 14870
 sub_id = 44386
-base_damage1 = 360
-base_damage2 = 360
-atk_xishu = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.0426641384
 
 [[skill]]
 skill_name = "入月·9层"
 skill_id = 14870
 sub_id = 44386
-base_damage1 = 3238
-base_damage2 = 3238
-atk_xishu = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.3837402228
 [[skill]]
 skill_name = "技能14065:0"
 skill_id = 14065

@@ -5,14 +5,19 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+default = ["embedded-engine"]
+embedded-engine = ["dep:jpcg_engine"]
+
 [dependencies]
 gpui = { version = "=0.3.0", features = ["font-kit"] }
 gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders", "wayland", "x11"] }
 jpcg_api.workspace = true
 jpcg_core = { workspace = true, default-features = false }
 jpcg_combo.workspace = true
-jpcg_compute.workspace = true
-jpcg_gear = { workspace = true, features = ["engine"] }
+libloading = "0.9"
+jpcg_engine = { path = "../../crates/jpcg_engine", optional = true }
+jpcg_gear.workspace = true
 jpcg_update.workspace = true
 reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "json", "rustls"] }
 rfd = "0.15.4"

@@ -3819,6 +3819,7 @@ version = "2.3.0-alpha.1"
 dependencies = [
  "jpcg_api",
  "jpcg_core",
+ "jpcg_mowen",
  "rand 0.9.5",
  "serde",
  "serde_json",
@@ -3847,11 +3848,24 @@ dependencies = [
  "colorized",
  "jpcg_api",
  "jpcg_const",
+ "jpcg_mowen",
  "jpcg_update",
  "serde",
  "serde_json",
  "tokio",
  "toml 1.2.3+spec-1.1.0",
+]
+
+[[package]]
+name = "jpcg_engine"
+version = "2.3.0-alpha.1"
+dependencies = [
+ "jpcg_api",
+ "jpcg_combo",
+ "jpcg_core",
+ "jpcg_gear",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3881,10 +3895,11 @@ dependencies = [
  "gpui_platform",
  "jpcg_api",
  "jpcg_combo",
- "jpcg_compute",
  "jpcg_core",
+ "jpcg_engine",
  "jpcg_gear",
  "jpcg_update",
+ "libloading 0.9.1",
  "open",
  "reqwest",
  "rfd",
@@ -3892,6 +3907,13 @@ dependencies = [
  "serde_json",
  "tauri-winres",
  "toml 1.2.3+spec-1.1.0",
+]
+
+[[package]]
+name = "jpcg_mowen"
+version = "2.3.0-alpha.1"
+dependencies = [
+ "jpcg_api",
 ]
 
 [[package]]

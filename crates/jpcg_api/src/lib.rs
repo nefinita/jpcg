@@ -267,6 +267,8 @@ pub struct StepOverrideDTO {
     pub gain_override: Option<f32>,
     pub extra_crit_pct: Option<f32>,
     pub extra_crit_dmg_pct: Option<f32>,
+    /// None 按有效音域判断，Some 只覆盖本次施放。
+    pub target_in_field: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -581,6 +583,7 @@ pub struct TimedBuffDefDTO {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum QixueHookDTO {
+    Technique(String),
     FlatDamageOnCast {
         damage: f32,
         #[serde(default)]
@@ -647,6 +650,8 @@ pub struct QixueDefDTO {
     pub applies_to: Vec<(u32, u32)>,
     /// 该奇穴解锁的技能（(skill_id, sub_id)）
     pub grants_skills: Vec<(u32, u32)>,
+    #[serde(default)]
+    pub requires_qixue: Option<String>,
     /// 运行时钩子（第 3 层）
     #[serde(default)]
     pub hooks: Vec<QixueHookDTO>,
@@ -706,6 +711,8 @@ pub struct CombatDataDTO {
     /// 曲风 id 列表（yangchun / gaoshan / pingsha）
     pub qifeng: Vec<String>,
     pub skill_combat: Vec<SkillCombatDTO>,
+    #[serde(default)]
+    pub passive_skills: Vec<(u32, u32)>,
     pub buff: Vec<TimedBuffDefDTO>,
     pub miji: Vec<MijiDefDTO>,
     pub qixue: Vec<QixueDefDTO>,
@@ -794,6 +801,10 @@ pub enum TimelineEventKindDTO {
         /// 该 GCD 通道就绪时刻
         #[serde(default)]
         gcd_ready_at: f32,
+    },
+    AdditionalHit {
+        skill_name: String,
+        damage: u32,
     },
     /// 引导/倒读条单段
     ChannelTick {
@@ -917,3 +928,9 @@ pub struct ComputeBackendDTO {
     pub detail: String,
     pub available: bool,
 }
+
+/// 一体化计算库的 C ABI。返回 UTF-8 字符串，首字节 0 表示 JSON，1 表示错误文本。
+pub const ENGINE_ABI: u32 = 2;
+pub type EngineCall =
+    unsafe extern "C" fn(*const std::ffi::c_char, *const std::ffi::c_char) -> *mut std::ffi::c_char;
+pub type EngineFree = unsafe extern "C" fn(*mut std::ffi::c_char);

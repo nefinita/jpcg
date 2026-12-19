@@ -64,6 +64,7 @@ pub fn prepare_timeline_from_store(
     req.forms = combat.form.clone();
     req.timed_buffs = combat.buff.clone();
     req.combat = Some(combat);
+    validate_triggers(&req)?;
     Ok(req)
 }
 
@@ -146,8 +147,37 @@ fn validate_selection(
     Ok(())
 }
 
+fn validate_triggers(req: &TimelineRequestDTO) -> Result<(), String> {
+    if let Some(data) = &req.combat {
+        for q in &data.qixue {
+            if req.qixue.contains(&q.id)
+                && let Some(dep) = &q.requires_qixue
+                && !req.qixue.contains(dep)
+            {
+                let name = data
+                    .qixue
+                    .iter()
+                    .find(|d| d.id == *dep)
+                    .map_or(dep.as_str(), |d| d.name.as_str());
+                return Err(format!("{}需要先激活{}", q.name, name));
+            }
+        }
+        for action in &req.actions {
+            if let TimelineActionDTO::Cast {
+                skill_id, sub_id, ..
+            } = action
+                && data.passive_skills.contains(&(*skill_id, *sub_id))
+            {
+                return Err("奇穴附伤只能由对应招式触发".into());
+            }
+        }
+    }
+    Ok(())
+}
+
 /// 组装时间轴输入（DTO → 引擎输入），供模拟与批量 MC 共用。
 pub fn build_timeline_input(req: TimelineRequestDTO) -> Result<timeline::TimelineInput, String> {
+    validate_triggers(&req)?;
     let (player, hostile, xinfa, buff, coeff) = super::host::into_core(
         req.player,
         req.hostile,
@@ -230,11 +260,14 @@ pub fn build_timeline_input(req: TimelineRequestDTO) -> Result<timeline::Timelin
     } else {
         req.forms.into_iter().map(FormDef::from).collect()
     };
-    let timed_buffs: Vec<TimedBuffDef> = req
-        .timed_buffs
-        .into_iter()
-        .map(TimedBuffDef::from)
-        .collect();
+    let timed_buffs: Vec<TimedBuffDef> = if req.timed_buffs.is_empty() {
+        combat.as_ref().map(|c| c.buff.clone()).unwrap_or_default()
+    } else {
+        req.timed_buffs
+            .into_iter()
+            .map(TimedBuffDef::from)
+            .collect()
+    };
     let actions: Vec<TimelineAction> = req
         .actions
         .into_iter()
@@ -266,7 +299,7 @@ pub fn build_timeline_input(req: TimelineRequestDTO) -> Result<timeline::Timelin
         }
     }
     // 第 3 层钩子：把激活奇穴的 hooks 转成带作用技能的 ActiveHook
-    let hooks: Vec<timeline::ActiveHook> = active_qixue
+    let mut hooks: Vec<timeline::ActiveHook> = active_qixue
         .iter()
         .flat_map(|q| {
             let targets: Vec<timeline::SkillKey> = if !q.applies_to.is_empty() {
@@ -285,6 +318,14 @@ pub fn build_timeline_input(req: TimelineRequestDTO) -> Result<timeline::Timelin
                 })
         })
         .collect();
+    if let Some(data) = &combat
+        && let Some(id) = jpcg_mowen::talents::passive(&data.passive_skills)
+    {
+        hooks.push(timeline::ActiveHook {
+            targets: vec![],
+            hook: jpcg_core::type_set::modifier::QixueHook::Technique(id.into()),
+        });
+    }
     let window = if req.window > 0.0 { req.window } else { 300.0 };
 
     Ok(TimelineInput {
@@ -415,7 +456,8 @@ fn mc_input_from_input(input: &timeline::TimelineInput) -> Result<TimelineMcInpu
     for e in &result.visible_events {
         let (time, dice) = match &e.kind {
             TimelineEventKind::Cast { hit_time, dice, .. } => (*hit_time, *dice),
-            TimelineEventKind::ChannelTick { dice, .. } => (e.time, *dice),
+            TimelineEventKind::AdditionalHit { dice, .. }
+            | TimelineEventKind::ChannelTick { dice, .. } => (e.time, *dice),
             TimelineEventKind::DotTick { dice, .. } => (e.time, *dice),
             _ => continue,
         };
@@ -509,7 +551,8 @@ impl From<timeline::TimelineResult> for TimelineResultDTO {
 fn event_damage(kind: &TimelineEventKind) -> f64 {
     match kind {
         TimelineEventKind::Cast { damage, .. } => *damage as f64,
-        TimelineEventKind::ChannelTick { damage, .. } => *damage as f64,
+        TimelineEventKind::AdditionalHit { damage, .. }
+        | TimelineEventKind::ChannelTick { damage, .. } => *damage as f64,
         TimelineEventKind::DotTick { damage, .. } => *damage as f64,
         _ => 0.0,
     }
@@ -535,6 +578,9 @@ fn event_to_dto(e: TimelineEvent) -> TimelineEventDTO {
                 gcd_secs,
                 gcd_ready_at,
             },
+            TimelineEventKind::AdditionalHit {
+                skill_name, damage, ..
+            } => TimelineEventKindDTO::AdditionalHit { skill_name, damage },
             TimelineEventKind::ChannelTick {
                 skill_name,
                 index,

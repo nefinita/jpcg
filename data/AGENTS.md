@@ -99,6 +99,7 @@ qifeng = ["yangchun", "gaoshan", "pingsha"]  # 仅需要的职业声明
 
 关键约定：
 
+- 顶层 `skill_combat = "mowen_v1"` 指向 `crates/jpcg_mowen` 的技能实现，与逐条 `[[skill_combat]]` 互斥。旧数组仍会加载，未知模块会报错。修改内置技能需重编计算库，新格式数据不得单独下发给不支持它的旧引擎。
 - `[[form]]` 定义器形/武器形态：`id/name/gcd_base/initial/skills`；技能用 `requires_instrument` 限定器形，切换用 `on_cast.switch_instrument`。`name` 同时用于界面显示和技能过滤。
 - 形态与器形是两个维度：技能可写 `requires_qifeng`、`qifeng_gain`、`spend_all_qifeng`，切换用 `on_cast.switch_qifeng`；`[meta].qifeng_names` 提供形态 id 到显示名的映射。界面统称「形态」，内部 qifeng 字段与点数结算暂时保持兼容，资源引擎泛化仍按 `PLAN.md` 单独实施。
 - `[meta]` 必须显式声明 `miji_per_skill_cap`、`mixed_qixue_cap`、`mixed_slot_from`，前端按下发值渲染秘籍槽和混选规则。后端默认值只用于读取旧文件，新增职业不得依赖默认值。

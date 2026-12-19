@@ -171,6 +171,13 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(workspace: Workspace, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        // 立即关窗时，最后一次修改可能仍在等待后台计算。
+        cx.on_release(|this, _| {
+            if let Err(error) = engine::save_session(&this.session) {
+                eprintln!("关闭窗口时保存会话失败：{error}");
+            }
+        })
+        .detach();
         let session = workspace.session;
         let dark = resolved_dark(session.dark, window.appearance());
         cx.observe_window_appearance(window, |this, window, cx| {
@@ -355,7 +362,15 @@ impl AppState {
             return;
         }
         self.panel =
-            jpcg_core::host::calc::panel_stats(engine::calculate_request(&self.session.config));
+            match crate::bridge::call("panel", &engine::calculate_request(&self.session.config)) {
+                Ok(panel) => panel,
+                Err(error) => {
+                    self.busy = false;
+                    self.status = error;
+                    cx.notify();
+                    return;
+                }
+            };
         let revision = self.revision;
         self.busy = true;
         self.status = "正在计算…".into();
@@ -869,6 +884,7 @@ impl AppState {
 pub fn event_name(app: &AppState, kind: &TimelineEventKindDTO) -> String {
     match kind {
         TimelineEventKindDTO::Cast { skill_name, .. }
+        | TimelineEventKindDTO::AdditionalHit { skill_name, .. }
         | TimelineEventKindDTO::ChannelTick { skill_name, .. }
         | TimelineEventKindDTO::DotTick { skill_name, .. } => skill_name.clone(),
         TimelineEventKindDTO::FormSwitch { to, .. } => format!("器形 → {}", app.form_name(to)),

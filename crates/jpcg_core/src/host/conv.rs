@@ -260,6 +260,7 @@ impl From<ComboStepDTO> for ComboStep {
                 gain_override: o.gain_override,
                 extra_crit_pct: o.extra_crit_pct,
                 extra_crit_dmg_pct: o.extra_crit_dmg_pct,
+                target_in_field: o.target_in_field,
             }),
         }
     }
@@ -347,6 +348,7 @@ impl From<ComboPreset> for ComboPresetDTO {
                             gain_override: o.gain_override,
                             extra_crit_pct: o.extra_crit_pct,
                             extra_crit_dmg_pct: o.extra_crit_dmg_pct,
+                            target_in_field: o.target_in_field,
                         }),
                     }
                 })

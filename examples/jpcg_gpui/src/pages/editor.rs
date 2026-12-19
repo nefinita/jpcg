@@ -391,7 +391,7 @@ impl AppState {
             match jpcg_core::host::skill::save_skill_data(profession.clone(), data) {
                 Ok(()) => {
                     self.status = "技能数据已保存，正在重新载入…".into();
-                    match jpcg_combo::timeline_host::load_combat_bundle(profession) {
+                    match crate::engine::bundle(profession) {
                         Ok(bundle) => {
                             self.bundle = bundle;
                             self.schedule_calculation(cx);

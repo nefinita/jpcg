@@ -242,6 +242,11 @@ pub enum TimelineEventKind {
         gcd_ready_at: f32,
         dice: DamageDice,
     },
+    AdditionalHit {
+        skill_name: String,
+        damage: u32,
+        dice: DamageDice,
+    },
     /// 引导/倒读条单段结算（`index` 从 1 开始；如徵 3 段）
     ChannelTick {
         skill_name: String,
@@ -355,6 +360,7 @@ struct ActiveBuff {
 /// DOT 施加时的进攻快照和逐跳时间。
 #[derive(Debug, Clone)]
 struct DotInstance {
+    only_if_missing: bool,
     applied_at: f32,
     order: usize,
     /// 施加该 DOT 的动作 step 下标。
@@ -424,10 +430,21 @@ impl DotInstance {
     }
 }
 
+struct Pulse {
+    time: f32,
+    owner: usize,
+    inside: Option<bool>,
+    target_reduction: Option<u32>,
+    extra_atk: f32,
+}
+
 struct Sim<'a> {
     input: &'a TimelineInput,
     /// 曲风点数（0~9）
     qifeng_points: u8,
+    talents: jpcg_mowen::talents::Talents,
+    pending_hit: Option<usize>,
+    pulses: std::collections::VecDeque<Pulse>,
     events: Vec<TimelineEvent>,
     dots: Vec<DotInstance>,
     /// 当前正在结算的动作 step 下标（每个 action 开始时设置）。
@@ -468,6 +485,14 @@ impl<'a> Sim<'a> {
         Sim {
             input,
             qifeng_points: MAX_QIFENG,
+            pending_hit: None,
+            pulses: Default::default(),
+            talents: jpcg_mowen::talents::Talents::new(input.hooks.iter().filter_map(|h| {
+                match &h.hook {
+                    QixueHook::Technique(id) => Some(id.as_str()),
+                    _ => None,
+                }
+            })),
             events: Vec::new(),
             dots: Vec::new(),
             current_step: 0,
@@ -504,6 +529,7 @@ impl<'a> Sim<'a> {
         let order = self.dot_operation_order;
         self.dot_operation_order += 1;
         self.dots.push(DotInstance {
+            only_if_missing: false,
             applied_at: now,
             order,
             step_index: self.current_step,
@@ -525,7 +551,7 @@ impl<'a> Sim<'a> {
     /// 某时刻的加速率（受上限 / 突破上限分开汇总）
     fn jiasu_at(&self, t: f32) -> f32 {
         let mut capped = self.input.player.guo_jiasu_with(&self.input.coeff);
-        let mut uncapped = 0.0f32;
+        let mut uncapped = self.talents.uncapped_haste(t);
         for a in &self.active_buffs {
             if a.expires > t {
                 let def = &self.input.timed_buffs[a.def_index];
@@ -559,21 +585,32 @@ impl<'a> Sim<'a> {
     }
 
     /// 技能在当前器形 / 曲风下是否可选
-    fn skill_allowed(&self, sk: &TimingSkill) -> bool {
+    fn restriction(&self, sk: &TimingSkill, start: f32) -> Option<&'static str> {
+        if let Some(reason) = self.talents.restriction(
+            sk.key().0,
+            self.qifeng_points,
+            self.active_buffs
+                .iter()
+                .filter(|a| a.expires > start)
+                .map(|a| self.input.timed_buffs[a.def_index].id.as_str()),
+        ) {
+            return Some(reason);
+        }
         if let Some(inst) = &sk.requires_instrument
             && !inst.trim().is_empty()
             && !self.input.forms.is_empty()
             && *inst != self.instrument
+            && !self.talents.cross_form(sk.key().0, &self.instrument)
         {
-            return false;
+            return Some("当前器形不满足技能要求");
         }
         if let Some(q) = &sk.requires_qifeng
             && !q.trim().is_empty()
             && *q != self.qifeng_id
         {
-            return false;
+            return Some("当前曲风不满足技能要求");
         }
-        true
+        None
     }
 
     /// 通道默认 GCD 基础（具名器形通道 > 当前器形 > 心法/门派）
@@ -681,7 +718,47 @@ impl<'a> Sim<'a> {
         }
     }
 
-    /// 技能最早可施放时刻（形态已校验；GCD 通道 + CD/充能）
+    /// 普通施放和联动消耗共用同一充能队列。
+    fn consume(&mut self, sk_index: usize, sk: &TimingSkill, start: f32, rate: f32) {
+        let max_charges = sk.skill.max_charges();
+        // 旧数据可能用 charges=1 表示普通冷却；只有显式 recharge 才启用单充能。
+        if max_charges > 1 || (sk.skill.charges == 1 && sk.skill.recharge > 0.0) {
+            self.settle_charges(sk_index, start);
+            if let Some(state) = self.charges.get_mut(&sk_index) {
+                let was_full = state.left >= state.max;
+                state.left = state.left.saturating_sub(1);
+                if was_full {
+                    // 从满层消耗第一层时，恢复计时从这一刻开始
+                    state.next = if state.interval > 0.0 {
+                        start + state.interval
+                    } else {
+                        f32::INFINITY
+                    };
+                }
+            } else {
+                let interval = sk.skill.recharge.max(0.0);
+                self.charges.insert(
+                    sk_index,
+                    ChargeState {
+                        left: max_charges - 1,
+                        max: max_charges,
+                        interval,
+                        next: if interval > 0.0 {
+                            start + interval
+                        } else {
+                            f32::INFINITY
+                        },
+                    },
+                );
+            }
+        } else if sk.skill.cooldown > 0.0 {
+            let cd = sk.skill.cooldown_with_haste(rate);
+            let now = self.skill_ready.get(&sk_index).copied().unwrap_or(0.0);
+            self.skill_ready.insert(sk_index, now.max(start + cd));
+        }
+    }
+
+    /// 技能最早可施放时刻（GCD 通道 + CD/充能）
     fn earliest_start(&self, index: usize) -> f32 {
         let sk = &self.input.skills[index];
         let mut t: f32 = 0.0;
@@ -749,6 +826,39 @@ impl<'a> Sim<'a> {
                 }
             }
         }
+        if let Some(to) = self.talents.switch_form(cast_skill.key().0) {
+            cast_skill.on_cast.switch_instrument = Some(to);
+        }
+        let initial_hit_bonus = self.talents.hit_bonus(cast_skill.key().0, start);
+        cast_skill.skill.hit_up = cast_skill.skill.hit_up.saturating_add(initial_hit_bonus);
+        let adjustment = self
+            .talents
+            .adjustment(cast_skill.key().0, self.qifeng_points);
+        if let Some(value) = adjustment.cast_time {
+            cast_skill.skill.cast_time = value;
+        }
+        if let Some(value) = adjustment.cooldown {
+            cast_skill.skill.cooldown = value;
+        }
+        if let Some(value) = adjustment.charges {
+            cast_skill.skill.charges = value;
+        }
+        if let Some(value) = adjustment.recharge {
+            cast_skill.skill.recharge = value;
+        }
+        if let Some(value) = adjustment.cd_haste {
+            cast_skill.skill.cd_haste = value;
+        }
+        if let Some(value) = adjustment.channel_ticks {
+            cast_skill.skill.channel_ticks = value;
+            cast_skill.skill.channel = value > 1;
+        }
+        if let Some(value) = adjustment.qifeng_gain {
+            cast_skill.qifeng_gain = value;
+        }
+        buff_cfg.wushi_fangyu_pct += self.talents.ignore_defense_pct();
+        buff_cfg.shanghai_pct += self.talents.damage_pct(&self.instrument, start);
+        buff_cfg.huixiao_pct += self.talents.crit_damage_pct(self.qifeng_points);
         let sk = &cast_skill;
         let rate = self.jiasu_at(start);
         let cast_time = sk.skill.cast_time_with_haste(rate);
@@ -776,10 +886,12 @@ impl<'a> Sim<'a> {
         // ---- 曲风与奇穴钩子（第 3 层）：按施放前曲风与本次消耗结算 ----
         let qifeng_before = self.qifeng_points;
         let key = sk.key();
-        let spent = if sk.spend_all_qifeng {
-            qifeng_before as f32
+        let spent = if let Some(cost) = adjustment.qifeng_cost {
+            cost
+        } else if sk.spend_all_qifeng {
+            qifeng_before
         } else {
-            0.0
+            0
         };
         let mut flat_bonus = 0.0f32;
         let mut pct_bonus = 0.0f32;
@@ -793,7 +905,7 @@ impl<'a> Sim<'a> {
                     per_qifeng_spent,
                 } => {
                     flat_bonus += if per_qifeng_spent {
-                        damage * spent
+                        damage * f32::from(spent)
                     } else {
                         damage
                     };
@@ -801,7 +913,7 @@ impl<'a> Sim<'a> {
                 QixueHook::DamagePctPerQifeng { pct } => {
                     pct_bonus += pct * qifeng_before as f32;
                 }
-                QixueHook::AccelerateDot { .. } => {}
+                QixueHook::Technique(_) | QixueHook::AccelerateDot { .. } => {}
             }
         }
         let direct_damage =
@@ -817,11 +929,10 @@ impl<'a> Sim<'a> {
         let g_tick = ((damage.g_damage as f32) * (1.0 + pct_bonus / 100.0)).max(0.0) as u32;
         let h_tick = ((damage.h_damage as f32) * (1.0 + pct_bonus / 100.0)).max(0.0) as u32;
         // 施放后更新曲风：先结清消耗，再加获得（上限 9）
-        self.qifeng_points = if sk.spend_all_qifeng {
-            sk.qifeng_gain.min(MAX_QIFENG)
-        } else {
-            (self.qifeng_points + sk.qifeng_gain).min(MAX_QIFENG)
-        };
+        self.qifeng_points = qifeng_before
+            .saturating_sub(spent)
+            .saturating_add(sk.qifeng_gain)
+            .min(MAX_QIFENG);
         let own_gcd = self.skill_gcd(sk, rate);
         let gcd_secs = if sk.skill.occupies_gcd() {
             own_gcd
@@ -882,17 +993,33 @@ impl<'a> Sim<'a> {
                 } else {
                     0
                 };
-                let tick_g = if k == 1 {
-                    g_tick + flat_bonus.max(0.0) as u32
+                // 定身、眩晕可能在引导中途结束，只有状态改变时才需要重新计算。
+                let hit_bonus = self.talents.hit_bonus(key.0, t);
+                let (g, h, q) = if hit_bonus != initial_hit_bonus {
+                    let mut tick = sk.skill.clone();
+                    tick.hit_up = tick
+                        .hit_up
+                        .saturating_sub(initial_hit_bonus)
+                        .saturating_add(hit_bonus);
+                    let d = JpcgConfig::new_with_config(
+                        &self.input.player,
+                        &hostile,
+                        &tick,
+                        &self.input.xinfa,
+                        &buff_cfg,
+                        &self.input.coeff,
+                    )
+                    .q_cal();
+                    (d.g_damage, d.h_damage, d.q_damage)
                 } else {
-                    g_tick
+                    (g_tick, h_tick, per_tick_damage)
                 };
-                let tick_h = if k == 1 {
-                    h_tick + flat_bonus.max(0.0) as u32
-                } else {
-                    h_tick
-                };
-                let tick_q = per_tick_damage + bonus;
+                let tick_g = g.saturating_add(bonus);
+                let tick_h = h.saturating_add(bonus);
+                let multiplier = self.talents.channel_multiplier(key.0, k);
+                let scale = |v: u32| (v as f32 * multiplier) as u32;
+                let (tick_g, tick_h, tick_q) =
+                    (scale(tick_g), scale(tick_h), scale(q.saturating_add(bonus)));
                 self.events.push(TimelineEvent {
                     time: t,
                     owner_step: self.current_step,
@@ -911,6 +1038,78 @@ impl<'a> Sim<'a> {
                     },
                 });
             }
+        }
+
+        let costs = self.talents.costs(key.0);
+        let cost_indices: Vec<_> = costs
+            .iter()
+            .filter_map(|&k| self.indices_for_key(k).first().copied())
+            .collect();
+        let curves_ready = !costs.is_empty()
+            && costs.len() == cost_indices.len()
+            && cost_indices.iter().all(|&i| {
+                self.settle_charges(i, start);
+                self.earliest_start(i) <= start
+            });
+        let effects = self.talents.effects(
+            key.0,
+            &sk.skill.skill_name,
+            &self.instrument,
+            start,
+            hit_time,
+            if channel_cast { channel_ticks } else { 1 },
+            overrides.and_then(|o| o.target_in_field),
+            qifeng_before,
+            spent,
+            curves_ready,
+            if hostile.max_hp > 0 {
+                hostile.max_hp
+            } else {
+                hostile.target_hp
+            },
+        );
+        for (buff_id, stacks) in effects.buffs {
+            self.events.push(TimelineEvent {
+                time: hit_time,
+                owner_step: self.current_step,
+                kind: TimelineEventKind::BuffGain { buff_id, stacks },
+            });
+        }
+        for time in effects.pulses {
+            self.pulses.push_back(Pulse {
+                time,
+                owner: self.current_step,
+                inside: overrides.and_then(|o| o.target_in_field),
+                target_reduction,
+                extra_atk: overrides.and_then(|o| o.extra_atk_pct).unwrap_or_default(),
+            });
+        }
+        for (strike, delayed) in effects
+            .strikes
+            .into_iter()
+            .map(|s| (s, false))
+            .chain(effects.delayed.map(|s| (s, true)))
+        {
+            let Some(event) = self.additional_hit(
+                strike,
+                delayed,
+                Some(&sk.skill),
+                self.current_step,
+                &hostile,
+                &buff_cfg,
+            ) else {
+                continue;
+            };
+            if delayed {
+                if let Some(i) = self.pending_hit
+                    && self.events[i].time > start
+                {
+                    self.events[i] = event;
+                    continue;
+                }
+                self.pending_hit = Some(self.events.len());
+            }
+            self.events.push(event);
         }
 
         // ---- dot：进攻侧快照（伤害/加速/跳数），逐跳排在时间轴上 ----
@@ -935,7 +1134,33 @@ impl<'a> Sim<'a> {
         }
 
         // ---- 独立 DOT：逐跳按合成技能结算（与本体伤害分开） ----
-        if let Some(spec) = &sk.dot_tick {
+        let own = sk.dot_tick.as_ref().map(|_| (sk, hit_time, false));
+        let triggered = effects
+            .dots
+            .iter()
+            .map(|k| (k, true))
+            .chain(effects.refresh_dots.iter().map(|k| (k, false)))
+            .flat_map(|(key, missing)| {
+                let source = self.input.skills.iter().find(|s| s.key() == *key);
+                (1..=if channel_cast && missing {
+                    channel_ticks
+                } else {
+                    1
+                })
+                    .filter_map(move |i| {
+                        let time = if missing && channel_cast {
+                            start + cast_time * i as f32 / channel_ticks as f32
+                        } else {
+                            hit_time
+                        };
+                        source.map(|src| (src, time, missing))
+                    })
+            })
+            .collect::<Vec<_>>();
+        for (source, applied, missing) in own.into_iter().chain(triggered) {
+            let Some(spec) = &source.dot_tick else {
+                continue;
+            };
             let tick_cfg = JpcgConfig::new_with_config(
                 &self.input.player,
                 &hostile,
@@ -948,18 +1173,21 @@ impl<'a> Sim<'a> {
             if !jumps.is_empty() {
                 let ticks = jumps.len() as u32;
                 let total = timing::quantize_secs(spec.duration, rate);
-                let stamp = |i: u32| hit_time + total * i as f32 / ticks as f32;
+                let stamp = |i: u32| applied + total * i as f32 / ticks as f32;
                 self.push_dot(
-                    hit_time,
-                    sk.skill.skill_id,
-                    sk.skill.sub_id,
-                    format!("{}·持续", sk.skill.skill_name),
+                    applied,
+                    source.skill.skill_id,
+                    source.skill.sub_id,
+                    format!("{}·持续", source.skill.skill_name),
                     spec.skill.clone(),
                     (1..=ticks).map(stamp).collect(),
                     buff_cfg.clone(),
                     total / ticks as f32,
                     target_reduction,
                 );
+                if let Some(dot) = self.dots.last_mut() {
+                    dot.only_if_missing = missing;
+                }
             }
         }
 
@@ -1023,43 +1251,33 @@ impl<'a> Sim<'a> {
         }
 
         // ---- CD / 充能 ----
-        let max_charges = sk.skill.max_charges();
-        // 旧数据可能用 charges=1 表示普通冷却；只有显式 recharge 才启用单充能。
-        if max_charges > 1 || (sk.skill.charges == 1 && sk.skill.recharge > 0.0) {
-            self.settle_charges(sk_index, start);
-            if let Some(state) = self.charges.get_mut(&sk_index) {
-                let was_full = state.left >= state.max;
-                state.left = state.left.saturating_sub(1);
-                if was_full {
-                    // 从满层消耗第一层时，恢复计时从这一刻开始
-                    state.next = if state.interval > 0.0 {
-                        start + state.interval
-                    } else {
-                        f32::INFINITY
-                    };
-                }
-            } else {
-                let interval = sk.skill.recharge.max(0.0);
-                self.charges.insert(
-                    sk_index,
-                    ChargeState {
-                        left: max_charges - 1,
-                        max: max_charges,
-                        interval,
-                        next: if interval > 0.0 {
-                            start + interval
-                        } else {
-                            f32::INFINITY
-                        },
-                    },
-                );
+        self.consume(sk_index, sk, start, rate);
+        if curves_ready {
+            for i in cost_indices {
+                self.consume(i, &self.input.skills[i], start, rate);
             }
-        } else if sk.skill.cooldown > 0.0 {
-            let cd = sk.skill.cooldown_with_haste(rate);
-            let now = self.skill_ready.get(&sk_index).copied().unwrap_or(0.0);
-            self.skill_ready.insert(sk_index, now.max(start + cd));
         }
-
+        if effects.restore_charge {
+            self.charges.remove(&sk_index);
+        }
+        for key in effects.resets {
+            for index in self.indices_for_key(key) {
+                self.charges.remove(&index);
+                self.skill_ready.remove(&index);
+            }
+        }
+        for (key, seconds) in effects.refunds {
+            for index in self.indices_for_key(key) {
+                if let Some(ready) = self.skill_ready.get_mut(&index) {
+                    *ready = (*ready - seconds).max(hit_time);
+                }
+                self.settle_charges(index, hit_time);
+                if let Some(state) = self.charges.get_mut(&index) {
+                    state.next = (state.next - seconds).max(hit_time);
+                }
+                self.settle_charges(index, hit_time);
+            }
+        }
         // ---- 定时 buff（只提供 buff 的技能） ----
         if !sk.skill.buff_id.is_empty()
             && let Some(def_index) = self
@@ -1155,7 +1373,100 @@ impl<'a> Sim<'a> {
             });
         }
 
-        hit_time
+        hit_time.max(start + adjustment.lock_secs)
+    }
+
+    fn additional_hit(
+        &mut self,
+        strike: jpcg_mowen::talents::Strike,
+        delayed: bool,
+        origin: Option<&Skilltype>,
+        owner: usize,
+        hostile: &HostilepileConfig,
+        buff_cfg: &BuffConfig,
+    ) -> Option<TimelineEvent> {
+        let mut skill = if let Some((base_damage1, base_damage2, atk_xishu)) = strike.base() {
+            Skilltype {
+                base_damage1,
+                base_damage2,
+                atk_xishu,
+                has_critical_strike: delayed,
+                ..Default::default()
+            }
+        } else if let Some(origin) = origin.filter(|s| s.skill_name == strike.name) {
+            origin.clone()
+        } else if let Some(source) = self
+            .input
+            .skills
+            .iter()
+            .find(|s| s.skill.skill_name == strike.source())
+        {
+            source.skill.clone()
+        } else {
+            return None;
+        };
+        skill.skill_name = strike.name;
+        if let Some(ratio) = strike.ratio {
+            skill.atk_xishu = ratio;
+        }
+        if let Some((target, seconds)) = strike.refund {
+            for index in self.indices_for_key(target) {
+                if let Some(ready) = self.skill_ready.get_mut(&index)
+                    && *ready > strike.time
+                {
+                    *ready = (*ready - seconds).max(strike.time);
+                }
+            }
+        }
+        let calc = JpcgConfig::new_with_config(
+            &self.input.player,
+            hostile,
+            &skill,
+            &self.input.xinfa,
+            buff_cfg,
+            &self.input.coeff,
+        );
+        let d = calc.q_cal();
+        let dice = DamageDice {
+            g: d.g_damage,
+            h: d.h_damage,
+            q: d.q_damage,
+            rate: (calc.guo_huixin() + skill.huixin_up as f32 / 100.).clamp(0., 1.),
+            fixed: skill.has_critical_strike,
+            lost_hp_factor: 0.,
+        };
+        Some(TimelineEvent {
+            time: strike.time,
+            owner_step: owner,
+            kind: TimelineEventKind::AdditionalHit {
+                skill_name: skill.skill_name,
+                damage: d.q_damage,
+                dice,
+            },
+        })
+    }
+
+    fn settle_pulses(&mut self, until: f32) {
+        while self.pulses.front().is_some_and(|p| p.time <= until) {
+            let Some(p) = self.pulses.pop_front() else {
+                break;
+            };
+            let mut hostile = self.input.hostile.clone();
+            if let Some(reduction) = p.target_reduction {
+                hostile.jianshang_bili = reduction;
+            }
+            let mut buffs = self.buff_at(p.time);
+            buffs.base_atk_pct += p.extra_atk;
+            buffs.wushi_fangyu_pct += self.talents.ignore_defense_pct();
+            buffs.shanghai_pct += self.talents.damage_pct(&self.instrument, p.time);
+            buffs.huixiao_pct += self.talents.crit_damage_pct(self.qifeng_points);
+            for strike in self.talents.pulse(p.time, p.inside) {
+                if let Some(e) = self.additional_hit(strike, false, None, p.owner, &hostile, &buffs)
+                {
+                    self.events.push(e);
+                }
+            }
+        }
     }
 
     fn run(mut self) -> TimelineResult {
@@ -1175,6 +1486,7 @@ impl<'a> Sim<'a> {
         for action in &self.input.actions {
             // 当前动作 step：cast 内的事件 / DOT 施加都用它做归属。
             self.current_step = steps.len();
+            self.settle_pulses(now);
             let ev_start = self.events.len();
             let instrument_before = self.instrument.clone();
             let qifeng_before = self.qifeng_id.clone();
@@ -1233,15 +1545,21 @@ impl<'a> Sim<'a> {
                         step_skill_name = Some(self.input.skills[index].skill.skill_name.clone());
                         // 先按当前时刻结算充能，再判断能否施放
                         self.settle_charges(index, now);
-                        if !self.skill_allowed(&self.input.skills[index]) {
+                        let mut start = self.earliest_start(index).max(now);
+                        while let Some(time) =
+                            self.pulses.front().map(|p| p.time).filter(|t| *t <= start)
+                        {
+                            self.settle_pulses(time);
+                            start = self.earliest_start(index).max(now).max(time);
+                        }
+                        if let Some(reason) = self.restriction(&self.input.skills[index], start) {
                             legal = false;
-                            skipped_reason = "当前器形/曲风不满足技能要求".to_string();
+                            skipped_reason = reason.to_string();
                             required_instrument =
                                 self.input.skills[index].requires_instrument.clone();
                             required_qifeng = self.input.skills[index].requires_qifeng.clone();
                             skipped += 1;
                         } else {
-                            let start = self.earliest_start(index).max(now);
                             if start > self.input.window {
                                 legal = false;
                                 skipped_reason = "超出模拟窗口".to_string();
@@ -1265,7 +1583,17 @@ impl<'a> Sim<'a> {
                     } else {
                         // id 无法唯一确定具体变体（且未提供 skill_name）→ 跳过，避免静默取错条目
                         legal = false;
-                        skipped_reason = "技能 id 无法唯一确定变体".to_string();
+                        skipped_reason = self
+                            .input
+                            .skills
+                            .iter()
+                            .find(|s| {
+                                s.key() == (*skill_id, *sub_id) && !s.skill.jihuoqixue.is_empty()
+                            })
+                            .map_or_else(
+                                || "技能 id 无法唯一确定变体".to_string(),
+                                |s| format!("{}需要激活对应奇穴", s.skill.skill_name),
+                            );
                         skipped += 1;
                     }
                 }
@@ -1319,6 +1647,7 @@ impl<'a> Sim<'a> {
             steps.push(step);
         }
 
+        self.settle_pulses(self.input.window);
         // 没有后续施放时，末尾标记落在当前动作结束处，不隐式扩展到 300 秒。
         for (index, is_start) in pending_flags {
             let time = now.min(self.input.window);
@@ -1350,6 +1679,13 @@ impl<'a> Sim<'a> {
         for (time, _, apply, index) in operations {
             if apply {
                 let key = self.dots[index].key;
+                if self.dots[index].only_if_missing
+                    && let Some(&old) = active.get(&key)
+                    && self.dots[old].tick_times.last().is_some_and(|t| *t > time)
+                {
+                    self.dots[index].tick_times.clear();
+                    continue;
+                }
                 if let Some(old) = active.insert(key, index) {
                     let dot = &mut self.dots[old];
                     let keep = dot
@@ -1430,7 +1766,8 @@ impl<'a> Sim<'a> {
                 .filter_map(|(i, e)| {
                     let time = match &e.kind {
                         TimelineEventKind::Cast { hit_time, .. } => *hit_time,
-                        TimelineEventKind::ChannelTick { .. }
+                        TimelineEventKind::AdditionalHit { .. }
+                        | TimelineEventKind::ChannelTick { .. }
                         | TimelineEventKind::DotTick { .. } => e.time,
                         _ => return None,
                     };
@@ -1441,6 +1778,7 @@ impl<'a> Sim<'a> {
             for (i, _) in hits {
                 match &mut self.events[i].kind {
                     TimelineEventKind::Cast { damage, dice, .. }
+                    | TimelineEventKind::AdditionalHit { damage, dice, .. }
                     | TimelineEventKind::ChannelTick { damage, dice, .. }
                     | TimelineEventKind::DotTick { damage, dice, .. } => {
                         hp = (hp - *damage as f64).max(0.0);
@@ -1470,7 +1808,11 @@ impl<'a> Sim<'a> {
         let kill_end = if let Some(end) = end_flag_time {
             end
         } else {
-            let mut end = now;
+            let mut end = self
+                .events
+                .iter()
+                .filter(|e| matches!(e.kind, TimelineEventKind::AdditionalHit { .. }))
+                .fold(now, |end, e| end.max(e.time));
             if let Some(last_start) = last_cast_start {
                 for dot in &self.dots {
                     if dot.applied_at >= last_start - 1e-4 {
@@ -1491,6 +1833,12 @@ impl<'a> Sim<'a> {
                 // 施放/引导：按产生它的 step 归属（同刻前后两招可区分），并受模拟窗口约束。
                 TimelineEventKind::Cast { hit_time, .. } => {
                     *hit_time <= horizon
+                        && e.owner_step >= window_first
+                        && e.owner_step <= window_last
+                }
+                TimelineEventKind::AdditionalHit { .. } => {
+                    e.time <= horizon
+                        && e.time <= kill_end + 1e-4
                         && e.owner_step >= window_first
                         && e.owner_step <= window_last
                 }
@@ -1520,7 +1868,8 @@ impl<'a> Sim<'a> {
                     dice,
                     ..
                 } => (*damage, *hit_time, Some(*dice)),
-                TimelineEventKind::ChannelTick { damage, dice, .. } => {
+                TimelineEventKind::AdditionalHit { damage, dice, .. }
+                | TimelineEventKind::ChannelTick { damage, dice, .. } => {
                     (*damage, e.time, Some(*dice))
                 }
                 TimelineEventKind::DotTick { damage, dice, .. } => (*damage, e.time, Some(*dice)),
@@ -1562,7 +1911,8 @@ impl<'a> Sim<'a> {
                         TimelineEventKind::Cast { hit_time, dice, .. } => {
                             Some((*hit_time, *dice, e.owner_step, false))
                         }
-                        TimelineEventKind::ChannelTick { dice, .. } => {
+                        TimelineEventKind::AdditionalHit { dice, .. }
+                        | TimelineEventKind::ChannelTick { dice, .. } => {
                             Some((e.time, *dice, e.owner_step, false))
                         }
                         TimelineEventKind::DotTick { dice, .. } => {

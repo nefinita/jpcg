@@ -151,66 +151,83 @@ pub fn pool(app: &AppState, cx: &mut Context<AppState>) -> gpui::AnyElement {
             list.id("pool")
                 .overflow_y_scroll()
                 .on_scroll(|_, _, cx| cx.stop_propagation())
-                .children(bundle.skills.iter().enumerate().map(|(index, skill)| {
-                    let group = ids(bundle, index);
-                    let used = count(group, selected);
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_1()
-                        .border_b_1()
-                        .border_color(t.border)
-                        .child(
-                            div()
-                                .id(format!("pool-{index}"))
-                                .flex_1()
-                                .min_w_0()
-                                .py_2()
-                                .px_1()
-                                .rounded_md()
-                                .cursor_pointer()
-                                .hover(|s| s.bg(t.accent_soft))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    let s = &this.bundle.skills[index];
-                                    this.session.actions.push(TimelineActionDTO::Cast {
-                                        skill_id: s.skill_id,
-                                        sub_id: s.sub_id,
-                                        skill_name: Some(s.skill_name.clone()),
-                                        overrides: None,
-                                    });
-                                    this.schedule_calculation(cx);
-                                }))
-                                .child(div().text_sm().child(skill.skill_name.clone()))
-                                .when(skill.cooldown > 0., |el| {
-                                    el.child(
-                                        div()
-                                            .text_xs()
-                                            .text_color(t.muted)
-                                            .child(format!("调息 {} s", skill.cooldown)),
-                                    )
-                                }),
-                        )
-                        .when(!group.is_empty(), |el| {
-                            el.child(
-                                button(
-                                    format!("open-books-{index}"),
-                                    format!("秘籍 {used}/{cap}"),
-                                    t,
-                                    used > 0,
-                                    false,
-                                )
-                                .h(px(26.))
-                                .px_2()
-                                .text_xs()
-                                .on_click(cx.listener(
-                                    move |this, _, _, cx| {
-                                        this.miji_skill = Some(index);
-                                        cx.notify();
-                                    },
-                                )),
-                            )
+                .children(
+                    bundle
+                        .skills
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, skill)| {
+                            let key = (skill.skill_id, skill.sub_id);
+                            !bundle.combat.passive_skills.contains(&key)
+                                && !bundle.combat.skill_combat.iter().any(|sc| {
+                                    (sc.skill_id, sc.sub_id) == key
+                                        && sc
+                                            .jihuoqixue_id
+                                            .as_ref()
+                                            .is_some_and(|gate| !app.session.qixue.contains(gate))
+                                })
                         })
-                })),
+                        .map(|(index, skill)| {
+                            let group = ids(bundle, index);
+                            let used = count(group, selected);
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_1()
+                                .border_b_1()
+                                .border_color(t.border)
+                                .child(
+                                    div()
+                                        .id(format!("pool-{index}"))
+                                        .flex_1()
+                                        .min_w_0()
+                                        .py_2()
+                                        .px_1()
+                                        .rounded_md()
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(t.accent_soft))
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            let s = &this.bundle.skills[index];
+                                            this.session.actions.push(TimelineActionDTO::Cast {
+                                                skill_id: s.skill_id,
+                                                sub_id: s.sub_id,
+                                                skill_name: Some(s.skill_name.clone()),
+                                                overrides: None,
+                                            });
+                                            this.schedule_calculation(cx);
+                                        }))
+                                        .child(div().text_sm().child(skill.skill_name.clone()))
+                                        .when(skill.cooldown > 0., |el| {
+                                            el.child(
+                                                div()
+                                                    .text_xs()
+                                                    .text_color(t.muted)
+                                                    .child(format!("调息 {} s", skill.cooldown)),
+                                            )
+                                        }),
+                                )
+                                .when(!group.is_empty(), |el| {
+                                    el.child(
+                                        button(
+                                            format!("open-books-{index}"),
+                                            format!("秘籍 {used}/{cap}"),
+                                            t,
+                                            used > 0,
+                                            false,
+                                        )
+                                        .h(px(26.))
+                                        .px_2()
+                                        .text_xs()
+                                        .on_click(
+                                            cx.listener(move |this, _, _, cx| {
+                                                this.miji_skill = Some(index);
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    )
+                                })
+                        }),
+                ),
         )
         .into_any_element()
 }

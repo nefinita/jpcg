@@ -28,9 +28,8 @@ pub fn detect_devices(cx: &mut Context<AppState>) {
     cx.spawn(async move |this, cx| {
         let devices = cx
             .background_spawn(async {
-                std::panic::catch_unwind(jpcg_compute::list_backends)
+                crate::bridge::call("compute_backends", &serde_json::json!({}))
                     .map(available_devices)
-                    .map_err(|_| "GPU 检测失败".to_owned())
             })
             .await;
         let _ = this.update(cx, |this, cx| {

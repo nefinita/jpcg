@@ -2,7 +2,7 @@
 # JPCG（GPUI）构建与打包
 #
 # 常用：
-#   make build              编译 release 的 jpcg_gpui 与同目录 jpcg_updater
+#   make build              编译 release 的 jpcg_gpui、jpcg_engine 与 jpcg_updater
 #   make package            当前平台安装包（macOS .pkg / Windows setup.exe / Linux tar.gz）
 #   make verify-package     校验 dist/ 中的数据清单与平台安装包
 #   make check-all          fmt + clippy + 测试 + 当前平台打包与校验
@@ -29,14 +29,17 @@ DIST_DIR ?= dist
 
 ifeq ($(OS),Windows_NT)
 HOST_PLATFORM := windows
+ENGINE_FILE := jpcg_engine.dll
 PYTHON ?= python
 SHELL := bash
 else
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
 HOST_PLATFORM := macos
+ENGINE_FILE := libjpcg_engine.dylib
 else ifeq ($(UNAME_S),Linux)
 HOST_PLATFORM := linux
+ENGINE_FILE := libjpcg_engine.so
 else
 $(error 不支持的主机平台 '$(UNAME_S)'；仅支持 macOS、Linux 与 Windows Git Bash)
 endif
@@ -84,12 +87,12 @@ MAKENSIS ?= makensis
 # 编译
 # ----------------------------------------------------------------------------
 
-## 编译 GPUI 应用与独立更新器（同一 target/<build> 目录，便于一起打包）
+## 编译 GPUI 应用、统一计算库与独立更新器（同一 target/<build> 目录，便于一起打包）
 build:
-	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked -p jpcg_gpui -p jpcg_updater
+	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --no-default-features -p jpcg_engine -p jpcg_gpui -p jpcg_updater
 
 build-gpui:
-	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked -p jpcg_gpui
+	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --no-default-features -p jpcg_engine -p jpcg_gpui
 
 updater:
 	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked -p jpcg_updater
@@ -133,10 +136,15 @@ test:
 	$(CARGO) test $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --workspace --exclude jpcg_app
 
 ## 双 cdylib 动态快照/gear FFI 回归（脚本固定读 target/debug，需 Python 3.11+）
-test-dynamic:
+test-dynamic: test-engine
 	$(CARGO) build --locked --target-dir target $(CARGO_JOBS_FLAG) -p jpcg_core -p jpcg_combo -p jpcg_gear
 	$(PYTHON) scripts/test-values-dynamic.py
 	$(PYTHON) scripts/test-gear-dynamic.py
+
+.PHONY: test-engine
+test-engine:
+	$(CARGO) build --locked --target-dir target -p jpcg_engine
+	JPCG_DATA_DIR="$(CURDIR)/data" JPCG_TEST_ENGINE="$(CURDIR)/target/debug/$(ENGINE_FILE)" $(CARGO) test --locked --no-default-features -p jpcg_gpui -- bridge::tests --include-ignored
 
 fmt-check:
 	$(CARGO) fmt --all -- --check
@@ -157,7 +165,7 @@ clean:
 
 help:
 	@echo '莫问PVP计算器 · powered by jpcg 构建/打包（host=$(HOST_PLATFORM) BUILD=$(BUILD) ARCH=$(ARCH) VERSION=$(VERSION)）'
-	@echo '  make build             编译 jpcg_gpui + jpcg_updater -> $(BIN_DIR)/'
+	@echo '  make build             编译 jpcg_gpui + jpcg_engine + jpcg_updater -> $(BIN_DIR)/'
 	@echo '  make stage-data        整理运行数据 -> $(STAGED_DATA)/'
 	@echo '  make data-manifest     stage-data 后生成 $(DATA_MANIFEST)'
 	@echo '  make package           当前平台打包（macos=pkg / windows=setup.exe / linux=tar.gz）'
@@ -166,7 +174,8 @@ help:
 	@echo '  make package-linux     Linux 便携 tar.gz（不做安装器）'
 	@echo '  make verify-package    校验 data_manifest 与当前平台安装包'
 	@echo '  make test              cargo test --workspace --exclude jpcg_app'
-	@echo '  make test-dynamic      双 cdylib 数值快照 + gear FFI 回归'
+	@echo '  make test-engine       实际加载计算库，验证莫问排轴、取消和联合穷举'
+	@echo '  make test-dynamic      统一计算库 + 数值快照 + gear FFI 回归'
 	@echo '  make fmt-check         rustfmt 检查'
 	@echo '  make clippy            clippy（workspace 排除 jpcg_app）'
 	@echo '  make check-all         fmt + clippy + test + test-dynamic + package + verify'

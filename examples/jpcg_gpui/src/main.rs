@@ -1,4 +1,5 @@
 mod app;
+mod bridge;
 mod components;
 mod dock;
 mod engine;
@@ -17,6 +18,14 @@ const CREDIT: &str = "powered by jpcg";
 fn main() -> Result<()> {
     let workspace = engine::load_workspace().map_err(anyhow::Error::msg)?;
     gpui_platform::application().run(move |cx: &mut App| {
+        // macOS 关闭最后一个窗口后默认仍保留进程。统一处理自绘按钮和系统关窗。
+        cx.set_quit_mode(gpui::QuitMode::LastWindowClosed);
+        // 关窗时视图可能已释放，搜索任务由应用级退出回调清理。
+        cx.on_app_quit(|_| {
+            engine::release_search();
+            async {}
+        })
+        .detach();
         cx.bind_keys([
             gpui::KeyBinding::new("tab", input::NextField, None),
             gpui::KeyBinding::new("shift-tab", input::PreviousField, None),

@@ -21,7 +21,7 @@ use crate::type_set::skilltype::Skilltype;
 
 /// 加载某门派的战斗时序 overlay（文件缺失 = 空数据，不算错误）
 pub fn load_combat_data(profession: String) -> Result<CombatDataDTO, String> {
-    let data = store::combat::load_combat(&profession);
+    let data = store::combat::load_combat(&profession)?;
     Ok(CombatDataDTO::from(data))
 }
 
@@ -295,6 +295,7 @@ impl From<CombatData> for CombatDataDTO {
             meta: d.meta.into(),
             form: d.form.into_iter().map(Into::into).collect(),
             qifeng: d.qifeng,
+            passive_skills: d.passive_skills,
             skill_combat: d.skill_combat.into_iter().map(Into::into).collect(),
             buff: d.buff.into_iter().map(Into::into).collect(),
             miji: d.miji.into_iter().map(Into::into).collect(),
@@ -312,6 +313,7 @@ fn qixue_to_dto(q: QixueDef) -> QixueDefDTO {
         replaces_sub_id: q.replaces_sub_id,
         applies_to: q.applies_to,
         grants_skills: q.grants_skills,
+        requires_qixue: q.requires_qixue,
         hooks: q.hooks.iter().map(hook_to_dto).collect(),
         shelved: q.shelved,
         replacement: q.replacement.as_ref().map(skilltype_to_pool_item),
@@ -444,6 +446,7 @@ impl From<QixueDefDTO> for QixueDef {
             replaces_sub_id: q.replaces_sub_id,
             applies_to: q.applies_to,
             grants_skills: q.grants_skills,
+            requires_qixue: q.requires_qixue,
             hooks: q.hooks.into_iter().map(QixueHook::from).collect(),
             shelved: q.shelved,
             replacement: q.replacement.as_ref().map(pool_item_to_skilltype),
@@ -485,6 +488,7 @@ impl From<CombatDataDTO> for CombatData {
             meta: d.meta.into(),
             form: d.form.into_iter().map(Into::into).collect(),
             qifeng: d.qifeng,
+            passive_skills: d.passive_skills,
             skill_combat: d.skill_combat.into_iter().map(Into::into).collect(),
             buff: d.buff.into_iter().map(Into::into).collect(),
             miji: d.miji.into_iter().map(Into::into).collect(),
@@ -495,6 +499,7 @@ impl From<CombatDataDTO> for CombatData {
 
 fn hook_to_dto(h: &QixueHook) -> QixueHookDTO {
     match *h {
+        QixueHook::Technique(ref id) => QixueHookDTO::Technique(id.clone()),
         QixueHook::FlatDamageOnCast {
             damage,
             per_qifeng_spent,
@@ -512,6 +517,7 @@ fn hook_to_dto(h: &QixueHook) -> QixueHookDTO {
 impl From<QixueHookDTO> for QixueHook {
     fn from(h: QixueHookDTO) -> Self {
         match h {
+            QixueHookDTO::Technique(id) => QixueHook::Technique(id),
             QixueHookDTO::FlatDamageOnCast {
                 damage,
                 per_qifeng_spent,
@@ -532,6 +538,7 @@ mod tests {
     #[test]
     fn combat_data_roundtrip_through_dto() {
         let data = CombatData {
+            passive_skills: vec![],
             meta: CombatMeta {
                 profession: "mowen".into(),
                 version: "v1".into(),

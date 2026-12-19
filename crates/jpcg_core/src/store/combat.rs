@@ -8,22 +8,14 @@
 
 use std::path::PathBuf;
 
-use crate::log::{error, info};
+use crate::log::info;
 use crate::type_set::combat::CombatData;
 use crate::type_set::skilltype::Skilltype;
 
 /// 读取某门派的战斗 overlay；无文件时返回空 `CombatData`（不报错）。
-#[allow(dead_code)]
-pub fn load_combat(profession: &str) -> CombatData {
-    let result = super::paths::combat_file_paths(profession)
-        .and_then(|paths| load_combat_from_paths(&paths, profession));
-    match result {
-        Ok(data) => data,
-        Err(e) => {
-            error(&e);
-            CombatData::default()
-        }
-    }
+pub fn load_combat(profession: &str) -> Result<CombatData, String> {
+    let paths = super::paths::combat_file_paths(profession)?;
+    load_combat_from_paths(&paths, profession)
 }
 
 /// 显式文件候选版：取首个存在文件；解析后做结构校验，损坏的高优先级文件不得回退。

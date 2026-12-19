@@ -214,14 +214,43 @@ pub struct CombatData {
     /// 曲风 id 列表（如 yangchun / gaoshan / pingsha），由数据声明
     #[serde(default)]
     pub qifeng: Vec<String>,
-    /// `[[skill_combat]]`
+    /// 内置技能模块名或旧版逐技能表。
+    #[serde(deserialize_with = "skill_definitions")]
     pub skill_combat: Vec<SkillCombatDef>,
+    #[serde(default)]
+    pub passive_skills: Vec<(u32, u32)>,
     /// `[[buff]]`
     pub buff: Vec<TimedBuffDef>,
     /// `[[miji]]`
     pub miji: Vec<MijiDef>,
     /// `[[qixue]]`
     pub qixue: Vec<QixueDef>,
+}
+
+fn skill_definitions<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<SkillCombatDef>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Source {
+        Module(String),
+        Inline(Vec<SkillCombatDef>),
+    }
+    match Source::deserialize(d)? {
+        Source::Inline(defs) => Ok(defs),
+        Source::Module(id) => {
+            // 注册表只按数据显式指定的模块加载，不根据职业名推断。
+            let modules = [(
+                jpcg_mowen::MODULE,
+                jpcg_mowen::skills as fn() -> Vec<jpcg_api::SkillCombatDTO>,
+            )];
+            let (_, build) = modules
+                .iter()
+                .find(|(name, _)| *name == id)
+                .ok_or_else(|| serde::de::Error::custom(format!("未安装技能模块 {id}")))?;
+            Ok(build().into_iter().map(Into::into).collect())
+        }
+    }
 }
 
 impl CombatData {
@@ -398,6 +427,15 @@ impl CombatData {
             } else {
                 seen_qixue.push(q.id.as_str());
             }
+            if let Some(dep) = &q.requires_qixue
+                && (dep == &q.id
+                    || !self
+                        .qixue
+                        .iter()
+                        .any(|other| other.id == *dep && !other.shelved))
+            {
+                errors.push(format!("奇穴 {} 的前置 {} 不可用", q.id, dep));
+            }
             if q.shelved {
                 continue;
             }
@@ -442,6 +480,11 @@ impl CombatData {
                 .any(|s| s.skill_id == key.0 && s.sub_id == key.1)
         };
         let mut errors: Vec<String> = Vec::new();
+        for &key in &self.passive_skills {
+            if !exists(key) {
+                errors.push(format!("被动技能 {}:{} 不在技能表中", key.0, key.1));
+            }
+        }
         for f in &self.form {
             for key in &f.skills {
                 if !exists(*key) {
