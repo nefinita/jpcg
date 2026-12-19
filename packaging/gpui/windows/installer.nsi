@@ -91,14 +91,14 @@ FunctionEnd
 
 Section "${APP_NAME} 主程序与运行数据" SecMain
   SetOutPath "$INSTDIR"
-  File "${SOURCE_DIR}/jpcg_gpui.exe"
-  File "${SOURCE_DIR}/jpcg_updater.exe"
-  File "${SOURCE_DIR}/jpcg_engine.dll"
+  File "${SOURCE_DIR}\jpcg_gpui.exe"
+  File "${SOURCE_DIR}\jpcg_updater.exe"
+  File "${SOURCE_DIR}\jpcg_engine.dll"
   File "/oname=LICENSE.txt" "${LICENSE_FILE}"
   File "/oname=JPCG.ico" "${ICON_FILE}"
 
   SetOutPath "$INSTDIR\data"
-  File /r "${DATA_DIR}/*.*"
+  File /r "${DATA_DIR}\*.*"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "Software\JPCG" "InstallDir" "$INSTDIR"

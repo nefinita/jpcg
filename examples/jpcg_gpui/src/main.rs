@@ -44,6 +44,7 @@ fn main() -> Result<()> {
                 ..Default::default()
             },
             move |window, cx| {
+                #[cfg(target_os = "macos")]
                 window.set_native_titlebar_visibility(false);
                 cx.new(|cx| AppState::new(workspace, window, cx))
             },

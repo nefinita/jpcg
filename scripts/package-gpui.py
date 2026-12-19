@@ -418,6 +418,7 @@ def package_windows(version: str, arch: str, bin_dir: Path, data_dir: Path, dist
     command = [
         exe,
         "-V3",
+        "-INPUTCHARSET", "UTF8",
         "-DLICENSE_FILE=" + str(ROOT / "LICENSE"),
         "-DAPP_NAME=" + APP_NAME,
         "-DPUBLISHER=" + PUBLISHER,
@@ -629,6 +630,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    # Windows CI 重定向到管道时默认使用系统代码页，中文打包日志需显式使用 UTF-8。
+    for stream in (sys.stdout, sys.stderr):
+        if not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
     try:
         if args.command == "workspace-version":
