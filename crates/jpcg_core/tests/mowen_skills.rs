@@ -19,7 +19,7 @@ fn rust_skills_preserve_legacy_instructions_except_tooltip_corrections() -> Resu
         match expected.skill_id {
             14064 | 14298 => expected.spend_all_qifeng = None,
             14065..=14067 => expected.qifeng_gain = None,
-            14076 => expected.requires_instrument = None,
+            14076 | 14093 => expected.requires_instrument = None,
             14230 => {
                 expected.buff_id = Some("yangchun_active".into());
 

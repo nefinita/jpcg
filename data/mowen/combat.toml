@@ -231,6 +231,7 @@ id = "duanshuiliu"
 name = "断水流"
 slot = 6
 grants_skills = [[42529, 41903]]
+hooks = [{ technique = "duanshuiliu" }]
 
 [[qixue]]
 id = "zhanchangjing"

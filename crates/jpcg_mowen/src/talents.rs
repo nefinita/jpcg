@@ -16,6 +16,11 @@ pub struct Talents {
     dongtian: bool,
     juexian: bool,
     ruyue: bool,
+    zhaoxue_stacks: u8,
+    zhaoxue_until: f32,
+    duanshuiliu: bool,
+    duanshuiliu_stacks: u8,
+    duanshuiliu_until: f32,
     luming: bool,
     xiaozhu: bool,
     zuijian: bool,
@@ -98,6 +103,7 @@ impl Talents {
                 "dongtian" => t.dongtian = true,
                 "juexian" => t.juexian = true,
                 "ruyue" => t.ruyue = true,
+                "duanshuiliu" => t.duanshuiliu = true,
                 "luming" => t.luming = true,
                 "xiaozhu" => t.xiaozhu = true,
                 "zuijian" => t.zuijian = true,
@@ -199,6 +205,15 @@ impl Talents {
         }
     }
 
+    /// 断水流在加速量化后直接减帧；其他技能不会打断已有层数。
+    pub fn gcd_reduction_frames(&self, id: u32, start: f32) -> u32 {
+        if self.duanshuiliu && id == 42529 && start < self.duanshuiliu_until {
+            4 * u32::from(self.duanshuiliu_stacks)
+        } else {
+            0
+        }
+    }
+
     pub fn plays_note(&self, id: u32) -> bool {
         self.ruyue
             && !(self.dongtian && id == 14299)
@@ -279,6 +294,40 @@ impl Talents {
         }
     }
 
+    /// 按实际命中次序处理，削竹起手的额外一击也能消耗一层。
+    pub fn direct_hit_times(
+        &self,
+        id: u32,
+        start: f32,
+        hit: f32,
+        hits: u32,
+    ) -> impl Iterator<Item = f32> + use<> {
+        let count = if self.ruyue && is_sword(id) { hits } else { 0 };
+        let first = u32::from(!(self.xiaozhu && id == 14451 && count > 0));
+        (first..=count).map(move |i| start + (hit - start) * i as f32 / hits as f32)
+    }
+
+    pub fn on_direct_hit(&mut self, time: f32) -> Option<(Strike, String, u8)> {
+        if time >= self.zhaoxue_until || self.zhaoxue_stacks == 0 {
+            return None;
+        }
+        self.zhaoxue_stacks -= 1;
+        Some((
+            Strike {
+                time,
+                name: "照雪".into(),
+                ratio: None,
+                refund: None,
+            },
+            "照雪触发·剩余".into(),
+            self.zhaoxue_stacks,
+        ))
+    }
+
+    pub fn needs_hit_order(&self) -> bool {
+        self.ruyue
+    }
+
     /// 持剑青霄飞羽的每次剑气视为剑·音，届时可能已有新音域。
     pub fn pulse(&self, time: f32, inside: Option<bool>) -> impl Iterator<Item = Strike> + use<> {
         let wave = Strike {
@@ -314,6 +363,15 @@ impl Talents {
         let mut out = Effects::default();
         if !self.enabled {
             return out;
+        }
+        if self.duanshuiliu && id == 42529 {
+            if hit >= self.duanshuiliu_until {
+                self.duanshuiliu_stacks = 0;
+            }
+            self.duanshuiliu_stacks = self.duanshuiliu_stacks.saturating_add(1).min(3);
+            self.duanshuiliu_until = hit + 5.;
+            out.buffs
+                .push(("断水流·连续施法".into(), self.duanshuiliu_stacks));
         }
         let previous = (self.snow_until, self.snow_stacks);
         if self.snow_until <= start {
@@ -398,7 +456,12 @@ impl Talents {
                 refund: None,
             });
             if spent > 0 && matches!(id, 14064 | 14298) {
-                out.buffs.push(("照雪".into(), spent));
+                if hit >= self.zhaoxue_until {
+                    self.zhaoxue_stacks = 0;
+                }
+                self.zhaoxue_stacks = self.zhaoxue_stacks.saturating_add(spent).min(9);
+                self.zhaoxue_until = hit + 60.;
+                out.buffs.push(("照雪".into(), self.zhaoxue_stacks));
             }
         }
         if self.jingzhi && spent > 0 {
@@ -516,6 +579,10 @@ impl Strike {
         }
     }
     pub fn base(&self) -> Option<(u32, u32, f32)> {
+        if self.name == "照雪" {
+            // 50 级面板攻击力 8867 时，单层照雪显示 2273 点。
+            return Some((0, 0, 2273. / 8867.));
+        }
         if self.name.starts_with("阳春白雪·") {
             return Some((550, 590, 0.));
         }
@@ -544,6 +611,74 @@ mod tests {
             assert_eq!(t.hit_bonus(14451, 3.99), 40);
             assert_eq!(t.hit_bonus(14451, 4.), 0);
         }
+    }
+
+    #[test]
+    fn zhaoxue_caps_refreshes_and_expires() {
+        let mut t = super::Talents::new(["ruyue"].into_iter());
+        for time in [1., 50.] {
+            t.effects(
+                14064, "宫", "qin", time, time, 1, None, 6, 6, false, 100_000,
+            );
+        }
+        assert_eq!(t.zhaoxue_stacks, 9);
+        let (_, _, ratio) = t
+            .on_direct_hit(61.)
+            .and_then(|(strike, _, _)| strike.base())
+            .unwrap_or_default();
+        assert_eq!((ratio * 8867.).round(), 2273.);
+        assert_eq!(t.zhaoxue_stacks, 8);
+        assert!(t.on_direct_hit(109.99).is_some());
+        assert!(t.on_direct_hit(110.).is_none());
+        t.effects(
+            14064, "宫", "qin", 111., 111., 1, None, 3, 3, false, 100_000,
+        );
+        assert_eq!(t.zhaoxue_stacks, 3);
+    }
+
+    #[test]
+    fn duanshuiliu_gcd_chain_caps_survives_other_skills_and_expires() {
+        let mut t = super::Talents::new(["duanshuiliu"].into_iter());
+        for (time, reduction, stacks) in
+            [(0., 0, 1), (1., 4, 2), (2., 8, 3), (3., 12, 3), (4., 12, 3)]
+        {
+            assert_eq!(t.gcd_reduction_frames(42529, time), reduction);
+            t.effects(
+                42529,
+                "断水流",
+                "jian",
+                time,
+                time,
+                3,
+                None,
+                0,
+                0,
+                false,
+                100_000,
+            );
+            assert_eq!(t.duanshuiliu_stacks, stacks);
+        }
+        assert_eq!(t.gcd_reduction_frames(42529, 8.99), 12);
+        assert_eq!(t.gcd_reduction_frames(42529, 9.), 0);
+        t.effects(
+            42529,
+            "断水流",
+            "jian",
+            9.,
+            9.,
+            3,
+            None,
+            0,
+            0,
+            false,
+            100_000,
+        );
+        t.effects(
+            14449, "剑·宫", "jian", 10., 10., 1, None, 0, 0, false, 100_000,
+        );
+        assert_eq!(t.duanshuiliu_stacks, 1);
+        assert_eq!(t.gcd_reduction_frames(42529, 10.01), 4);
+        assert_eq!(t.gcd_reduction_frames(42529, 14.), 0);
     }
 
     #[test]

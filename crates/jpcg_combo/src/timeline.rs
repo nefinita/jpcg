@@ -629,8 +629,8 @@ impl<'a> Sim<'a> {
     }
 
     /// 技能自身占用的 GCD 时长：技能 `gcd_base` 覆盖形态/心法基础；
-    /// `gcd_kind=2`（固定 GCD）不受加速影响。
-    fn skill_gcd(&self, sk: &TimingSkill, rate: f32) -> f32 {
+    /// `gcd_kind=2`（固定 GCD）不受加速影响，职业机制最后直接减帧。
+    fn skill_gcd(&self, sk: &TimingSkill, rate: f32, start: f32) -> f32 {
         if !sk.skill.occupies_gcd() {
             return 0.0;
         }
@@ -639,11 +639,13 @@ impl<'a> Sim<'a> {
         } else {
             self.lane_base(sk.lane())
         };
-        if sk.skill.gcd_kind == 2 {
-            base
+        let frames = if sk.skill.gcd_kind == 2 {
+            timing::secs_to_frames(base)
         } else {
-            timing::quantize_secs(base, rate)
-        }
+            timing::quantize_frames(base, rate)
+        };
+        let reduction = self.talents.gcd_reduction_frames(sk.key().0, start);
+        timing::frames_to_secs(frames.saturating_sub(reduction).max(1))
     }
 
     /// 按下标结算已恢复的充能层数，并推进下一层恢复时刻
@@ -933,7 +935,7 @@ impl<'a> Sim<'a> {
             .saturating_sub(spent)
             .saturating_add(sk.qifeng_gain)
             .min(MAX_QIFENG);
-        let own_gcd = self.skill_gcd(sk, rate);
+        let own_gcd = self.skill_gcd(sk, rate, start);
         let gcd_secs = if sk.skill.occupies_gcd() {
             own_gcd
         } else {
@@ -1051,13 +1053,22 @@ impl<'a> Sim<'a> {
                 self.settle_charges(i, start);
                 self.earliest_start(i) <= start
             });
+        let hits = if channel_cast { channel_ticks } else { 1 };
+        // 引导过程中已有的周期攻击可能先消耗目标层数，按命中时间交错结算。
+        if self.talents.needs_hit_order() {
+            for time in self.talents.direct_hit_times(key.0, start, hit_time, hits) {
+                self.settle_pulses(time);
+                self.trigger_hit_effect(time, self.current_step, &hostile, &buff_cfg);
+            }
+            self.settle_pulses(hit_time);
+        }
         let effects = self.talents.effects(
             key.0,
             &sk.skill.skill_name,
             &self.instrument,
             start,
             hit_time,
-            if channel_cast { channel_ticks } else { 1 },
+            hits,
             overrides.and_then(|o| o.target_in_field),
             qifeng_before,
             spent,
@@ -1446,6 +1457,27 @@ impl<'a> Sim<'a> {
         })
     }
 
+    fn trigger_hit_effect(
+        &mut self,
+        time: f32,
+        owner_step: usize,
+        hostile: &HostilepileConfig,
+        buffs: &BuffConfig,
+    ) {
+        if let Some((strike, buff_id, stacks)) = self.talents.on_direct_hit(time) {
+            if let Some(event) =
+                self.additional_hit(strike, false, None, owner_step, hostile, buffs)
+            {
+                self.events.push(event);
+            }
+            self.events.push(TimelineEvent {
+                time,
+                owner_step,
+                kind: TimelineEventKind::BuffGain { buff_id, stacks },
+            });
+        }
+    }
+
     fn settle_pulses(&mut self, until: f32) {
         while self.pulses.front().is_some_and(|p| p.time <= until) {
             let Some(p) = self.pulses.pop_front() else {
@@ -1466,6 +1498,7 @@ impl<'a> Sim<'a> {
                     self.events.push(e);
                 }
             }
+            self.trigger_hit_effect(p.time, p.owner, &hostile, &buffs);
         }
     }
 

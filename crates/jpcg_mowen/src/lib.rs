@@ -211,7 +211,13 @@ pub fn skills() -> Vec<Def> {
     );
     list.extend(
         [
-            Qixue("chongqiuming", instant((14093, 41871), 25.)),
+            Qixue(
+                "chongqiuming",
+                Def {
+                    requires_instrument: None,
+                    ..instant((14093, 41871), 25.)
+                },
+            ),
             Qixue("bukuijun", instant((29071, 29077), 20.)),
             Qixue(
                 "duanshuiliu",

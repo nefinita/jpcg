@@ -1530,8 +1530,8 @@ fn field_cast_after_qingxiao_enables_future_sword_pulses() -> Result<(), String>
     Ok(())
 }
 
-// 模拟 GPUI 只选一次「冻泉」，由 store 展开整组效果。
-fn frost_run(
+// 通过 GPUI 使用的 store 入口展开整组奇穴效果。
+fn mowen_store_run(
     talents: &[&str],
     actions: Vec<TimelineActionDTO>,
 ) -> Result<TimelineResultDTO, String> {
@@ -1550,10 +1550,10 @@ fn dongquan_extends_both_independent_dots_with_and_without_shuqu() -> Result<(),
             if shuqu {
                 talents.push("shuqu");
             }
-            let before = frost_run(&talents, vec![cast(id, sub, name)])?;
+            let before = mowen_store_run(&talents, vec![cast(id, sub, name)])?;
             assert_eq!(independent_dot_ticks(&before, name).len(), base);
             talents.push("dongquan");
-            let after = frost_run(&talents, vec![cast(id, sub, name)])?;
+            let after = mowen_store_run(&talents, vec![cast(id, sub, name)])?;
             let ticks = independent_dot_ticks(&after, name);
             assert_eq!(ticks.len(), base + 4, "{name} {talents:?}");
             for (i, (time, _)) in ticks.iter().enumerate() {
@@ -1571,14 +1571,14 @@ fn dongquan_extends_both_independent_dots_with_and_without_shuqu() -> Result<(),
 fn dongquan_both_gongs_are_instant_restore_three_and_apply_only_shang() -> Result<(), String> {
     for (id, sub, name) in [(14064, 14474, "宫"), (14298, 18860, "变宫")] {
         let gong = cast(id, sub, name);
-        assert!(frost_run(&["dongquan"], vec![gong.clone()]).is_err());
+        assert!(mowen_store_run(&["dongquan"], vec![gong.clone()]).is_err());
         let high = cast(14069, 0, "高山流水");
         let talents = ["dongtian", "dongquan"];
-        let single = frost_run(&talents, vec![high.clone(), gong.clone()])?;
+        let single = mowen_store_run(&talents, vec![high.clone(), gong.clone()])?;
         assert_eq!(single.skipped_actions, 0);
         assert_eq!(independent_dot_ticks(&single, "商").len(), 10);
         assert!(independent_dot_ticks(&single, "角").is_empty());
-        let pair = frost_run(&talents, vec![high.clone(), gong.clone(), gong.clone()])?;
+        let pair = mowen_store_run(&talents, vec![high.clone(), gong.clone(), gong.clone()])?;
         let times: Vec<_> = pair
             .events
             .iter()
@@ -1600,12 +1600,143 @@ fn dongquan_both_gongs_are_instant_restore_three_and_apply_only_shang() -> Resul
         let dong = cast(14299, 18859, "变徵");
         actions.extend(vec![dong.clone(); 3]);
         actions.extend([gong, dong.clone(), dong]);
-        let result = frost_run(&talents, actions)?;
+        let result = mowen_store_run(&talents, actions)?;
         assert!(result.steps[..6].iter().all(|s| s.legal), "{name}");
         assert!(
             result.steps[6].skipped_reason.contains("3 点曲风"),
             "{name}"
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn zhaoxue_triggers_per_sword_hit_until_empty() -> Result<(), String> {
+    let marks = |r: &TimelineResultDTO| {
+        r.events
+            .iter()
+            .filter_map(|e| match &e.kind {
+                TimelineEventKindDTO::BuffGain { buff_id, stacks }
+                    if buff_id.starts_with("照雪触发") =>
+                {
+                    Some((e.time, *stacks))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let water = cast(42529, 41903, "断水流");
+    for gong in [cast(14064, 14474, "宫"), cast(14298, 18860, "变宫")] {
+        let mut talents = vec!["ruyue", "duanshuiliu"];
+        let actions = vec![
+            cast(14069, 0, "高山流水"),
+            gong,
+            water.clone(),
+            cast(14451, 0, "剑·徵"),
+            water.clone(),
+        ];
+        for count in [4, 6] {
+            let r = mowen_store_run(&talents, actions.clone())?;
+            assert_eq!(r.skipped_actions, 0);
+            let triggers = marks(&r);
+            let damage = procs(&r, "照雪");
+            assert_eq!(damage.len(), 9);
+            for ((time, value), (trigger, _)) in damage.iter().zip(&triggers) {
+                assert_eq!(time, trigger);
+                assert!(*value > 0);
+            }
+            assert_eq!(
+                triggers.iter().map(|t| t.1).collect::<Vec<_>>(),
+                [8, 7, 6, 5, 4, 3, 2, 1, 0]
+            );
+            assert_eq!(triggers[0].0, triggers[2].0);
+            assert!(triggers[2..3 + count].windows(2).all(|p| p[0].0 < p[1].0));
+            if count == 4 {
+                assert_eq!(triggers[7].0, triggers[8].0);
+            }
+            talents.push("zuijian");
+        }
+    }
+    let no_mark = mowen_store_run(&["ruyue", "duanshuiliu"], vec![water])?;
+    assert!(marks(&no_mark).is_empty());
+    assert!(procs(&no_mark, "照雪").is_empty());
+    Ok(())
+}
+
+fn duanshuiliu_gcds(r: &TimelineResultDTO) -> Vec<f32> {
+    r.events
+        .iter()
+        .filter_map(|e| match &e.kind {
+            TimelineEventKindDTO::Cast {
+                skill_name,
+                gcd_secs,
+                ..
+            } if skill_name == "断水流" => Some(*gcd_secs),
+            _ => None,
+        })
+        .collect()
+}
+
+fn duanshuiliu_request(actions: Vec<TimelineActionDTO>) -> TimelineRequestDTO {
+    let mut r = req(vec!["duanshuiliu".into()], actions);
+    r.xinfa.profession = "mowen".into();
+    r.window = 60.;
+    r.player.jiasu_dengji = 445;
+    r.coeff.jiasu_xishu = 101.079;
+    r
+}
+
+#[test]
+fn duanshuiliu_subtracts_four_frames_per_stack_after_haste() -> Result<(), String> {
+    let water = cast(42529, 41903, "断水流");
+    let r = duanshuiliu_request(vec![water; 5]);
+    let result = jpcg_combo::timeline_host::calculate_timeline_from_store(r)?;
+    assert_eq!(result.skipped_actions, 0);
+    // 445 加速等级先把 24 帧量化为 22 帧，再依次减 0 / 4 / 8 / 12 / 12 帧。
+    assert_eq!(
+        duanshuiliu_gcds(&result),
+        [1.375, 1.125, 0.875, 0.625, 0.625]
+    );
+    Ok(())
+}
+
+#[test]
+fn duanshuiliu_other_skill_preserves_gcd_stacks() -> Result<(), String> {
+    let water = cast(42529, 41903, "断水流");
+    let r = duanshuiliu_request(vec![
+        water.clone(),
+        water.clone(),
+        cast(14449, 18656, "剑·宫"),
+        water,
+    ]);
+    let result = jpcg_combo::timeline_host::calculate_timeline_from_store(r)?;
+    assert_eq!(result.skipped_actions, 0, "{:?}", result.steps);
+    assert_eq!(duanshuiliu_gcds(&result), [1.375, 1.125, 0.875]);
+    Ok(())
+}
+
+#[test]
+fn chongqiuming_requires_talent_but_preserves_either_instrument() -> Result<(), String> {
+    for form in ["qin", "jian"] {
+        let skill = cast(14093, 41871, "冲秋冥");
+        let run = |talents| {
+            let mut r = req_instrument(form, talents, vec![skill.clone()]);
+            r.xinfa.profession = "mowen".into();
+            r.player.jichu_gongji = 8867;
+            jpcg_combo::timeline_host::calculate_timeline_from_store(r)
+        };
+        let result = run(vec!["chongqiuming".into()])?;
+        assert_eq!(result.skipped_actions, 0);
+        assert_eq!(result.final_instrument, form);
+        assert!(
+            casts(&result)
+                .iter()
+                .any(|(name, dmg, _)| name == "冲秋冥" && *dmg > 0)
+        );
+        if let Ok(locked) = run(vec![]) {
+            assert_eq!(locked.skipped_actions, 1);
+            assert!(casts(&locked).is_empty());
+        }
     }
     Ok(())
 }
