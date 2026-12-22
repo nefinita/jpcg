@@ -468,6 +468,7 @@ mod ffi_tests {
     #[test]
     fn save_config_reports_write_failure_through_ffi() {
         const CHILD: &str = "JPCG_SAVE_CONFIG_TEST_CHILD";
+        const COMPLETED: &str = "JPCG_SAVE_CONFIG_CHILD_ASSERTIONS_PASSED";
         if std::env::var_os(CHILD).is_none() {
             let path = std::env::temp_dir().join(format!(
                 "jpcg-save-config-{}-{}",
@@ -489,11 +490,13 @@ mod ffi_tests {
                 .output();
             std::fs::remove_dir_all(path).unwrap();
             let output = output.unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(output.status.success(), "{stdout}\n{stderr}");
+            // libtest can exit successfully even if --exact matched zero tests.
             assert!(
-                output.status.success(),
-                "{}\n{}",
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
+                stdout.contains(COMPLETED),
+                "save-config child did not complete its assertions:\n{stdout}\n{stderr}"
             );
             return;
         }
@@ -511,6 +514,7 @@ mod ffi_tests {
         std::fs::remove_dir("saved_config.toml").unwrap();
         assert_eq!(unsafe { call_owned("save_config", &req) }.unwrap(), "null");
         assert!(std::path::Path::new("saved_config.toml").is_file());
+        println!("{COMPLETED}");
     }
 
     #[test]
