@@ -1,0 +1,146 @@
+# ============================================================================
+# 无方（50 级）技能数据
+#
+# 来源：data/skill-shots/无方/ 的游戏内 tooltip 截图（2026-12-23 人工核对），
+#       以及用户提供的角色属性面板：最终攻击力 10041、会心等级 2159、
+#       会效等级 38、破防等级 4132。
+# 倍率 = tooltip 攻击加成 / 10041（连续值）。
+# 技能 id 取 tooltip「调试用信息」中的 ID，sub_id 暂无截图依据，统一写 0。
+#
+# 当前为伤害计算第一版：11 个基础技能 + 1 个逆乱每层推导辅助条目。奇穴主动
+# 技能、逆乱完整叠层机制、紫叶沉疴种子、中和、配装与完整时序尚未接入；逆乱
+# 的木桩日志推导见 data/skill-shots/无方/逆乱/。不要把本文件当作完整无方
+# 战斗模型。奇穴/秘籍原始记录见 data/skill-shots/无方/。
+# ============================================================================
+
+[version]
+level = 50
+modified = 20261223
+note = "由无方游戏内截图人工核对；最终攻击 10041；基础技能 + 逆乱每层推导"
+
+[xinfa]
+xinfa_name = "无方"
+xinfa_nom = "根骨"
+# 50 级根骨职业通用口径，供旧公式占位；当前手动面板直接使用面板攻击力，
+# 通过 PlayerConfigDTO.zhuanhua_gongji=Some(0) 禁用此处的二次换算。
+atk_up = 0.72
+pofang_up = 0.0
+huixin_up = 0.28
+
+# ----------------------------------------------------------------------------
+# 基础技能（直接伤害按 tooltip 的单次/每跳数值记录）
+# ----------------------------------------------------------------------------
+[[skill]]
+skill_name = "商陆缀寒"
+skill_id = 27551
+sub_id = 0
+base_damage1 = 111
+base_damage2 = 117
+atk_xishu = 0.162931979
+# tooltip：运功 1.5 秒，无调息；1 寒性
+
+[[skill]]
+skill_name = "川乌射罔"
+skill_id = 27556
+sub_id = 0
+base_damage1 = 21
+base_damage2 = 22
+atk_xishu = 0.220894333
+# tooltip：2.25 秒内 4 次；以下为单次伤害
+
+[[skill]]
+skill_name = "钩吻断肠"
+skill_id = 27554
+sub_id = 0
+base_damage1 = 11
+base_damage2 = 12
+atk_xishu = 0.077283139
+# tooltip：瞬发、无调息；直接伤害之外还附带「逆乱」（每层每跳数据见木桩日志推导，暂未接入运行期）
+
+[[skill]]
+skill_name = "苍棘缚地"
+skill_id = 46146
+sub_id = 0
+base_damage1 = 13
+base_damage2 = 14
+atk_xishu = 0.191315606
+# tooltip：苍棘每 2 秒造成一次伤害；以下为单次伤害
+
+[[skill]]
+skill_name = "沾衣未妨"
+skill_id = 27578
+sub_id = 0
+base_damage1 = 12
+base_damage2 = 13
+atk_xishu = 0.077283139
+# tooltip：每 0.75 秒一次；以下为单次伤害
+
+[[skill]]
+skill_name = "含锋破月"
+skill_id = 27635
+sub_id = 0
+base_damage1 = 57
+base_damage2 = 59
+atk_xishu = 0.515884872
+# tooltip：20 秒调息、瞬发
+
+[[skill]]
+skill_name = "飞叶满襟"
+skill_id = 27637
+sub_id = 0
+base_damage1 = 62
+base_damage2 = 64
+atk_xishu = 0.704511503
+# tooltip：0.75 秒调息、瞬发；可触发逆乱下两跳
+
+[[skill]]
+skill_name = "银光照雪"
+skill_id = 28345
+sub_id = 0
+base_damage1 = 41
+base_damage2 = 43
+atk_xishu = 0.085051290
+# tooltip：10 秒调息；对敌方造成毒性内功伤害，对友方为治疗
+
+[[skill]]
+skill_name = "惊鸿掠水"
+skill_id = 27536
+sub_id = 0
+base_damage1 = 15
+base_damage2 = 16
+atk_xishu = 0.064435813
+# tooltip：30 秒调息；冲刺并造成伤害
+
+[[skill]]
+skill_name = "且待时休"
+skill_id = 27582
+sub_id = 0
+base_damage1 = 20
+base_damage2 = 21
+atk_xishu = 0.181655214
+# tooltip：每 0.5 秒一次、持续 4 秒；以下为单次伤害
+
+[[skill]]
+skill_name = "凌然天风"
+skill_id = 27642
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+# 位移/免疫类技能，无直接伤害
+
+# ----------------------------------------------------------------------------
+# 逆乱推导辅助条目
+# 来源：data/skill-shots/无方/逆乱/木桩日志-8层.png（2026-12-23，忽略会心行）。
+# 每层每跳的等效攻击系数，按基础伤害 0 拟合；不是官方技能 ID，正式接入前
+# 需要替换为逆乱 buff/skill 的官方 ID 并实现 8 层叠层、刷新与奇穴联动。
+# 该条目展示“每层每跳”，不是 8 层合计；8 层非会心每跳在目标 7.3%/47.5% 时约 960。
+# ----------------------------------------------------------------------------
+[[skill]]
+skill_name = "逆乱·每层（推导）"
+skill_id = 990001
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.01952
+# 每层每跳，2 秒间隔；这里只作为单次伤害试算

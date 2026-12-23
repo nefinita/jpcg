@@ -16,10 +16,11 @@ JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ GPUI �
 | `crates/jpcg_const/` | 等级常数、药品/食物常量；独立版本 |
 | `crates/jpcg_update/` | App、data、模块库更新 |
 | `crates/jpcg_updater/` | 独立更新器，替换主程序并重启 |
-| `examples/jpcg_gpui/` | GPUI 桌面应用（当前打包对象） |
+| `examples/jpcg_gpui/` | GPUI 桌面应用（当前打包对象；同时作为无方等独立入口复用的组件库） |
+| `examples/jpcg_wufang/` | 无方独立入口（复用 `jpcg_gpui` 库；第一版为手动面板 + 基础技能伤害，奇穴/秘籍已登记但机制未接入，配装待接入） |
 | `examples/jpcg_app/` | 旧 Tauri/React 桌面应用（保留对照，不参与 GPUI 打包） |
 | `packaging/gpui/` | GPUI 打包模板（macOS Info.plist / AppIcon.icns、Windows NSIS 安装器与图标） |
-| `server_tools/` | `manifest-gen`、`deploy-gen`、`forum`、`json-to-toml` |
+| `server_tools/` | `manifest-gen`、`deploy-gen`、`forum`、`json-to-toml`、`skill-shots` |
 | `data/` | 技能、时序、配装、值集与数据生产材料；规则见 `data/AGENTS.md` |
 
 ## 每次修改的工作约定
@@ -100,7 +101,7 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 ## 路径与兼容细节
 
 - 正式数据布局为 `data/<profession>/{shuxing.toml, combat.toml, gear/}`；`data/values/` 全职业共享，模板集中在 `data/_template/`。新增职业只新增自己的目录，不复制其他职业数值冒充真实数据。
-- 旧 `data/{shuxing,combat,gear}/` 仅保留读取兼容；每个数据根内新布局优先，技能编辑只保存到新布局。当前仓库只有莫问真实职业数据。
+- 旧 `data/{shuxing,combat,gear}/` 仅保留读取兼容；每个数据根内新布局优先，技能编辑只保存到新布局。当前仓库有莫问完整数据与无方第一版基础技能数据；无方奇穴/秘籍已登记但机制未接入，配装/资源时序尚未接入，不能当作完整无方战斗模型。
 - 数据根读取顺序：`JPCG_DATA_DIR` → macOS bundle 用户数据目录 → bundle Resources → exe 同目录 `data/`。高优先级数据损坏时应报错，不能静默回退到旧数据。
 - `JPCG_DATA_DIR` 可指向数据根或旧 `shuxing/`；职业目录、旧 `combat/`、`gear/` 与共享 `values/` 按同级数据根解析。
 - 职业目录选择、配装目录加载、默认配装生成、真实目录旧配装修复和属性规则校验都由 Rust host 完成。前端只传职业 ID／用户输入、保存并展示后端 DTO，不复制业务或计算规则。
@@ -108,7 +109,7 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 - `toml_input()` 自动追加 `.toml`，调用方不要重复扩展名。
 - `player.jcsx` 是 `String`，前端清理数字字段时不得把它强制转成数字。
 - GPUI 打包只携带运行数据：`make stage-data` 输出 `dist/data/`，只含 `data/values/` 与含 `shuxing.toml` 的职业目录；`_template`、`skill-shots`、`raw-src`、`AGENTS.md` 与系统垃圾文件不进包。不要在 `data/` 里随手放松排除规则。
-- GPUI 的运行期可写数据根用 `jpcg_core::data_paths::data_root_writable()` 解析（`JPCG_DATA_DIR` → macOS 用户数据目录 → exe 同目录 `data/`）；GPUI 会话文件也写该根下的 `mowen-session.json`。不要把 `CARGO_MANIFEST_DIR` 等编译机源码路径烧进运行期路径，也不要把临时构建产物提交到 `dev` 分支。
+- GPUI 的运行期可写数据根用 `jpcg_core::data_paths::data_root_writable()` 解析（`JPCG_DATA_DIR` → macOS 用户数据目录 → exe 同目录 `data/`）；GPUI 会话文件按 `AppProfile` 写该根下的 `<profession>-session.json`（如 `mowen-session.json`）。不要把 `CARGO_MANIFEST_DIR` 等编译机源码路径烧进运行期路径，也不要把临时构建产物提交到 `dev` 分支。
 - 旧 Tauri 对照应用的 `tauri.conf.json` 的 `frontendDist` 与 updater `externalBin` 会在 app 编译时校验；旧 Tauri 应用不参与发布。`release.yml` 仅上传 Windows 安装版 exe 和 macOS pkg 到 GitHub Release，未接入旧更新服务器。
 
 ## 分支、版本与发布

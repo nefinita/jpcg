@@ -107,14 +107,15 @@ mod tests {
     #[ignore = "make test-engine 使用真实目录和构建出的动态库"]
     fn mowen_timeline_and_search() -> Result<(), String> {
         use crate::engine::*;
+        let mowen = crate::profile::MOWEN_PROFILE.id;
         let mut session = Session::default();
         session.restore_value_set(None);
         session.config.hostile.target_hp = 100_000;
-        session.config.xinfa_config = jpcg_core::host::skill::load_skill_data(MOWEN.into())?.xinfa;
-        let loadout = prepare_loadout(MOWEN, None)?;
+        session.config.xinfa_config = jpcg_core::host::skill::load_skill_data(mowen.into())?.xinfa;
+        let loadout = prepare_loadout(mowen, None)?;
         session.config.player = compose(&loadout)?.player;
         let config = &session.config;
-        let data = bundle(MOWEN.into())?;
+        let data = bundle(mowen.into())?;
         assert_eq!(data.combat.skill_combat.len(), 32);
         let actions = [(14065, 14311), (14066, 14312), (14068, 14100)].map(|(skill_id, sub_id)| {
             jpcg_api::TimelineActionDTO::Cast {
@@ -166,7 +167,7 @@ mod tests {
         assert!(!stopped.complete && stopped.stop_reason == "cancelled");
 
         // 装备锁不锁定附魔和五彩石，按目录独立核对搜索总量。
-        let catalog = catalog(MOWEN)?;
+        let catalog = catalog(mowen)?;
         let expected = jpcg_gear::Slot::ALL.into_iter().fold(
             catalog.wucai.len().max(1) as u64,
             |count, slot| {

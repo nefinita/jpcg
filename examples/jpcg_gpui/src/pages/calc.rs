@@ -1,5 +1,5 @@
 use crate::{
-    app::{AppState, Field},
+    app::{AppState, Field, PlayerField},
     components::{self, card},
 };
 use gpui::{Context, div, prelude::*, px};
@@ -44,8 +44,21 @@ pub fn render(app: &AppState, cx: &mut Context<AppState>) -> impl IntoElement {
                     .flex()
                     .flex_col()
                     .gap_4()
-                    .child(fields_card("目标属性", &Field::HOSTILE, app))
-                    .child(super::zhenyan::card_view(app, cx)),
+                    .when(app.profile.manual_player.is_some(), |el| {
+                        el.child(player_fields_card(app))
+                    })
+                    .child(fields_card(
+                        "目标属性",
+                        &Field::HOSTILE,
+                        app,
+                        app.profile
+                            .has_manual_player()
+                            .then_some("预设不自动填入；木桩约内防851/化劲3094。"),
+                        cx,
+                    ))
+                    .when(app.profile.zhenyan_enabled, |el| {
+                        el.child(super::zhenyan::card_view(app, cx))
+                    }),
             )
             .child(div().relative().flex_1().min_w_0().child(results(app, cx)))
             .into_any_element(),
@@ -70,13 +83,44 @@ pub(super) fn card_heading(title: &'static str, app: &AppState) -> gpui::Div {
         .child(title)
 }
 
-fn fields_card(title: &'static str, fields: &[Field], app: &AppState) -> gpui::AnyElement {
-    card(app.theme())
+fn fields_card(
+    title: &'static str,
+    fields: &[Field],
+    app: &AppState,
+    note: Option<&'static str>,
+    cx: &mut Context<AppState>,
+) -> gpui::AnyElement {
+    let theme = app.theme();
+    card(theme)
         .flex()
         .flex_col()
         .flex_grow(1.)
         .gap_3()
-        .child(card_heading(title, app))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(card_heading(title, app).flex_1())
+                .children(
+                    app.profile
+                        .manual_targets
+                        .iter()
+                        .enumerate()
+                        .map(|(index, preset)| {
+                            components::button(
+                                ("fill-target", index),
+                                preset.label,
+                                theme,
+                                false,
+                                false,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| this.apply_manual_target(index, cx),
+                            ))
+                        }),
+                ),
+        )
         .child(
             div()
                 .grid()
@@ -84,6 +128,39 @@ fn fields_card(title: &'static str, fields: &[Field], app: &AppState) -> gpui::A
                 .grid_cols(2)
                 .gap_3()
                 .children(fields.iter().map(|field| app.field(*field))),
+        )
+        .when_some(note, |el, note| {
+            el.child(div().text_xs().text_color(theme.muted).child(note))
+        })
+        .into_any_element()
+}
+
+fn player_fields_card(app: &AppState) -> gpui::AnyElement {
+    let theme = app.theme();
+    card(theme)
+        .flex()
+        .flex_col()
+        .flex_grow(1.)
+        .gap_3()
+        .child(card_heading("面板属性", app))
+        .child(
+            div().grid().grid_cols(2).gap_3().children(
+                PlayerField::ALL
+                    .into_iter()
+                    .map(|field| app.player_field(field)),
+            ),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(theme.muted)
+                .child("攻击力直接填写最终面板值，不再经过主属性或配装换算。"),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(theme.muted)
+                .child("第一版按截图显示单次/每跳伤害；多段/持续、秘籍、奇穴与连招尚未接入。"),
         )
         .into_any_element()
 }

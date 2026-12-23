@@ -4,10 +4,12 @@ members = [
     "crates/*",
     "examples/jpcg_app/src-tauri",
     "examples/jpcg_gpui",
+    "examples/jpcg_wufang",
     "server_tools/manifest-gen",
     "server_tools/deploy-gen",
     "server_tools/forum",
-    "server_tools/json-to-toml"
+    "server_tools/json-to-toml",
+    "server_tools/skill-shots"
 ]
 
 [workspace.package]

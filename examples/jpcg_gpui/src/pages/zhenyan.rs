@@ -102,7 +102,7 @@ pub fn card_view(app: &AppState, cx: &mut Context<AppState>) -> gpui::Div {
             .when(off, |el| {
                 el.text_color(t.muted)
                     .items_center()
-                    .child("除莫问外，均按队友开阵计算")
+                    .child(format!("除{}外，均按队友开阵计算", app.profile.xinfa_name))
             })
             .when(!off, |el| {
                 let (regular, direct) = effects(buff);

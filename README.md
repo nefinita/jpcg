@@ -278,6 +278,12 @@ cargo test --locked -p jpcg_core -- golden
 
 GPUI 前端 © 2026 悬解工场 Nefinita。应用「莫问PVP计算器」（powered by jpcg）位于 `examples/jpcg_gpui/`。旧的 `examples/jpcg_app/` Tauri / React 应用仍保留作对照，但不参与 GPUI 打包；`make test` 与 CI 的 Rust 检查均排除 `jpcg_app`。
 
+### 无方计算器（第一版）
+
+`examples/jpcg_wufang/` 复用同一套 GPUI 组件，使用仓库内的无方技能数据与手动角色面板；不参与当前安装包发布。
+
+运行 `cargo run --locked -p jpcg_wufang`。第一版只开放伤害计算：手动输入最终攻击力和会心/会效/破防/加速等级，结果按基础技能和逆乱每层推导条目展示；目标属性卡片可填入角色自身防御或木桩目标。36 个奇穴与 32 张秘籍已登记，逆乱每层伤害已作为推导辅助条目加入，但奇穴/秘籍机制、逆乱完整叠层、紫叶沉疴/中和、配装与连招尚未接入，不能视为完整战斗模拟；详情见 [examples/jpcg_wufang/README.md](examples/jpcg_wufang/README.md)。
+
 ### 发布与许可
 
 推送与工作区版本一致的 `v*` 标签后，GitHub Actions 构建并校验 Windows x86_64 的 NSIS 安装器和 macOS Apple Silicon 的 PKG。两个安装包均通过后，`release.yml` 将它们上传到同一个 GitHub Release。带预发布后缀的版本标记为预发布。Linux 用户下载对应标签源码自行编译。
@@ -312,12 +318,13 @@ crates/jpcg_updater/  独立更新器（替换主程序并重启）
 crates/jpcg_const/    药品/食物/等级常量（独立版本 130.3.{日期}，编译期由 preset TOML 固化）
 crates/jpcg_engine/   单一动态计算库，统一单技能、排轴、配装和穷举入口
 crates/jpcg_mowen/    莫问技能时序、器形、曲风及施放行为
-examples/jpcg_gpui/   GPUI 桌面应用（当前打包对象）
+examples/jpcg_gpui/   GPUI 桌面应用（当前打包对象；同时作为独立入口复用的组件库）
+examples/jpcg_wufang/ 无方独立入口（第一版手动面板 + 基础技能伤害）
 examples/jpcg_app/    旧 Tauri v2 桌面应用（React 19 + TypeScript + Vite，保留对照）
 data/{门派}/          单职业技能 shuxing.toml、时序 combat.toml 与 gear/ 配装目录
 data/_template/       技能与时序结构模板，不参与职业列表
 data/values/          数值集清单 index.toml + 各值集快照（换算常数，运行期可选）
-server_tools/         manifest-gen（清单）/ deploy-gen（发布通道布局）/ forum（论坛）/ json-to-toml（技能数据转换）
+server_tools/         manifest-gen（清单）/ deploy-gen（发布通道布局）/ forum（论坛）/ json-to-toml（技能数据转换）/ skill-shots（截图 OCR）
 ```
 
 ---

@@ -26,6 +26,8 @@ pub fn render(app: &AppState, cx: &mut Context<AppState>) -> gpui::AnyElement {
         return gear_panel(app);
     }
     let player = &app.session.config.player;
+    let manual = app.profile.manual_player.is_some();
+    let attack_label = if manual { "攻击力" } else { "基础攻击" };
     div()
         .w_full()
         .flex_shrink_0()
@@ -41,7 +43,7 @@ pub fn render(app: &AppState, cx: &mut Context<AppState>) -> gpui::AnyElement {
             div()
                 .flex()
                 .gap_3()
-                .child(metric("基础攻击", player.jichu_gongji.to_string(), theme))
+                .child(metric(attack_label, player.jichu_gongji.to_string(), theme))
                 .child(metric(
                     "会心",
                     format!("{:.2}%", app.panel.huixin_pct),
@@ -58,22 +60,24 @@ pub fn render(app: &AppState, cx: &mut Context<AppState>) -> gpui::AnyElement {
                     format!("{}%", app.panel.jianshang_pct),
                     theme,
                 ))
-                .child(div().w(gpui::px(1.)).bg(theme.border_strong))
-                .child(metric(
-                    "排轴总伤",
-                    crate::app::number(app.timeline.total_damage),
-                    theme,
-                ))
-                .child(metric(
-                    "区间 DPS",
-                    crate::app::number(app.timeline.window_dps),
-                    theme,
-                ))
-                .child(metric(
-                    "击杀率",
-                    format!("{:.2}%", app.timeline.final_kill_prob * 100.0),
-                    theme,
-                ))
+                .when(app.profile.combo_enabled, |el| {
+                    el.child(div().w(gpui::px(1.)).bg(theme.border_strong))
+                        .child(metric(
+                            "排轴总伤",
+                            crate::app::number(app.timeline.total_damage),
+                            theme,
+                        ))
+                        .child(metric(
+                            "区间 DPS",
+                            crate::app::number(app.timeline.window_dps),
+                            theme,
+                        ))
+                        .child(metric(
+                            "击杀率",
+                            format!("{:.2}%", app.timeline.final_kill_prob * 100.0),
+                            theme,
+                        ))
+                })
                 .child(
                     components::button(
                         "dock-toggle",
@@ -100,11 +104,15 @@ pub fn render(app: &AppState, cx: &mut Context<AppState>) -> gpui::AnyElement {
                     .border_color(theme.border)
                     .flex()
                     .gap_3()
-                    .child(metric("主属性", player.jichu_shuxing.to_string(), theme))
+                    .when(!manual, |el| {
+                        el.child(metric("主属性", player.jichu_shuxing.to_string(), theme))
+                    })
                     .child(metric("会效等级", player.huixin_xiaoguo.to_string(), theme))
                     .child(metric("会心等级", player.huixin_dengji.to_string(), theme))
                     .child(metric("破防等级", player.pofang_dengji.to_string(), theme))
-                    .child(metric("武器伤害", player.wuqi_shanghai.to_string(), theme)),
+                    .when(!manual, |el| {
+                        el.child(metric("武器伤害", player.wuqi_shanghai.to_string(), theme))
+                    }),
             )
         })
         .into_any_element()

@@ -406,7 +406,7 @@ pub fn locked_view(app: &AppState, p: &OptimizeProgress, cx: &mut Context<AppSta
                         .flex()
                         .items_center()
                         .text_color(t.accent)
-                        .child(format!("{}  /  联合穷举", crate::APP_NAME))
+                        .child(format!("{}  /  联合穷举", app.profile.app_name))
                         .on_mouse_down(gpui::MouseButton::Left, |_, window, _| {
                             window.start_window_move()
                         }),
