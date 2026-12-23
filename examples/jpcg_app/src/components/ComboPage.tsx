@@ -1,4 +1,3 @@
-import { buildTimelineRequest } from "../utils/timelineRequest";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, type SetStateAction, type Dispatch, type RefObject } from "react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -28,11 +27,15 @@ interface Props {
   onDraftChange?: Dispatch<SetStateAction<ComboDraft>>;
   presetLoadRevision?: RefObject<number>;
   configurationOnly?: boolean;
+  timelineResult: TimelineResultDTO | null;
+  timelineBusy: boolean;
+  timelineError: string;
+  onRetryTimeline: () => void;
 }
 
 export default function ComboPage({
   xinfaName, formData, draft: controlledDraft, onDraftChange, presetLoadRevision: controlledPresetLoadRevision,
-  configurationOnly = false,
+  configurationOnly = false, timelineResult, timelineBusy, timelineError, onRetryTimeline,
 }: Props) {
   const [localDraft, setLocalDraft] = usePersistentState(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(xinfaName ?? "mowen")}`, defaultComboDraft, comboDraftSchema);
   const draft = controlledDraft ?? localDraft;
@@ -60,7 +63,6 @@ export default function ComboPage({
   }, [setDraftField]);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [presets, setPresets] = useState<string[]>([]);
-  const [timelineResult, setTimelineResult] = useState<TimelineResultDTO | null>(null);
   const [combatBundle, setCombatBundle] = useState<CombatBundleDTO | null>(null);
   const [combatError, setCombatError] = useState<string | null>(null);
   // 步骤结果全部由后端给出（施放时刻 / GCD / 切换 / 合法性），前端只渲染
@@ -244,45 +246,7 @@ export default function ComboPage({
     };
   }, [formData?.xinfa_config.profession]);
 
-  // #92 时间轴模拟：读门派 combat overlay → DTO 请求 → 时序引擎（窗口伤害 / DPS / 事件）
-  // 改动后自动重算（防抖 + revision 防旧结果覆盖），不再需要手动点按钮。
-  const timelineRevision = useRef(0);
-  const [timelineBusy, setTimelineBusy] = useState(false);
   const [showCurve, setShowCurve] = useState(false);
-  const [timelineError, setTimelineError] = useState<string | null>(null);
-
-  const runTimeline = useCallback(async () => {
-    if (!formData) return;
-    const revision = ++timelineRevision.current;
-    setTimelineBusy(true);
-    setTimelineError(null);
-    setTimelineResult(null);
-    try {
-      const bundle = await api.loadCombatBundle(formData.xinfa_config.profession);
-      const result = await api.calculateTimeline(buildTimelineRequest(formData, bundle, sequence, selMiji, selQixue, 50000, 12345));
-      if (revision === timelineRevision.current) setTimelineResult(result);
-    } catch (err) {
-      if (revision === timelineRevision.current) setTimelineError(err instanceof Error ? err.message : String(err));
-    } finally {
-      if (revision === timelineRevision.current) setTimelineBusy(false);
-    }
-  }, [formData, combatBundle, sequence, selMiji, selQixue]);
-
-  useLayoutEffect(() => {
-    timelineRevision.current += 1;
-    setTimelineResult(null);
-    setTimelineError(null);
-    setTimelineBusy(Boolean(formData && sequence.length));
-    if (!formData || sequence.length === 0) {
-      setTimelineResult(null);
-      return;
-    }
-    const timer = setTimeout(() => { void runTimeline(); }, 350);
-    return () => {
-      clearTimeout(timer);
-      timelineRevision.current += 1;
-    };
-  }, [runTimeline, formData, sequence.length]);
 
   const handleSavePreset = useCallback(async () => {
     if (!presetName.trim()) return;
@@ -764,7 +728,7 @@ export default function ComboPage({
           {timelineError ? (
             <div role="alert" className={styles.logEmpty}>
               <p>模拟失败：{timelineError}</p>
-              <button type="button" onClick={() => void runTimeline()}>重试模拟</button>
+              <button type="button" onClick={onRetryTimeline}>重试模拟</button>
             </div>
           ) : timelineResult ? (
             <>

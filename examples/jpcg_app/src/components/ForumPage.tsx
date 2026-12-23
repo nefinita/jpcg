@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { ForumFileInfo } from "../types";
 import { FORUM_URL } from "../utils/constants";
 import * as api from "../api/commands";
@@ -19,25 +19,41 @@ export default function ForumPage({ addToast }: Props) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
+  const categoryRevision = useRef(0);
+  const downloadedRevision = useRef(0);
 
   useEffect(() => {
-    api.forumListCategories(FORUM_URL).then(setCategories).catch(() => {});
+    let cancelled = false;
+    api.forumListCategories(FORUM_URL).then((value) => { if (!cancelled) setCategories(value); }).catch(() => {});
+    return () => { cancelled = true; };
   }, []);
 
   const refreshDownloaded = useCallback(() => {
-    api.forumListDownloaded(category).then(setDownloadedFiles).catch(() => {});
+    const revision = ++downloadedRevision.current;
+    api.forumListDownloaded(category).then((value) => {
+      if (revision === downloadedRevision.current) setDownloadedFiles(value);
+    }).catch(() => {});
   }, [category]);
 
   useEffect(() => {
+    const revision = ++categoryRevision.current;
+    ++downloadedRevision.current;
     setLoading(true);
     setPage(0);
     Promise.all([
       api.forumListFiles(FORUM_URL, category),
       api.forumListDownloaded(category).catch(() => [] as string[]),
     ]).then(([fileList, downloaded]) => {
+      if (revision !== categoryRevision.current) return;
       setFiles(fileList);
       setDownloadedFiles(downloaded);
-    }).catch(() => {}).finally(() => setLoading(false));
+    }).catch(() => {}).finally(() => {
+      if (revision === categoryRevision.current) setLoading(false);
+    });
+    return () => {
+      ++categoryRevision.current;
+      ++downloadedRevision.current;
+    };
   }, [category]);
 
   const handleDownload = useCallback(async (filename: string) => {

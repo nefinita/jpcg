@@ -20,6 +20,11 @@ afterEach(async () => { await act(async () => root.unmount()); container.remove(
 const save = () => Array.from(container.querySelectorAll("button")).find(b=>b.textContent==="保存")!;
 async function render() { await act(async () => root.render(<SkillEditorPage addToast={toast} />)); }
 async function select(value:string) { await act(async () => { const s=container.querySelector("select")!; s.value=value; s.dispatchEvent(new Event("change",{bubbles:true})); }); }
+it("挂载只请求一次职业列表", async () => {
+ vi.mocked(api.loadSkillData).mockResolvedValue(data("mowen"));
+ await render();
+ expect(api.listProfessions).toHaveBeenCalledTimes(1);
+});
 it("切换心法加载期间不能把前一心法的数据保存到新路径", async () => {
  const b=deferred(); vi.mocked(api.loadSkillData).mockResolvedValueOnce(data("mowen")).mockReturnValueOnce(b.promise);
  await render(); await select("huajian"); expect(save().disabled).toBe(true);
