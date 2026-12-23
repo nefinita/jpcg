@@ -2,7 +2,7 @@
 
 独立 Rust crate，提供 12 槽位模板校验、属性合成、约束搜索、JSON API 和 `gear-opt` CLI。现有 `jpcg_api`、core/combo 引擎、FFI、应用 UI 和工作流均不修改。供 #91 集成；这不是 #90 全部验收完成的声明。
 
-`data/mowen/gear/` 当前提供莫问 50 级 `live-50-20261106` 目录，`sample=false`，来源与各文件 `provenance` 一致；早期 `synthetic-v1` 才是全人为构造样例。`sample-loadout.toml` / `sample-request.toml` 的“sample”指调用示例，不代表目录数值为合成数据。莫问主属性与技能计算使用仓库现有 `data/mowen/shuxing.toml`；真实人工配装基准、其他职业数据及未标明的规则仍待维护者验证。
+`examples/jpcg_mowen/data/mowen/gear/` 当前提供莫问 50 级 `live-50-20261106` 目录，`sample=false`，来源与各文件 `provenance` 一致；早期 `synthetic-v1` 才是全人为构造样例。`sample-loadout.toml` / `sample-request.toml` 的“sample”指调用示例，不代表目录数值为合成数据。莫问主属性与技能计算使用仓库现有 `examples/jpcg_mowen/data/mowen/shuxing.toml`；真实人工配装基准、其他职业数据及未标明的规则仍待维护者验证。
 
 ## 运行
 
@@ -10,13 +10,13 @@
 
 ```sh
 cargo run -p jpcg_gear --bin gear-opt -- validate
-cargo run -p jpcg_gear --bin gear-opt -- compose --loadout data/mowen/gear/sample-loadout.toml
-JPCG_DATA_DIR="$PWD/data" cargo run -p jpcg_gear --bin gear-opt -- optimize --request data/mowen/gear/sample-request.toml
+cargo run -p jpcg_gear --bin gear-opt -- compose --loadout examples/jpcg_mowen/data/mowen/gear/sample-loadout.toml
+JPCG_DATA_DIR="$PWD/examples/jpcg_mowen/data" cargo run -p jpcg_gear --bin gear-opt -- optimize --request examples/jpcg_mowen/data/mowen/gear/sample-request.toml
 printf '%s\n' '{"method":"validate"}' | cargo run -p jpcg_gear --bin gear-opt -- api
 cargo test -p jpcg_gear --locked
 ```
 
-`--catalog <目录>` 在子命令之前指定，默认 `data/mowen/gear`。目录必须包含 `templates.toml`、`sets.toml`、`schools.toml`、`overrides.toml`。校验/合成只读取该目录；优化的技能和值集路径沿用 core 的 `JPCG_DATA_DIR` / 安装目录规则。优化要求明确的可用数据值集，禁止静默回退 builtin。
+`--catalog <目录>` 在子命令之前指定，默认 `examples/jpcg_mowen/data/mowen/gear`。目录必须包含 `templates.toml`、`sets.toml`、`schools.toml`、`overrides.toml`。校验/合成只读取该目录；优化的技能和值集路径沿用 core 的 `JPCG_DATA_DIR` / 安装目录规则。优化要求明确的可用数据值集，禁止静默回退 builtin。
 
 compose/optimize 成功输出 JSON；api 输出 `{"status":"ok","result":...}` 或 `{"status":"error","message":...}`。输入错误退出码 1；命令行 optimize 无可行结果也退出 1，仍输出结果。完整遍历且无解为 `complete=true,best=null`；预算耗尽且尚无解为 `complete=false,best=null`，二者含义不同。库 API 不可行时仍返回 `Ok(OptimizeResult)`，由调用方检查 `best`。
 

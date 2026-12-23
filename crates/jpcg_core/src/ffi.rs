@@ -186,12 +186,22 @@ fn dispatch(method: &str, request: &str) -> Result<String, String> {
                 req.buff,
                 req.coefficient,
                 req.value_set,
-            );
+            )?;
             serde_json::to_string(&serde_json::Value::Null)
                 .map_err(|e| format!("响应序列化失败: {}", e))
         }
         "load_config" => {
-            let out = crate::host::config::load_config();
+            #[derive(Default, serde::Deserialize)]
+            #[serde(default)]
+            struct LoadConfigReq {
+                profession: Option<String>,
+            }
+            let req: LoadConfigReq =
+                serde_json::from_str(request).map_err(|e| format!("请求解析失败: {}", e))?;
+            let out = match req.profession {
+                Some(profession) => crate::host::config::load_config_for(&profession),
+                None => crate::host::config::load_config(),
+            };
             serde_json::to_string(&out).map_err(|e| format!("响应序列化失败: {}", e))
         }
         "list_professions" => {
@@ -515,7 +525,7 @@ mod ffi_tests {
     #[test]
     fn save_config_roundtrip() {
         let _g = ffi_guard();
-        // 不落盘验证 JSON 契约，仅确认方法可达（会写 saved_config.toml 到 CWD）
+        // 验证保存方法可达；配置写入 CWD 下的心法独立目录。
         let req = r#"{
             "player": {"jcsx":"gengu","jichu_shuxing":18888,"jichu_gongji":4666,"huixin_dengji":33000,"huixin_xiaoguo":22000,"pofang_dengji":25000,"wuqi_shanghai":2800},
             "hostile": {"waigong_fangyu":21000,"neigong_fangyu":21000,"yujin_dengji":8500,"huajin_dengji":35000,"jianshang_bili":35,"target_hp":2000000},
@@ -523,7 +533,8 @@ mod ffi_tests {
         }"#;
         let out = unsafe { call_owned("save_config", req) }.expect("调用失败");
         assert_eq!(out, "null");
-        let _ = std::fs::remove_file("saved_config.toml");
+        let _ = std::fs::remove_file("mowen/saved_config.toml");
+        let _ = std::fs::remove_dir("mowen");
     }
 
     #[test]
@@ -539,7 +550,8 @@ mod ffi_tests {
         }"#;
         let out = unsafe { call_owned("save_config", req) }.expect("调用失败");
         assert_eq!(out, "null");
-        let after = std::fs::read_to_string("saved_config.toml").expect("读取结果失败");
+        let after =
+            std::fs::read_to_string("mowen/saved_config.toml").expect("读取心法独立配置失败");
         assert!(
             after.contains("value_set = \"live-130\""),
             "值集丢失: {}",
@@ -551,6 +563,7 @@ mod ffi_tests {
             "系数丢失: {}",
             after
         );
-        let _ = std::fs::remove_file("saved_config.toml");
+        let _ = std::fs::remove_file("mowen/saved_config.toml");
+        let _ = std::fs::remove_dir("mowen");
     }
 }

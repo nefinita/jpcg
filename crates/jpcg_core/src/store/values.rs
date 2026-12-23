@@ -348,7 +348,7 @@ mod tests {
     use crate::store::paths::values_dir_from_env;
     use std::path::{Path, PathBuf};
 
-    const EXP: &str = include_str!("../../../../data/values/live-50.toml");
+    const EXP: &str = include_str!("../../../../examples/jpcg_mowen/data/values/live-50.toml");
     const LIVE: &str = r#"
 level = 130
 pofang_xishu = 225957.6

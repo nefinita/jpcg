@@ -18,7 +18,8 @@ pub mod values;
 
 pub use combo::{delete_combo_preset, list_combo_presets, load_combo_preset, save_combo_preset};
 pub use config::{
-    SaveConfig, export_config_toml, import_config_toml, load_save_config, save_config,
+    SaveConfig, export_config_toml, export_config_toml_for, import_config_toml, load_save_config,
+    load_save_config_for, save_config,
 };
 pub use paths::data_dirs;
 pub use profession::list_available_professions;

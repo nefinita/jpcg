@@ -1,6 +1,6 @@
 # data 数据维护指南（Agent）
 
-本文件适用于整个 `data/`。这里同时存放运行期数据与数据生产材料；修改前先确认来源、等级、赛季、值集和下游口径，不要把示例值或截图识别值写成已核实的游戏事实。正式数据根是本目录，不要在下面再嵌套一套 `data/data/`。
+本文件适用于 `examples/jpcg_mowen/data/`。这里同时存放莫问应用的运行期数据与数据生产材料；修改前先确认来源、等级、赛季、值集和下游口径，不要把示例值或截图识别值写成已核实的游戏事实。正式数据根是本目录，不要在下面再嵌套一套 `data/data/`，也不要写回仓库根目录的共享 `data/`。其他职业应用各自持有数据目录。
 
 ## 目录职责
 
@@ -63,9 +63,10 @@ data/
 ```sh
 server_tools/json-to-toml/fetch-json.sh
 cargo run -p json-to-toml -- \
-  --skills data/raw-src/skills.json --dots data/raw-src/dots.json \
+  --skills examples/jpcg_mowen/data/raw-src/skills.json \
+  --dots examples/jpcg_mowen/data/raw-src/dots.json \
   --overrides server_tools/json-to-toml/overrides.json \
-  --out data --xinfa <技能池id>
+  --out examples/jpcg_mowen/data --xinfa <技能池id>
 ```
 
 `--out` 是数据根；转换器实际写入 `<out>/<profession>/shuxing.toml`，不会覆盖同职业的 `combat.toml` 或 `gear/`。`overrides.json` 负责输出职业 ID、心法名/主属性、校准倍率、无质名单和追加真伤形态。上游未提供的职业倍率不能用 `1.0` 冒充已校准结果；批量再生成前先检查现有文件是否已包含截图校准或 `[attributes]`。
@@ -121,12 +122,12 @@ qifeng = ["yangchun", "gaoshan", "pingsha"]  # 仅需要的职业声明
 - `complete=true` 只表示对应搜索空间已遍历；若跨门派模板、装饰或档位被排除，必须准确描述空间。取消/超时结果不能写成全量最优。
 - 固定 seed 的 50k MC 用于候选间可重复比较；CPU/GPU 对拍还要核对候选顺序、HP 状态、计数和完整结果，而不只看最佳概率。
 
-常用验证（默认 CLI 目录是 `data/mowen/gear`，其他职业显式传 `--catalog`）：
+常用验证（默认 CLI 目录是 `examples/jpcg_mowen/data/mowen/gear`，其他应用显式传 `--catalog`）：
 
 ```sh
 cargo run -p jpcg_gear --bin gear-opt -- validate
-cargo run -p jpcg_gear --bin gear-opt -- compose --loadout data/mowen/gear/sample-loadout.toml
-JPCG_DATA_DIR="$PWD/data" cargo run -p jpcg_gear --bin gear-opt -- optimize --request data/mowen/gear/sample-request.toml
+cargo run -p jpcg_gear --bin gear-opt -- compose --loadout examples/jpcg_mowen/data/mowen/gear/sample-loadout.toml
+JPCG_DATA_DIR="$PWD/examples/jpcg_mowen/data" cargo run -p jpcg_gear --bin gear-opt -- optimize --request examples/jpcg_mowen/data/mowen/gear/sample-request.toml
 cargo test -p jpcg_gear --locked
 ```
 
@@ -153,7 +154,7 @@ python3 scripts/test-attributes-dynamic.py  # 已构建动态库时验证职业�
 发布数据清单由工具递归生成，不手工计算哈希：
 
 ```sh
-cargo run -p manifest-gen -- --version vX.Y.Z --data-dir ./data
+cargo run -p manifest-gen -- --version vX.Y.Z --data-dir ./examples/jpcg_mowen/data
 ```
 
 生成器没有目录排除规则：`raw-src/`、截图中间产物、嵌套副本等只要在 `data/` 下就会进入清单。发布前必须整理输入目录并检查清单文件列表，不能仅凭 gitignore 假设它们不会下发。

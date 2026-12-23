@@ -264,7 +264,8 @@ fn explicit_zero_rules_do_not_invent_generic_coefficients() {
 
 #[test]
 fn old_inputs_remain_legacy_and_historical_ids_cannot_silently_mix_versions() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/mowen/gear");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/jpcg_mowen/data/mowen/gear");
     let c = Catalog::load(&root).unwrap();
     let mut l: Loadout =
         toml::from_str(&std::fs::read_to_string(root.join("sample-loadout.toml")).unwrap())
@@ -294,7 +295,8 @@ fn profession_toml_50_flows_through_host_optimizer_core_and_roundtrip() {
         );
         return;
     }
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/jpcg_mowen/data");
     let temp = tempfile::tempdir().unwrap();
     for dir in ["mowen/gear", "values"] {
         std::fs::create_dir_all(temp.path().join(dir)).unwrap();

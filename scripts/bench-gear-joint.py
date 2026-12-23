@@ -35,7 +35,7 @@ def main():
     request_path = output / "request.json"
     request_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n")
     environment = dict(os.environ)
-    environment.setdefault("JPCG_DATA_DIR", str(root / "data"))
+    environment.setdefault("JPCG_DATA_DIR", str(root / "examples/jpcg_mowen/data"))
     environment["JPCG_DATA_DIR"] = str(Path(environment["JPCG_DATA_DIR"]).resolve())
     command = [str(binary), "--catalog", str(Path(environment["JPCG_DATA_DIR"]) / "gear"),
                "joint", "--request", str(request_path)]

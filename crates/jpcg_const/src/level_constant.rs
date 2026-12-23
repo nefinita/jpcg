@@ -54,7 +54,8 @@ impl LevelConstant {
 }
 
 /// 内置兜底快照（正式服 50 级）
-const FALLBACK_SNAPSHOT: &str = include_str!("../../../data/values/live-50.toml");
+const FALLBACK_SNAPSHOT: &str =
+    include_str!("../../../examples/jpcg_mowen/data/values/live-50.toml");
 /// 历史高等级快照仅用于通用解析与金标准测试，不属于运行期数据清单。
 const LIVE_130_SNAPSHOT: &str = r#"
 level = 130

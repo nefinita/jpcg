@@ -1,7 +1,7 @@
 {
  "profession": "莫问",
  "version": "2026-11-04",
- "source": "游戏内 tooltip 截图 + niri 选区截图（data/skill-shots/莫问/）",
+ "source": "游戏内 tooltip 截图 + niri 选区截图（examples/jpcg_mowen/data/skill-shots/莫问/）",
  "base_attack": {
   "attack": 8438,
   "element": "阴",

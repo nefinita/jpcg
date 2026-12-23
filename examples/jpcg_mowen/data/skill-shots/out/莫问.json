@@ -6,7 +6,7 @@
       "name": "九衢闻曲",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/九衢闻曲/九衢闻曲.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/九衢闻曲/九衢闻曲.png",
           "tooltip": {
             "name": "九衢闻曲",
             "no_cooldown": false,
@@ -41,7 +41,7 @@
       "name": "云生结海",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/云生结海/云生结海.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/云生结海/云生结海.png",
           "tooltip": {
             "name": "云生结海",
             "no_cooldown": false,
@@ -76,7 +76,7 @@
       "name": "剑·商",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/剑·商/剑·商.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/剑·商/剑·商.png",
           "tooltip": {
             "name": "剑·商",
             "no_cooldown": false,
@@ -107,7 +107,7 @@
       "name": "剑·宫",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/剑·宫/剑·宫.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/剑·宫/剑·宫.png",
           "tooltip": {
             "name": "剑·宫",
             "no_cooldown": true,
@@ -151,7 +151,7 @@
       "name": "剑·徵",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/剑·徵/剑·徵.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/剑·徵/剑·徵.png",
           "tooltip": {
             "name": "剑·徵",
             "no_cooldown": false,
@@ -184,7 +184,7 @@
       "name": "剑·羽",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/剑·羽/剑·羽.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/剑·羽/剑·羽.png",
           "tooltip": {
             "name": "剑·羽",
             "no_cooldown": false,
@@ -217,7 +217,7 @@
       "name": "剑·角",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/剑·角/剑·角.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/剑·角/剑·角.png",
           "tooltip": {
             "name": "剑·角",
             "no_cooldown": false,
@@ -261,7 +261,7 @@
       "name": "商",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/商/商.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/商/商.png",
           "tooltip": {
             "name": "商",
             "no_cooldown": true,
@@ -301,7 +301,7 @@
       ],
       "miji": [
         {
-          "file": "data/skill-shots/莫问/技能/商/秘籍/商.jpg",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/商/秘籍/商.jpg",
           "cards": [
             {
               "cell": "商_r0c0.png",
@@ -388,7 +388,7 @@
       "name": "孤影化双",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/孤影化双/孤影化双.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/孤影化双/孤影化双.png",
           "tooltip": {
             "name": "孤影化双",
             "no_cooldown": false,
@@ -421,7 +421,7 @@
       "name": "宫",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/宫/宫.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/宫/宫.png",
           "tooltip": {
             "name": "宫",
             "no_cooldown": false,
@@ -453,7 +453,7 @@
       ],
       "miji": [
         {
-          "file": "data/skill-shots/莫问/技能/宫/秘籍/宫.jpg",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/宫/秘籍/宫.jpg",
           "cards": [
             {
               "cell": "宫_r0c0.png",
@@ -561,7 +561,7 @@
       "name": "平沙落雁曲",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/平沙落雁曲/平沙落雁曲.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/平沙落雁曲/平沙落雁曲.png",
           "tooltip": {
             "name": "平沙落雁曲",
             "no_cooldown": false,
@@ -594,7 +594,7 @@
       "name": "徵",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/徵/徵.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/徵/徵.png",
           "tooltip": {
             "name": "徵",
             "no_cooldown": true,
@@ -623,7 +623,7 @@
       ],
       "miji": [
         {
-          "file": "data/skill-shots/莫问/技能/徵/秘籍/徵.jpg",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/徵/秘籍/徵.jpg",
           "cards": [
             {
               "cell": "徵_r0c0.png",
@@ -718,7 +718,7 @@
       "shots": [],
       "miji": [
         {
-          "file": "data/skill-shots/莫问/技能/杯水留影/秘籍/杯水留影.jpg",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/杯水留影/秘籍/杯水留影.jpg",
           "cards": [
             {
               "cell": "杯水留影_r0c0.png",
@@ -812,7 +812,7 @@
       "name": "江逐月天",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/江逐月天/江逐月天.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/江逐月天/江逐月天.png",
           "tooltip": {
             "name": "江逐月天",
             "no_cooldown": false,
@@ -845,7 +845,7 @@
       "name": "清绝影歌",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/清绝影歌/清绝影歌.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/清绝影歌/清绝影歌.png",
           "tooltip": {
             "name": "清绝影歌",
             "no_cooldown": true,
@@ -881,7 +881,7 @@
       "name": "疏影横斜",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/疏影横斜/疏影横斜.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/疏影横斜/疏影横斜.png",
           "tooltip": {
             "name": "疏影横斜",
             "no_cooldown": false,
@@ -916,7 +916,7 @@
       "name": "笑傲光阴",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/笑傲光阴/笑傲光阴.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/笑傲光阴/笑傲光阴.png",
           "tooltip": {
             "name": "笑傲光阴",
             "no_cooldown": false,
@@ -952,7 +952,7 @@
       ],
       "miji": [
         {
-          "file": "data/skill-shots/莫问/技能/笑傲光阴/秘籍/笑傲光阴.jpg",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/笑傲光阴/秘籍/笑傲光阴.jpg",
           "cards": [
             {
               "cell": "笑傲光阴_r0c0.png",
@@ -1004,7 +1004,7 @@
       "name": "羽",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/羽/羽.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/羽/羽.png",
           "tooltip": {
             "name": "羽",
             "no_cooldown": false,
@@ -1049,7 +1049,7 @@
       ],
       "miji": [
         {
-          "file": "data/skill-shots/莫问/技能/羽/秘籍/羽.jpg",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/羽/秘籍/羽.jpg",
           "cards": [
             {
               "cell": "羽_r0c0.png",
@@ -1129,7 +1129,7 @@
       "name": "角",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/角/角.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/角/角.png",
           "tooltip": {
             "name": "角",
             "no_cooldown": true,
@@ -1163,7 +1163,7 @@
       ],
       "miji": [
         {
-          "file": "data/skill-shots/莫问/技能/角/秘籍/角.jpg",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/角/秘籍/角.jpg",
           "cards": [
             {
               "cell": "角_r0c0.png",
@@ -1187,7 +1187,7 @@
       "name": "迴梦逐光",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/迴梦逐光/迴梦逐光.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/迴梦逐光/迴梦逐光.png",
           "tooltip": {
             "name": "迴梦逐光",
             "no_cooldown": false,
@@ -1220,7 +1220,7 @@
       "name": "阳春白雪",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/阳春白雪/阳春白雪.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/阳春白雪/阳春白雪.png",
           "tooltip": {
             "name": "阳春白雪",
             "no_cooldown": false,
@@ -1255,7 +1255,7 @@
       "name": "阳春白雪曲",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/阳春白雪曲/阳春白雪曲.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/阳春白雪曲/阳春白雪曲.png",
           "tooltip": {
             "name": "阳春白雪曲",
             "no_cooldown": false,
@@ -1288,7 +1288,7 @@
       "name": "青霄飞羽",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/青霄飞羽/青霄飞羽.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/青霄飞羽/青霄飞羽.png",
           "tooltip": {
             "name": "青霄飞羽",
             "no_cooldown": false,
@@ -1322,7 +1322,7 @@
       ],
       "miji": [
         {
-          "file": "data/skill-shots/莫问/技能/青霄飞羽/秘籍/青霄飞羽.jpg",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/青霄飞羽/秘籍/青霄飞羽.jpg",
           "cards": [
             {
               "cell": "青霄飞羽_r0c0.png",
@@ -1388,7 +1388,7 @@
       "name": "高山流水",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/高山流水/高山流水.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/高山流水/高山流水.png",
           "tooltip": {
             "name": "高山流水",
             "no_cooldown": false,
@@ -1429,7 +1429,7 @@
       "name": "高山流水曲",
       "shots": [
         {
-          "file": "data/skill-shots/莫问/技能/高山流水曲/高山流水曲.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/技能/高山流水曲/高山流水曲.png",
           "tooltip": {
             "name": "高山流水曲",
             "no_cooldown": false,
@@ -1486,7 +1486,7 @@
       },
       "shots": [
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/冲秋冥.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/冲秋冥.png",
           "tooltip": {
             "name": "冲秋冥",
             "kind": "绝招",
@@ -1529,7 +1529,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/忘弦.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/忘弦.png",
           "tooltip": {
             "name": "忘弦",
             "kind": "被动招式",
@@ -1553,7 +1553,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/无尽藏.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/无尽藏.png",
           "tooltip": {
             "name": "无尽藏",
             "kind": "被动招式",
@@ -1583,7 +1583,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/秋霜.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/秋霜.png",
           "tooltip": {
             "name": "秋霜",
             "kind": "被动招式",
@@ -1657,35 +1657,35 @@
       ],
       "cards": [
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/井仪.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/井仪.png",
           "cards": []
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/兼山.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/兼山.png",
           "cards": []
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/别鹤.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/别鹤.png",
           "cards": []
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/师襄.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/师襄.png",
           "cards": []
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/流韵.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/流韵.png",
           "cards": []
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/游羽.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/游羽.png",
           "cards": []
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/莲魄.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/莲魄.png",
           "cards": []
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/混选奇穴/豪情.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/混选奇穴/豪情.png",
           "cards": []
         }
       ]
@@ -1696,7 +1696,7 @@
       "pool": null,
       "shots": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第一重/入月.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第一重/入月.png",
           "tooltip": {
             "name": "入月",
             "kind": "被动招式",
@@ -1724,7 +1724,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第一重/洞天.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第一重/洞天.png",
           "tooltip": {
             "name": "洞天",
             "kind": "被动招式",
@@ -1763,7 +1763,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第一重/绝弦.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第一重/绝弦.png",
           "tooltip": {
             "name": "绝弦",
             "kind": "被动招式",
@@ -1793,7 +1793,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第一重/鹿鸣.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第一重/鹿鸣.png",
           "tooltip": {
             "name": "鹿鸣",
             "kind": "被动招式",
@@ -1834,7 +1834,7 @@
       "pool": null,
       "shots": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第三重/凝眉.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第三重/凝眉.png",
           "tooltip": {
             "name": "凝眉",
             "kind": "被动招式",
@@ -1858,7 +1858,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第三重/鸾羽.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第三重/鸾羽.png",
           "tooltip": {
             "name": "鸾羽",
             "kind": "被动招式",
@@ -1908,11 +1908,11 @@
       "skills": [],
       "cards": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第三重/参连.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第三重/参连.png",
           "cards": []
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第三重/捣衣.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第三重/捣衣.png",
           "cards": []
         }
       ]
@@ -1923,7 +1923,7 @@
       "pool": null,
       "shots": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第二重/削竹.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第二重/削竹.png",
           "tooltip": {
             "name": "削竹",
             "kind": "被动招式",
@@ -1952,7 +1952,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第二重/殊曲.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第二重/殊曲.png",
           "tooltip": {
             "name": "殊曲",
             "kind": "被动招式",
@@ -1978,7 +1978,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第二重/醉剑.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第二重/醉剑.png",
           "tooltip": {
             "name": "醉剑",
             "kind": "被动招式",
@@ -2010,7 +2010,7 @@
       "pool": null,
       "shots": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第五重/净植.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第五重/净植.png",
           "tooltip": {
             "name": "净植",
             "kind": "被动招式",
@@ -2033,7 +2033,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第五重/相依.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第五重/相依.png",
           "tooltip": {
             "name": "相依",
             "kind": "被动招式",
@@ -2057,7 +2057,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第五重/超然.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第五重/超然.png",
           "tooltip": {
             "name": "超然",
             "kind": "被动招式",
@@ -2097,7 +2097,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第五重/音彻.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第五重/音彻.png",
           "tooltip": {
             "name": "音彻",
             "kind": "被动招式",
@@ -2134,7 +2134,7 @@
       "pool": null,
       "shots": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第六重/不愧君.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第六重/不愧君.png",
           "tooltip": {
             "name": "不愧君",
             "kind": "绝招",
@@ -2202,7 +2202,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第六重/太常律.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第六重/太常律.png",
           "tooltip": {
             "name": "太常律",
             "kind": "绝招",
@@ -2262,7 +2262,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第六重/断水流.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第六重/断水流.png",
           "tooltip": {
             "name": "断水流",
             "kind": null,
@@ -2368,7 +2368,7 @@
       ],
       "cards": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第六重/斩长鲸.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第六重/斩长鲸.png",
           "cards": []
         }
       ]
@@ -2379,7 +2379,7 @@
       "pool": null,
       "shots": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第四重/停拍.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第四重/停拍.png",
           "tooltip": {
             "name": "停拍",
             "kind": "被动招式",
@@ -2408,7 +2408,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第四重/冻泉.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第四重/冻泉.png",
           "tooltip": {
             "name": "冻泉",
             "kind": "被动招式",
@@ -2429,7 +2429,7 @@
           }
         },
         {
-          "file": "data/skill-shots/莫问/奇穴/第四重/凌冬.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第四重/凌冬.png",
           "tooltip": {
             "name": "凌冬",
             "kind": "被动招式",
@@ -2455,7 +2455,7 @@
       "skills": [],
       "cards": [
         {
-          "file": "data/skill-shots/莫问/奇穴/第四重/贯珠.png",
+          "file": "examples/jpcg_mowen/data/skill-shots/莫问/奇穴/第四重/贯珠.png",
           "cards": []
         }
       ]

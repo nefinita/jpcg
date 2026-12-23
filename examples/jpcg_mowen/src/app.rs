@@ -497,19 +497,21 @@ impl AppState {
 
     pub fn save_config(&mut self, cx: &mut Context<Self>) {
         let c = self.session.config.clone();
-        jpcg_core::host::config::save_config(
+        self.status = match jpcg_core::host::config::save_config(
             c.player,
             c.hostile,
             c.xinfa_config,
             c.buff,
             c.coefficient,
             c.value_set,
-        );
-        self.status = "配置已保存到 saved_config.toml".into();
+        ) {
+            Ok(()) => format!("配置已保存到 {}/saved_config.toml", engine::MOWEN),
+            Err(error) => format!("配置保存失败：{error}"),
+        };
         cx.notify();
     }
     pub fn load_config(&mut self, cx: &mut Context<Self>) {
-        let mut config = jpcg_core::host::config::load_config();
+        let mut config = jpcg_core::host::config::load_config_for(engine::MOWEN);
         if !matches!(config.xinfa_config.profession.as_str(), "" | engine::MOWEN) {
             self.status = "仅支持莫问配置".into();
             cx.notify();
@@ -566,15 +568,7 @@ impl AppState {
     }
     pub fn export_config(&mut self, cx: &mut Context<Self>) {
         let c = self.session.config.clone();
-        jpcg_core::host::config::save_config(
-            c.player,
-            c.hostile,
-            c.xinfa_config,
-            c.buff,
-            c.coefficient,
-            c.value_set,
-        );
-        match jpcg_combo::host::export_config() {
+        match jpcg_core::host::config::export_config(c) {
             Ok(text) => {
                 if let Some(path) = rfd::FileDialog::new()
                     .set_file_name("jpcg-config.toml")

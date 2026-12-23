@@ -4,6 +4,10 @@
 # 与 Makefile 的 build-* 目标保持一致（模块库固定为 5 个：core/combo/update/const/gear）
 # ============================================================================
 
+# 开发进程使用当前应用持有的数据；发布包仍按用户目录／随包资源解析。
+[env]
+JPCG_DATA_DIR = { value = "examples/jpcg_mowen/data", relative = true }
+
 [alias]
 
 # 静态模式：app 编译期链接 core（默认，推荐用于日常开发）

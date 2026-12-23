@@ -806,7 +806,7 @@ modifiers = [{ atk_xishu_add = 0.2 }]
 
     #[test]
     fn template_file_parses() {
-        let text = include_str!("../../../../data/_template/combat.toml");
+        let text = include_str!("../../../../examples/jpcg_mowen/data/_template/combat.toml");
         let data: CombatData = toml::from_str(text).expect("模板必须能解析");
         data.validate().expect("模板必须通过结构校验");
         assert_eq!(data.meta.profession, "mowen");

@@ -1,6 +1,6 @@
 # JPCG 开发指南（Agent）
 
-本文件是维护者与 AI 的长期工作约定，不记录一次性修复过程。代码、配置和脚本是最新事实来源；本文件与它们冲突时先核实再更新文档。修改 `data/` 前必须阅读 `data/AGENTS.md`。
+本文件是维护者与 AI 的长期工作约定，不记录一次性修复过程。代码、配置和脚本是最新事实来源；本文件与它们冲突时先核实再更新文档。修改 `examples/jpcg_mowen/data/` 前必须阅读其中的 `AGENTS.md`。
 
 ## 项目与 workspace
 
@@ -16,11 +16,11 @@ JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ GPUI �
 | `crates/jpcg_const/` | 等级常数、药品/食物常量；独立版本 |
 | `crates/jpcg_update/` | App、data、模块库更新 |
 | `crates/jpcg_updater/` | 独立更新器，替换主程序并重启 |
-| `examples/jpcg_mowen/` | 莫问 GPUI 应用、技能定义与运行时机制宿主（当前打包对象） |
+| `examples/jpcg_mowen/` | 莫问 GPUI 应用、技能定义、运行时机制宿主与自有数据（当前打包对象） |
+| `examples/jpcg_mowen/data/` | 莫问技能、时序、配装、值集与数据生产材料；规则见其中的 `AGENTS.md` |
 | `examples/jpcg_app/` | 旧 Tauri/React 桌面应用（保留对照，不参与 GPUI 打包） |
 | `packaging/gpui/` | GPUI 打包模板（macOS Info.plist / AppIcon.icns、Windows NSIS 安装器与图标） |
 | `server_tools/` | `manifest-gen`、`deploy-gen`、`forum`、`json-to-toml` |
-| `data/` | 技能、时序、配装、值集与数据生产材料；规则见 `data/AGENTS.md` |
 
 ## 每次修改的工作约定
 
@@ -62,11 +62,11 @@ GPUI 打包由 `make package` 按宿主平台调用 `scripts/package-gpui.py`：
 发布/数据工具的常用入口：
 
 ```sh
-cargo run -p manifest-gen -- --version vX.Y.Z --data-dir ./data
+cargo run -p manifest-gen -- --version vX.Y.Z --data-dir ./examples/jpcg_mowen/data
 cargo run -p deploy-gen -- --channel stable --version vX.Y.Z \
-  --assets-dir ./release-assets --data-dir ./data --output ./stage
+  --assets-dir ./release-assets --data-dir ./examples/jpcg_mowen/data --output ./stage
 cargo run -p forum
-JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
+JPCG_DATA_DIR=./examples/jpcg_mowen/data python3 examples/python_demo/jpcg_demo.py
 ```
 
 ## 架构与数值不变量
@@ -99,15 +99,15 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 
 ## 路径与兼容细节
 
-- 正式数据布局为 `data/<profession>/{shuxing.toml, combat.toml, gear/}`；`data/values/` 全职业共享，模板集中在 `data/_template/`。新增职业只新增自己的目录，不复制其他职业数值冒充真实数据。
-- 旧 `data/{shuxing,combat,gear}/` 仅保留读取兼容；每个数据根内新布局优先，技能编辑只保存到新布局。当前仓库只有莫问真实职业数据。
-- 数据根读取顺序：`JPCG_DATA_DIR` → macOS bundle 用户数据目录 → bundle Resources → exe 同目录 `data/`。高优先级数据损坏时应报错，不能静默回退到旧数据。
-- `JPCG_DATA_DIR` 可指向数据根或旧 `shuxing/`；职业目录、旧 `combat/`、`gear/` 与共享 `values/` 按同级数据根解析。
+- 每个职业应用持有自己的 `data/`；当前莫问数据根为 `examples/jpcg_mowen/data/`。根目录不再维护共享 `data/`，新应用不得复制其他职业数值冒充真实数据。
+- 应用数据根内布局为 `<profession>/{shuxing.toml, combat.toml, gear/}`，另有 `values/` 与 `_template/`；旧 `{shuxing,combat,gear}/` 仅保留读取兼容，技能编辑只保存到新布局。
+- 数据根读取顺序：`JPCG_DATA_DIR` → macOS bundle 用户数据目录 → bundle Resources → exe 同目录 `data/`。高优先级数据损坏时应报错，不能静默回退到旧数据。Cargo 开发环境通过 `.cargo/config.toml` 指向莫问应用数据，不把源码路径编进二进制。
+- `JPCG_DATA_DIR` 可指向数据根或旧 `shuxing/`；职业目录、旧 `combat/`、`gear/` 与 `values/` 按同级数据根解析。
 - 职业目录选择、配装目录加载、默认配装生成、真实目录旧配装修复和属性规则校验都由 Rust host 完成。前端只传职业 ID／用户输入、保存并展示后端 DTO，不复制业务或计算规则。
-- `saved_config.toml` 读写自 CWD，不是 exe 目录。
+- 新配置写入 CWD 下 `<profession>/saved_config.toml`，由内核校验心法 ID、创建目录并返回错误；按心法读取走同一路径。根目录旧文件仅供旧无参数接口兼容，导出当前配置不得先覆盖磁盘。
 - `toml_input()` 自动追加 `.toml`，调用方不要重复扩展名。
 - `player.jcsx` 是 `String`，前端清理数字字段时不得把它强制转成数字。
-- GPUI 打包只携带运行数据：`make stage-data` 输出 `dist/data/`，只含 `data/values/` 与含 `shuxing.toml` 的职业目录；`_template`、`skill-shots`、`raw-src`、`AGENTS.md` 与系统垃圾文件不进包。不要在 `data/` 里随手放松排除规则。
+- GPUI 打包只携带运行数据：`make stage-data` 从当前应用的 `data/` 输出 `dist/data/`，只含 `values/` 与含 `shuxing.toml` 的职业目录；`_template`、`skill-shots`、`raw-src`、`AGENTS.md` 与系统垃圾文件不进包。不要在应用数据根里随手放松排除规则。
 - GPUI 的运行期可写数据根用 `jpcg_core::data_paths::data_root_writable()` 解析（`JPCG_DATA_DIR` → macOS 用户数据目录 → exe 同目录 `data/`）；GPUI 会话文件也写该根下的 `mowen-session.json`。不要把 `CARGO_MANIFEST_DIR` 等编译机源码路径烧进运行期路径，也不要把临时构建产物提交到 `dev` 分支。
 - 旧 Tauri 对照应用的 `tauri.conf.json` 的 `frontendDist` 与 updater `externalBin` 会在 app 编译时校验；旧 Tauri 应用不参与发布。`release.yml` 仅上传 Windows 安装版 exe 和 macOS pkg 到 GitHub Release，未接入旧更新服务器。
 
@@ -123,7 +123,7 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 
 - `README.md`：面向用户的功能、安装和构建说明。
 - `CONTRIBUTING.md`：分支、评审、验证、版本与发布流程。
-- `data/AGENTS.md`：数据目录职责、录入契约、来源和验证规则。
+- `examples/jpcg_mowen/data/AGENTS.md`：莫问应用数据目录职责、录入契约、来源和验证规则。
 - `docs/attribute-engine.md`：职业原始属性换算及证据边界。
 - `crates/jpcg_gear/README.md`：配装目录、优化、CLI/FFI 与联合搜索。
 - `docs/gear-full-benchmark.md`：完整穷举测速方法；`docs/gear-exhaustive-audit-2026-11-17.md` 是带日期的修复前审查快照。

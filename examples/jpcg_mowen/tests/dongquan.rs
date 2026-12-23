@@ -11,7 +11,7 @@ mod support;
 mod talents;
 
 fn req(qixue: Vec<String>, actions: Vec<TimelineActionDTO>) -> TimelineRequestDTO {
-    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     unsafe { std::env::set_var("JPCG_DATA_DIR", &data) };
     let (skills, combat) = support::bundle().expect("bundle");
     TimelineRequestDTO {

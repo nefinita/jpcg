@@ -284,7 +284,7 @@ pub fn import_mowen(text: String) -> Result<(), String> {
 
 pub fn load_workspace() -> Result<Workspace, String> {
     let mut session = load_session()?.unwrap_or_else(|| Session {
-        config: jpcg_core::host::config::load_config(),
+        config: jpcg_core::host::config::load_config_for(MOWEN),
         ..Session::default()
     });
     let profession = MOWEN.to_owned();

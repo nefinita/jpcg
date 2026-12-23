@@ -318,7 +318,7 @@ mod prepare_loadout_tests {
 
     #[test]
     fn creates_complete_default_from_the_requested_profession_catalog() {
-        let catalog = catalog_at("../../data/mowen/gear");
+        let catalog = catalog_at("../../examples/jpcg_mowen/data/mowen/gear");
         let loadout = prepare_loadout(&catalog, "mowen", None).unwrap();
         assert_eq!(loadout.school, "mowen");
         assert_eq!(loadout.revision, catalog.version.revision);
@@ -339,8 +339,9 @@ mod prepare_loadout_tests {
 
     #[test]
     fn migrates_only_real_catalog_legacy_loadouts() {
-        let real = catalog_at("../../data/mowen/gear");
-        let mut legacy = loadout_at("../../data/mowen/gear/sample-loadout.toml");
+        let real = catalog_at("../../examples/jpcg_mowen/data/mowen/gear");
+        let mut legacy =
+            loadout_at("../../examples/jpcg_mowen/data/mowen/gear/sample-loadout.toml");
         legacy.attribute_rules = None;
         let migrated = prepare_loadout(&real, "mowen", Some(legacy.clone())).unwrap();
         assert_eq!(
@@ -356,8 +357,8 @@ mod prepare_loadout_tests {
 
     #[test]
     fn rejects_a_loadout_from_another_profession() {
-        let catalog = catalog_at("../../data/mowen/gear");
-        let mut other = loadout_at("../../data/mowen/gear/sample-loadout.toml");
+        let catalog = catalog_at("../../examples/jpcg_mowen/data/mowen/gear");
+        let mut other = loadout_at("../../examples/jpcg_mowen/data/mowen/gear/sample-loadout.toml");
         other.school = "badao".into();
         let error = prepare_loadout(&catalog, "mowen", Some(other)).unwrap_err();
         assert!(error.contains("职业不一致"), "{error}");

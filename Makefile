@@ -59,6 +59,7 @@ CARGO_JOBS_FLAG := $(if $(CARGO_JOBS),--jobs $(CARGO_JOBS),)
 CARGO_TARGET_DIR ?= target
 BIN_DIR := $(CARGO_TARGET_DIR)/$(BUILD)
 STAGED_DATA := $(DIST_DIR)/data
+APP_DATA := examples/jpcg_mowen/data
 DATA_MANIFEST := $(DIST_DIR)/data_manifest.toml
 
 HOST_TRIPLE := $(shell $(CARGO) -vV 2>/dev/null | sed -n 's/^host: //p')
@@ -104,7 +105,7 @@ all: build
 # ----------------------------------------------------------------------------
 
 stage-data:
-	$(PYTHON) scripts/package-gpui.py stage-data --source data --output "$(STAGED_DATA)"
+	$(PYTHON) scripts/package-gpui.py stage-data --source "$(APP_DATA)" --output "$(STAGED_DATA)"
 
 data-manifest: stage-data
 	$(CARGO) run --quiet $(CARGO_PROFILE) --locked -p manifest-gen -- --version v$(VERSION) --data-dir "$(STAGED_DATA)" --output "$(DATA_MANIFEST)"
@@ -144,7 +145,7 @@ test-dynamic: test-engine
 .PHONY: test-engine
 test-engine:
 	$(CARGO) build --locked --target-dir target -p jpcg_engine
-	JPCG_DATA_DIR="$(CURDIR)/data" JPCG_TEST_ENGINE="$(CURDIR)/target/debug/$(ENGINE_FILE)" $(CARGO) test --locked --no-default-features -p jpcg_mowen -- bridge::tests --include-ignored
+	JPCG_DATA_DIR="$(CURDIR)/$(APP_DATA)" JPCG_TEST_ENGINE="$(CURDIR)/target/debug/$(ENGINE_FILE)" $(CARGO) test --locked --no-default-features -p jpcg_mowen -- bridge::tests --include-ignored
 
 fmt-check:
 	$(CARGO) fmt --all -- --check

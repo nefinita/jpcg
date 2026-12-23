@@ -22,6 +22,10 @@ pub mod load_config {
         load_save_config()
     }
 
+    pub fn load_for(profession: &str) -> SaveConfig {
+        crate::store::load_save_config_for(profession)
+    }
+
     pub fn show_config(profession: &str) -> TomlConfig {
         load_config(profession)
     }
@@ -41,8 +45,8 @@ pub mod save_config {
         buff: BuffConfig,
         coefficient: CoefficientConfig,
         value_set: Option<String>,
-    ) {
-        save_config(player, hostilepile, xinfa, buff, coefficient, value_set);
+    ) -> Result<(), String> {
+        save_config(player, hostilepile, xinfa, buff, coefficient, value_set)
     }
 }
 
@@ -72,6 +76,10 @@ pub mod config_io {
 
     pub fn export_config() -> Result<String, String> {
         store::export_config_toml()
+    }
+
+    pub fn export_config_for(profession: &str) -> Result<String, String> {
+        store::export_config_toml_for(profession)
     }
 
     pub fn import_config(toml_str: &str) -> Result<(), String> {

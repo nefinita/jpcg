@@ -25,7 +25,7 @@
 | 文档/模板 | CONTRIBUTING / CHANGELOG / PR+Issue 模板 / AGENTS / server_manifest / CODEOWNERS |
 | 版本模型 | 组件独立：root=core/tag 源（2.1.0）；const=`130.3.{date}`（130.3.20260602）；updater 独立（2.1.0） |
 | 命名 | 保留 `JPCG`（改名已搁置） |
-| 数据 | `data/{门派}/` 与 `data/values/` 保留在仓库并随 data 通道下发；暂未获得上游 lua 数据授权 |
+| 数据 | 各职业应用持有自己的 `data/` 并随 data 通道下发；暂未获得上游 lua 数据授权 |
 
 ## 3. 里程碑
 
@@ -72,7 +72,7 @@
 **审计结论（2026-11-07）**：
 - 运行路径**没有门派分支**：`jpcg_core` / `jpcg_combo` / `jpcg_api` 中没有按 `profession` / `xinfa_name` / 技能名 / 技能 id 的 if/switch；
   `mowen`、`莫问`、技能 id 只出现在 `#[cfg(test)]` 单测和测试默认请求里；门派差异全部来自
-  `data/{门派}/shuxing.toml` + `data/{门派}/combat.toml`（模板见 `data/_template/`）。
+  `<应用>/data/{门派}/shuxing.toml` + `<应用>/data/{门派}/combat.toml`（莫问模板见 `examples/jpcg_mowen/data/_template/`）。
 - 但以下「莫问曲风」被固化成引擎/DTO 概念（不是门派分支，但只有莫问语义可表达）：
   1. 曲风点数资源：`MAX_QIFENG = 9`（`crates/jpcg_combo/src/timeline.rs:1168`）、`qifeng_points: u8`（:346）、
      初始满点（:383）、施放后先结清消耗再获得且上限 9（:652-695）；

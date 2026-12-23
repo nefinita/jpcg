@@ -1077,7 +1077,7 @@ fn joint_json_session_matches_direct_engine_and_cli_stdout_is_clean() {
 #[cfg(feature = "engine")]
 #[test]
 fn mowen_50_weiwang_and_mingjian_armor_stack() -> Result<(), Box<dyn std::error::Error>> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/jpcg_mowen/data");
     if std::env::var_os("JPCG_MOWEN_ARMOR_CHILD").is_none() {
         let status = std::process::Command::new(std::env::current_exe()?)
             .args(["--exact", "mowen_50_weiwang_and_mingjian_armor_stack"])

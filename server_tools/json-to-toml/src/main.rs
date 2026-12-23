@@ -56,7 +56,7 @@ struct Args {
     #[arg(long, default_value = "overrides.json")]
     overrides: PathBuf,
     /// 数据根目录；实际写入 <out>/<职业>/shuxing.toml
-    #[arg(long, default_value = "../../data")]
+    #[arg(long, default_value = "../../examples/jpcg_mowen/data")]
     out: PathBuf,
     /// 要转换的池 id（可多次），如 --xinfa 10447 --xinfa 10786
     #[arg(long)]

@@ -26,10 +26,10 @@
     "active": true,
     "targets": "all",
     "resources": [
-      "data/*/shuxing.toml",
-      "data/*/combat.toml",
-      "data/*/gear/*.toml",
-      "data/values/*.toml"
+      "../../jpcg_mowen/data/*/shuxing.toml",
+      "../../jpcg_mowen/data/*/combat.toml",
+      "../../jpcg_mowen/data/*/gear/*.toml",
+      "../../jpcg_mowen/data/values/*.toml"
     ],
     "externalBin": [
       "binaries/jpcg_updater"

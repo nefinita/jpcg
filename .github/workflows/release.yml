@@ -39,7 +39,7 @@ jobs:
           generate_release_notes: true
           body: |
             Windows x86_64 请下载 setup.exe，macOS Apple Silicon 请下载 .pkg。
-            Linux 请下载[本版本源码](${{ github.server_url }}/${{ github.repository }}/archive/${{ github.sha }}.zip)，在项目根目录运行 `make build`，然后执行 `JPCG_DATA_DIR="$PWD/data" ./target/release/jpcg_mowen`。
+            Linux 请下载[本版本源码](${{ github.server_url }}/${{ github.repository }}/archive/${{ github.sha }}.zip)，在项目根目录运行 `make build`，然后执行 `JPCG_DATA_DIR="$PWD/examples/jpcg_mowen/data" ./target/release/jpcg_mowen`。
 
             GPUI 前端 © 2026 悬解工场 Nefinita · powered by jpcg
           files: |

@@ -147,7 +147,7 @@ hash = "sha256hex值"
 hash_type = "SHA256"
 ```
 
-- `manifest-gen` 不自行排除文件：直接对 `./data` 生成清单会包含 `AGENTS.md`、`_template`、证据截图等非运行内容。GPUI 的 `make package` 先 `stage-data` 到 `dist/data`（只含 `data/values/` 与含 `shuxing.toml` 的职业目录），再把该目录交给 `manifest-gen`
+- `manifest-gen` 不自行排除文件：直接对 `./examples/jpcg_mowen/data` 生成清单会包含 `AGENTS.md`、`_template`、证据截图等非运行内容。GPUI 的 `make package` 先 `stage-data` 到 `dist/data`（只含 `data/values/` 与含 `shuxing.toml` 的职业目录），再把该目录交给 `manifest-gen`
 - 客户端按 hash 差量下载；stable 存 `{data_version}/data/`，beta 存 `data/`
 - 数据版本（`data_version`）用于数据更新判断；shuxing 文件内另有 `[version]` 记录等级、赛季（若适用）与修改日期
 
@@ -171,14 +171,14 @@ size = 120320
 ```sh
 # 单平台清单（CI 构建时）
 cargo run -p manifest-gen -- --version v2.1.0 \
-  --data-dir ./data \
+  --data-dir ./examples/jpcg_mowen/data \
   --modules-dir ./dist/modules \
   --modules-output ./dist/modules/modules_manifest.toml \
   --platform macos
 
 # 通道 stage（stable/beta 布局 + 三平台合并 modules_manifest）
 cargo run -p deploy-gen -- --channel stable --version v2.1.0 \
-  --assets-dir ./release-assets --data-dir ./data --output ./stage
+  --assets-dir ./release-assets --data-dir ./examples/jpcg_mowen/data --output ./stage
 ```
 
 ### 客户端行为（动态模式）

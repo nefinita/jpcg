@@ -1,8 +1,8 @@
 # ============================================================================
 # 莫问 —— 战斗时序 overlay（#92）
 #
-# 数据来源：游戏内 tooltip 截图（data/skill-shots/莫问/）+ data/skill-shots/out/mowen-final.json
-# 基准：50 级，最终阴性内功攻击 8438；伤害数值在 data/mowen/shuxing.toml，这里只写时序。
+# 数据来源：游戏内 tooltip 截图（examples/jpcg_mowen/data/skill-shots/莫问/）+ examples/jpcg_mowen/data/skill-shots/out/mowen-final.json
+# 基准：50 级，最终阴性内功攻击 8438；伤害数值在 examples/jpcg_mowen/data/mowen/shuxing.toml，这里只写时序。
 #
 # 四形态：阳春白雪 / 高山流水 / 平沙落雁（三曲）+ 剑
 #   - 曲之间用各自的「曲」主动切换（14230 / 14229 / 14232）

@@ -5,7 +5,8 @@
 // 正式布局：data/<profession>/{shuxing.toml, combat.toml, gear/}；values/ 全职业共享。
 // 旧布局 data/{shuxing,combat,gear}/ 仅保留读取兼容，新保存与更新应写正式布局。
 // 数据根读取：JPCG_DATA_DIR → bundle 用户目录（更新落盘处）→ bundle Resources → exe 同目录 data。
-// 写入：JPCG_DATA_DIR → bundle 用户目录 → exe 同目录 data；saved_config.toml 仍位于工作目录。
+// 写入：JPCG_DATA_DIR → bundle 用户目录 → exe 同目录 data。
+// 显式配置写入工作目录下 <心法ID>/saved_config.toml；旧根目录文件仅供兼容。
 // ============================================================================
 
 use std::path::{Path, PathBuf};

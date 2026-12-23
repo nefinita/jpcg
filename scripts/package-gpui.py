@@ -595,7 +595,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("workspace-version", help="打印根 Cargo.toml workspace 版本")
 
     stage = commands.add_parser("stage-data", help="只复制运行 data 到输出目录")
-    stage.add_argument("--source", default=str(ROOT / "data"))
+    stage.add_argument("--source", default=str(ROOT / "examples" / "jpcg_mowen" / "data"))
     stage.add_argument("--output", default=str(ROOT / "dist" / "data"))
 
     macos = commands.add_parser("package-macos", help="构建 macOS 莫问PVP计算器.app + pkg")

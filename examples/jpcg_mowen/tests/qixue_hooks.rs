@@ -17,7 +17,7 @@ fn req_full(
     miji: Vec<String>,
     actions: Vec<TimelineActionDTO>,
 ) -> TimelineRequestDTO {
-    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     unsafe { std::env::set_var("JPCG_DATA_DIR", &data) };
     let (skills, combat) = support::bundle().expect("bundle");
     TimelineRequestDTO {
@@ -535,7 +535,7 @@ fn yu_triggers_two_shang_dot_ticks() {
 
 #[test]
 fn panel_bundle_is_enriched_by_backend() {
-    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     unsafe { std::env::set_var("JPCG_DATA_DIR", &data) };
     let (_, combat) = support::bundle().expect("bundle");
     // 秘籍 → 技能配对
@@ -872,7 +872,7 @@ fn kill_flag_scopes_kill_probability_with_full_hp_reset() {
 
 #[test]
 fn kill_flag_validation_rejects_duplicates_and_bad_order() {
-    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     unsafe { std::env::set_var("JPCG_DATA_DIR", &data) };
     let skill = fixed_skill(1, "测试技能", 100);
     let mut req = TimelineRequestDTO {
@@ -1297,7 +1297,7 @@ fn kill_end_defaults_to_last_action_not_window() {
 #[test]
 fn variant_skills_share_base_miji() {
     // 变宫(14298/18860) / 变徵(14299/18859) 应共享宫(14064/14474) / 徵(14067/14227) 的秘籍。
-    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     unsafe { std::env::set_var("JPCG_DATA_DIR", &data) };
     let (_skills, combat) = support::bundle().expect("combat");
     let find = |id: u32, sub: u32| {

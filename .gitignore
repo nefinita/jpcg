@@ -6,7 +6,8 @@ examples/jpcg_app/dist/
 examples/jpcg_app/src-tauri/binaries/
 examples/jpcg_app/src-tauri/saved_config.toml
 **/.DS_Store
-data/raw-src/
+examples/jpcg_mowen/data/raw-src/
+**/saved_config.toml
 __pycache__/
 data.zip
 dist/

@@ -10,7 +10,7 @@ fn rust_skills_preserve_legacy_instructions_except_tooltip_corrections() -> Resu
         data.set_inline_skills(skills::skills().into_iter().map(Into::into).collect());
         Ok::<CombatData, String>(data)
     };
-    let current_data = parse(include_str!("../../../data/mowen/combat.toml"))?;
+    let current_data = parse(include_str!("../data/mowen/combat.toml"))?;
     assert_eq!(current_data.module_name(), Some(skills::MODULE));
     let current = expand(current_data)?;
     let old = expand(parse(include_str!(

@@ -28,7 +28,7 @@ JPCG 是一款专为剑网3 PVP 玩家打造的桌面端伤害计算工具。从
 | **阵眼增益** | 基础攻击% / 会心% / 会效% / 破防% / 无视防御% / 伤害提升% | 6 项增益自由调节 |
 | **系数设置** | 破防系数 / 会心系数 / 会效系数 / 化劲系数 / 防御系数 / PVP 全局减伤 | 默认填充公式常量，支持深度调参 |
 
-- **数值集（值集）切换**：默认换算常数抽成 `data/values/` 值集（内置「体验服·苍生铸世一测」「正式服·130级」），
+- **数值集（值集）切换**：默认换算常数抽成 `examples/jpcg_mowen/data/values/` 值集（内置「体验服·苍生铸世一测」「正式服·130级」），
   界面下拉选择后按值集自动 seed 系数；手动改过的系数不会被覆盖，选择随配置持久化
 - **数据热更新**：值集随数据通道（`data_manifest.toml`）下发，更新后界面自动刷新；
   core / combo 动态库按快照 mtime 校验，无需重启即可生效
@@ -119,7 +119,7 @@ kill_prob = kills / 50_000
 
 - **战斗时序引擎**（#92 / #97）—— 加速（16 帧/秒量化、25% 封顶）、GCD / 读条 / 引导、CD 与充能、
   形态切换、秘籍 / 奇穴替换映射、DOT 施加快照全部数据化建模，伤害事件进入真实时间轴，
-  配套数据在 `data/{门派}/combat.toml`
+  配套数据在 `examples/jpcg_mowen/data/{门派}/combat.toml`
 - **配装驱动驾驶台**（#91 / #95 / #96 / #107）—— 12 个部位卡片平铺、随改随算（125ms 防抖）、
   钉住基准 + 差值对比、配装 / 连招草稿 / 结果基准全局持久化，手动属性降级为模式切换
 - **逐职业属性换算**（#100 / #98）—— 裸装基础值 + 装备模板 → 逐职业 TOML 规则 → 玩家属性，
@@ -140,7 +140,7 @@ kill_prob = kills / 50_000
 
 > v2.1.0 于 2026-10-13 发布：三平台产物、通道更新包（tgz + sha256）与模块 dll 同步上线。
 
-- **数值体系升级：数值集外置** —— 换算常数抽成 `data/values/` 值集，界面可切换
+- **数值体系升级：数值集外置** —— 换算常数抽成 `examples/jpcg_mowen/data/values/` 值集，界面可切换
   「体验服·苍生铸世一测 / 正式服·130级」；系数按值集自动 seed，手动改过的系数不被覆盖；
   值集随数据通道下发，数据热更新后前端自动刷新，core / combo 动态库按快照 mtime 自动热加载
 - **更新链路全自动** —— 打 tag 后 release.yml 产出三平台产物，package job 经 deploy-gen
@@ -189,7 +189,7 @@ kill_prob = kills / 50_000
 - **击杀概率曲线**：蒙特卡洛模拟（50,000 路径），配每步伤害柱状图 / 预设管理
 
 ### 🎯 动态职业列表
-自动识别 `data/{门派}/shuxing.toml`（并兼容旧 `data/shuxing/`），下拉菜单显示心法名称及版本信息，无需手动配置。
+自动识别 `examples/jpcg_mowen/data/{门派}/shuxing.toml`（并兼容旧 `data/shuxing/`），下拉菜单显示心法名称及版本信息，无需手动配置。
 
 ### 📋 配装导入/导出
 支持导出当前配置为 TOML 文件，方便保存和分享；也支持导入外部配置。
@@ -258,8 +258,8 @@ make help              # 全部目标与可覆盖变量
 |------|------|-------------|
 | macOS | `dist/JPCG-<version>-macos-<arch>.pkg` | `莫问PVP计算器.app` 安装到 `/Applications`；`Contents/MacOS/{jpcg_mowen,jpcg_updater,libjpcg_engine.dylib}` 与 `Contents/Resources/data` 一并安装 |
 | Windows | `dist/JPCG-<version>-windows-<arch>-setup.exe` | NSIS，每用户安装到 `%LOCALAPPDATA%\Programs\JPCG` 文件夹（`jpcg_mowen.exe`、`jpcg_updater.exe`、`jpcg_engine.dll`、`data/`）；安装向导**最后完成页**提供默认不勾选的“在桌面创建莫问PVP计算器快捷方式” |
-| Linux | 源码 | 安装上述依赖后，在源码根目录执行 `make build`，再运行 `JPCG_DATA_DIR="$PWD/data" ./target/release/jpcg_mowen`。 |
-| 数据 | `dist/data/`、`dist/data_manifest.toml` | 仅 `data/values/` 与 `data/<职业>/` 运行数据；不包含 `_template`、`skill-shots`、`raw-src`、`AGENTS.md` 等非运行内容 |
+| Linux | 源码 | 安装上述依赖后，在源码根目录执行 `make build`，再运行 `JPCG_DATA_DIR="$PWD/examples/jpcg_mowen/data" ./target/release/jpcg_mowen`。 |
+| 数据 | `dist/data/`、`dist/data_manifest.toml` | 仅应用数据根内的 `values/` 与 `<职业>/` 运行数据；不包含 `_template`、`skill-shots`、`raw-src`、`AGENTS.md` 等非运行内容 |
 
 macOS 默认对 `.app` 做 ad-hoc 签名，正式分发时可用 `MACOS_CODESIGN_IDENTITY`、`MACOS_PKG_SIGN_IDENTITY` 指定签名身份。
 Windows 安装器的构建与结构校验由 CI 覆盖，尚未在真实 Windows 上完成交互式安装验证。
@@ -276,7 +276,7 @@ cargo test --locked -p jpcg_core -- golden
 
 通过 `make build` 或 `make package` 构建的客户端启动时从主程序同目录加载 `jpcg_engine`（Windows 的 `.dll`、macOS 的 `.dylib`、Linux 的 `.so`），请保留目录结构。库缺失或 ABI 不匹配时启动失败。当前计算库随安装包分发，尚未启用独立在线更新。
 
-GPUI 前端 © 2026 悬解工场 Nefinita。应用「莫问PVP计算器」（powered by jpcg）位于 `examples/jpcg_mowen/`。旧的 `examples/jpcg_app/` Tauri / React 应用仍保留作对照，但不参与 GPUI 打包；`make test` 与 CI 的 Rust 检查均排除 `jpcg_app`。
+GPUI 前端 © 2026 悬解工场 Nefinita。应用「莫问PVP计算器」（powered by jpcg）位于 `examples/jpcg_mowen/`，其技能、时序、配装、值集和生产材料位于应用自己的 `data/`；仓库根目录不再维护共享数据。Cargo 开发环境自动选择该数据根。显式配置按心法保存为工作目录下 `<心法ID>/saved_config.toml`，导出当前配置不会先覆盖该文件。旧的 `examples/jpcg_app/` Tauri / React 应用仍保留作对照，但不参与 GPUI 打包；`make test` 与 CI 的 Rust 检查均排除 `jpcg_app`。
 
 ### 发布与许可
 
@@ -293,7 +293,7 @@ GPUI 前端代码沿用仓库的 [GPL-3.0 许可](LICENSE)。工作室署名限�
 cargo test -p jpcg_combo -p jpcg_core
 
 # Python FFI 调用演示（JPCG_DATA_DIR 指向数据根，兼容旧 shuxing/）
-JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
+JPCG_DATA_DIR=./examples/jpcg_mowen/data python3 examples/python_demo/jpcg_demo.py
 
 # 论坛服务（配置分享，端口 8080）
 cargo run -p forum
@@ -314,9 +314,9 @@ crates/jpcg_engine/   单一动态计算库，统一单技能、排轴、配装�
 crates/jpcg_mowen/    莫问技能时序、器形、曲风及施放行为
 examples/jpcg_mowen/   GPUI 桌面应用（当前打包对象）
 examples/jpcg_app/    旧 Tauri v2 桌面应用（React 19 + TypeScript + Vite，保留对照）
-data/{门派}/          单职业技能 shuxing.toml、时序 combat.toml 与 gear/ 配装目录
-data/_template/       技能与时序结构模板，不参与职业列表
-data/values/          数值集清单 index.toml + 各值集快照（换算常数，运行期可选）
+examples/jpcg_mowen/data/{门派}/       应用持有的单职业技能、时序与 gear/ 配装目录
+examples/jpcg_mowen/data/_template/    技能与时序结构模板，不参与职业列表
+examples/jpcg_mowen/data/values/       数值集清单与各值集快照（换算常数，运行期可选）
 server_tools/         manifest-gen（清单）/ deploy-gen（发布通道布局）/ forum（论坛）/ json-to-toml（技能数据转换）
 ```
 
@@ -327,7 +327,7 @@ server_tools/         manifest-gen（清单）/ deploy-gen（发布通道布局�
 心法数据以 TOML 格式存储，结构清晰易懂：
 
 ```toml
-# data/mowen/shuxing.toml — 莫问 130级第3赛季
+# examples/jpcg_mowen/data/mowen/shuxing.toml — 莫问 130级第3赛季
 [xinfa]
 xinfa_name = "莫问"
 xinfa_nom = "根骨"
