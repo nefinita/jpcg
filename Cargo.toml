@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "crates/*",
     "examples/jpcg_app/src-tauri",
-    "examples/jpcg_gpui",
+    "examples/jpcg_mowen",
     "server_tools/manifest-gen",
     "server_tools/deploy-gen",
     "server_tools/forum",

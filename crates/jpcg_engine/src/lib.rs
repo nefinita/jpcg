@@ -15,10 +15,9 @@ pub fn dispatch(method: &str, input: &str) -> Result<String, String> {
         "calculate" => encode(calc::calculate(decode(input)?)?),
         "panel" => encode(calc::panel_stats(decode(input)?)),
         "derivatives" => encode(calc::compute_derivatives(decode(input)?)?),
-        "bundle" => encode(timeline_host::load_combat_bundle(decode(input)?)?),
         "timeline" => {
             let request = decode(input)?;
-            encode(timeline_host::calculate_timeline_from_store(request)?)
+            encode(timeline_host::calculate_timeline(request)?)
         }
         "catalog"
         | "prepare_loadout"
@@ -32,6 +31,16 @@ pub fn dispatch(method: &str, input: &str) -> Result<String, String> {
         | "optimize_joint_release" => encode(jpcg_gear::host::call(method, input)?),
         _ => Err(format!("未知计算引擎方法 {method}")),
     }
+}
+
+/// # Safety
+/// callback 与 free 必须属于同一宿主，并在引擎使用期间保持有效。
+#[unsafe(no_mangle)]
+pub extern "C" fn jpcg_engine_set_mechanism(
+    call: jpcg_api::MechanismCall,
+    free: jpcg_api::MechanismFree,
+) {
+    jpcg_combo::runtime::install_json_handler(call, free);
 }
 
 #[unsafe(no_mangle)]

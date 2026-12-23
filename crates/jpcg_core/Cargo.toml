@@ -17,7 +17,6 @@ serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
 jpcg_api.workspace = true
-jpcg_mowen = { path = "../jpcg_mowen" }
 # 等级常数真源（编译期 const；默认系数与引擎固定公式均取自 jpcg_const::level_constant）
 jpcg_const.workspace = true
 

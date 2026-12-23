@@ -5,6 +5,7 @@ use serde::{Serialize, de::DeserializeOwned};
 // cargo run 的单进程开发模式也走同一条 DTO 路由。打包构建禁用该特性。
 #[cfg(feature = "embedded-engine")]
 pub fn call<R: DeserializeOwned>(method: &str, input: &impl Serialize) -> Result<R, String> {
+    jpcg_combo::runtime::install_json_handler(crate::runtime::call, crate::runtime::free);
     let input = serde_json::to_string(input).map_err(|e| e.to_string())?;
     let output = std::panic::catch_unwind(|| jpcg_engine::dispatch(method, &input))
         .map_err(|_| "计算引擎内部错误".to_string())??;
@@ -51,6 +52,10 @@ mod dynamic {
                 if version != jpcg_api::ENGINE_ABI {
                     return Err(format!("不支持的计算引擎 ABI {version}"));
                 }
+                let set_mechanism = library
+                    .get::<jpcg_api::EngineSetMechanism>(b"jpcg_engine_set_mechanism\0")
+                    .map_err(|e| e.to_string())?;
+                set_mechanism(crate::runtime::call, crate::runtime::free);
                 Ok(Self {
                     call: *library
                         .get(b"jpcg_engine_call\0")
@@ -144,7 +149,9 @@ mod tests {
         )?;
         assert_eq!(procs.events.iter().filter(|e|matches!(&e.kind,jpcg_api::TimelineEventKindDTO::AdditionalHit{skill_name,damage} if skill_name=="净植" && *damage>0)).count(),9);
         let req = timeline_request(config, &data, &actions, &[], &[], 0);
-        let reference = jpcg_combo::timeline_host::calculate_timeline_from_store(req.clone())?;
+        // 动态模式只给动态库注册 callback；本进程内的参考计算也要显式安装同一宿主。
+        jpcg_combo::runtime::install_json_handler(crate::runtime::call, crate::runtime::free);
+        let reference = jpcg_combo::timeline_host::calculate_timeline(req.clone())?;
         assert!((reference.total_damage - timeline.total_damage).abs() < 1e-6);
         let search = jpcg_gear::OptimizeRequest {
             constraints: jpcg_gear::Constraints {

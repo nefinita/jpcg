@@ -2,8 +2,8 @@
 // host::combat — 战斗时序数据 DTO 层（#92）
 //
 // 对外入口：
-//   - load_combat_data(profession)       → `data/{门派}/combat.toml` 的 DTO
-//   - load_combat_with_skills(profession)→ 技能池（已套 overlay）+ combat DTO
+//   - load_combat_source(profession)               → 仅供应用展开引用的原始数据
+//   - load_combat_with_skills_data(profession, data) → 已展开数据 → 完整技能清单 DTO
 //   - 本模块同时提供 core 领域类型 ↔ jpcg_api DTO 的双向转换（供 combo 引擎复用）
 // ============================================================================
 
@@ -15,11 +15,18 @@ use jpcg_api::{
 use crate::host::conv::skilltype_to_pool_item;
 use crate::store;
 use crate::type_set::buff::{BuffEffect, TimedBuffDef};
-use crate::type_set::combat::{CombatData, CombatMeta, FormDef, OnCast, SkillCombatDef};
+use crate::type_set::combat::{
+    CombatData, CombatMeta, FormDef, OnCast, SkillCombatDef, SkillSource,
+};
 use crate::type_set::modifier::{MijiDef, QixueDef, QixueHook, SkillModifier};
 use crate::type_set::skilltype::Skilltype;
 
-/// 加载某门派的战斗时序 overlay（文件缺失 = 空数据，不算错误）
+/// 只读取数据引用，供具体应用展开；通用计算不接受未展开的返回结果。
+pub fn load_combat_source(profession: &str) -> Result<CombatData, String> {
+    store::combat::load_combat_source(profession)
+}
+
+/// 加载某门派已经展开的战斗时序 overlay（文件缺失 = 空数据，不算错误）。
 pub fn load_combat_data(profession: String) -> Result<CombatDataDTO, String> {
     let data = store::combat::load_combat(&profession)?;
     Ok(CombatDataDTO::from(data))
@@ -34,11 +41,21 @@ pub fn load_combat_with_skills(
     Ok((skills.iter().map(skilltype_to_pool_item).collect(), dto))
 }
 
+/// 把应用展开后的完整定义整理为通用技能清单；core 不解释模块名。
+pub fn load_combat_with_skills_data(
+    profession: &str,
+    data: CombatData,
+) -> Result<(Vec<SkillPoolItemDTO>, CombatDataDTO), String> {
+    let (skills, data) = store::combat::load_skills_with_combat_data(profession, data)?;
+    let dto = enrich_combat_dto(&skills, CombatDataDTO::from(data))?;
+    Ok((skills.iter().map(skilltype_to_pool_item).collect(), dto))
+}
+
 /// 面板整理（全部在后端完成，前端只渲染）：
 /// - 秘籍 → 技能按 (skill_id, sub_id) 精确配对，sub_id=0 仅在唯一父技能时展开，歧义/缺失直接报错；
 /// - 奇穴按槽位生成显示分组标签，同名多效果（冻泉/冻泉·宫）合并为一格；
 /// - 每条奇穴给 group_ids（点击时一起开关）。
-fn enrich_combat_dto(
+pub fn enrich_combat_dto(
     skills: &[Skilltype],
     mut dto: CombatDataDTO,
 ) -> Result<CombatDataDTO, String> {
@@ -291,12 +308,17 @@ impl From<MijiDef> for MijiDefDTO {
 
 impl From<CombatData> for CombatDataDTO {
     fn from(d: CombatData) -> Self {
+        // 通用 host 只接受已展开定义；模块引用由上层应用解析。
+        let skill_combat = match d.skill_combat {
+            SkillSource::Inline(defs) => defs,
+            SkillSource::Module(_) => Vec::new(),
+        };
         CombatDataDTO {
             meta: d.meta.into(),
             form: d.form.into_iter().map(Into::into).collect(),
             qifeng: d.qifeng,
             passive_skills: d.passive_skills,
-            skill_combat: d.skill_combat.into_iter().map(Into::into).collect(),
+            skill_combat: skill_combat.into_iter().map(Into::into).collect(),
             buff: d.buff.into_iter().map(Into::into).collect(),
             miji: d.miji.into_iter().map(Into::into).collect(),
             qixue: d.qixue.into_iter().map(qixue_to_dto).collect(),
@@ -489,7 +511,7 @@ impl From<CombatDataDTO> for CombatData {
             form: d.form.into_iter().map(Into::into).collect(),
             qifeng: d.qifeng,
             passive_skills: d.passive_skills,
-            skill_combat: d.skill_combat.into_iter().map(Into::into).collect(),
+            skill_combat: SkillSource::Inline(d.skill_combat.into_iter().map(Into::into).collect()),
             buff: d.buff.into_iter().map(Into::into).collect(),
             miji: d.miji.into_iter().map(Into::into).collect(),
             qixue: d.qixue.into_iter().map(Into::into).collect(),
@@ -559,7 +581,7 @@ mod tests {
                 skills: vec![(1, 0)],
             }],
             qifeng: vec!["yangchun".into(), "gaoshan".into()],
-            skill_combat: vec![SkillCombatDef {
+            skill_combat: SkillSource::Inline(vec![SkillCombatDef {
                 skill_id: 1,
                 sub_id: 0,
                 requires_instrument: Some("single".into()),
@@ -575,7 +597,7 @@ mod tests {
                 },
                 cast_time: Some(2.0),
                 ..Default::default()
-            }],
+            }]),
             buff: vec![TimedBuffDef {
                 id: "b".into(),
                 name: "buff".into(),

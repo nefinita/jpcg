@@ -17,6 +17,7 @@ pub mod hostilepile;
 pub mod jcsx_set;
 /// 秘籍 / 奇穴（技能修正项；#92 时序引擎）
 pub mod modifier;
+/// 门派技能模块的中立接口（模块名 / 注册表；具体实现由装配层注入）
 /// 玩家属性配置
 pub mod player;
 /// 技能数据结构（包含技能各伤害系数）

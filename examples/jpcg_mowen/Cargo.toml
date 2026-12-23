@@ -1,5 +1,5 @@
 [package]
-name = "jpcg_gpui"
+name = "jpcg_mowen"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

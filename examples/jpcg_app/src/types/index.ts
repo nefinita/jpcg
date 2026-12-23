@@ -466,6 +466,8 @@ export interface TimelineRequestDTO {
   initial_qifeng?: string;
   /** 激活的秘籍 id 列表 */
   miji?: string[];
+  /** 应用层已解析的运行时技术 id */
+  techniques?: string[];
   /** 激活的奇穴 id 列表 */
   qixue?: string[];
   /** 击杀率蒙特卡洛样本数（0 = 纯确定性） */

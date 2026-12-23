@@ -6,6 +6,9 @@ mod engine;
 mod icons;
 mod input;
 mod pages;
+mod runtime;
+mod skills;
+mod talents;
 mod theme;
 
 use anyhow::Result;

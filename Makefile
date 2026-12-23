@@ -2,7 +2,7 @@
 # JPCG（GPUI）构建与打包
 #
 # 常用：
-#   make build              编译 release 的 jpcg_gpui、jpcg_engine 与 jpcg_updater
+#   make build              编译 release 的 jpcg_mowen、jpcg_engine 与 jpcg_updater
 #   make package            当前平台安装包（macOS .pkg / Windows setup.exe / Linux tar.gz）
 #   make verify-package     校验 dist/ 中的数据清单与平台安装包
 #   make check-all          fmt + clippy + 测试 + 当前平台打包与校验
@@ -89,10 +89,10 @@ MAKENSIS ?= makensis
 
 ## 编译 GPUI 应用、统一计算库与独立更新器（同一 target/<build> 目录，便于一起打包）
 build:
-	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --no-default-features -p jpcg_engine -p jpcg_gpui -p jpcg_updater
+	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --no-default-features -p jpcg_engine -p jpcg_mowen -p jpcg_updater
 
 build-gpui:
-	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --no-default-features -p jpcg_engine -p jpcg_gpui
+	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked --no-default-features -p jpcg_engine -p jpcg_mowen
 
 updater:
 	$(CARGO) build --target-dir "$(CARGO_TARGET_DIR)" $(CARGO_PROFILE) $(CARGO_JOBS_FLAG) --locked -p jpcg_updater
@@ -144,7 +144,7 @@ test-dynamic: test-engine
 .PHONY: test-engine
 test-engine:
 	$(CARGO) build --locked --target-dir target -p jpcg_engine
-	JPCG_DATA_DIR="$(CURDIR)/data" JPCG_TEST_ENGINE="$(CURDIR)/target/debug/$(ENGINE_FILE)" $(CARGO) test --locked --no-default-features -p jpcg_gpui -- bridge::tests --include-ignored
+	JPCG_DATA_DIR="$(CURDIR)/data" JPCG_TEST_ENGINE="$(CURDIR)/target/debug/$(ENGINE_FILE)" $(CARGO) test --locked --no-default-features -p jpcg_mowen -- bridge::tests --include-ignored
 
 fmt-check:
 	$(CARGO) fmt --all -- --check
@@ -165,7 +165,7 @@ clean:
 
 help:
 	@echo '莫问PVP计算器 · powered by jpcg 构建/打包（host=$(HOST_PLATFORM) BUILD=$(BUILD) ARCH=$(ARCH) VERSION=$(VERSION)）'
-	@echo '  make build             编译 jpcg_gpui + jpcg_engine + jpcg_updater -> $(BIN_DIR)/'
+	@echo '  make build             编译 jpcg_mowen + jpcg_engine + jpcg_updater -> $(BIN_DIR)/'
 	@echo '  make stage-data        整理运行数据 -> $(STAGED_DATA)/'
 	@echo '  make data-manifest     stage-data 后生成 $(DATA_MANIFEST)'
 	@echo '  make package           当前平台打包（macos=pkg / windows=setup.exe / linux=tar.gz）'

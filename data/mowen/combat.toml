@@ -142,7 +142,7 @@ name = "参连"
 slot = 3
 hooks = [{ technique = "canlian" }]
 
-# 冻泉命中补商，商、角均延长四跳。
+# 冻泉命中添加商、角并刷新已有持续，商、角均延长四跳。
 [[qixue]]
 id = "dongquan"
 name = "冻泉"

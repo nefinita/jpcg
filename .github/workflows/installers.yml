@@ -53,7 +53,7 @@ jobs:
         shell: pwsh
         run: |
           $publisher = (Get-Content -Raw -Encoding utf8 packaging/gpui/PUBLISHER).Trim()
-          foreach ($file in @('target/release/jpcg_gpui.exe', $env:installer)) {
+          foreach ($file in @('target/release/jpcg_mowen.exe', $env:installer)) {
             $info = (Get-Item -LiteralPath $file).VersionInfo
             if ($info.CompanyName -cne $publisher) { throw "发布者不匹配 $file" }
           }

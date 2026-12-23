@@ -122,7 +122,7 @@ hash_type = "SHA256"
 
 ## 更新器二进制
 
-GPUI 安装包把 `jpcg_updater` 与 `jpcg_gpui` 放在同一目录：macOS 的 `莫问PVP计算器.app/Contents/MacOS/`、
+GPUI 安装包把 `jpcg_updater` 与 `jpcg_mowen` 放在同一目录：macOS 的 `莫问PVP计算器.app/Contents/MacOS/`、
 Windows 安装文件夹与 Linux 便携目录。`jpcg_core::host::update::locate_updater` 先读
 `JPCG_UPDATER_PATH`，再找 exe 同目录的 `jpcg_updater` / `jpcg_updater.exe`。根目录
 `make package` 会同时编译并装入两者。

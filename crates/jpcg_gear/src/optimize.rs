@@ -645,7 +645,7 @@ fn prepare_request(catalog: &Catalog, req: &OptimizeRequest) -> Result<OptimizeR
         {
             request.seed = Some(0);
         }
-        *request = jpcg_combo::timeline_host::prepare_timeline_from_store(request.clone())?;
+        *request = jpcg_combo::timeline_host::prepare_timeline(request.clone())?;
     }
     validate_context(catalog, &prepared)?;
     Ok(prepared)

@@ -17,7 +17,7 @@
 根目录 `make package` / `make verify-package` 会自动调用，通常不需要直接运行：
 
 - `stage-data`：只把运行数据复制到 `dist/data/`（`data/values/` 与含 `shuxing.toml` 的职业目录；`_template`、`skill-shots`、`raw-src`、`AGENTS.md` 与系统垃圾文件不进包）。
-- `package-macos`：构造 `莫问PVP计算器.app`（`Contents/MacOS/{jpcg_gpui,jpcg_updater,libjpcg_engine.dylib}`、`Contents/Resources/data`），用 `pkgbuild` 和 `productbuild` 生成带发布者欢迎页、安装到 `/Applications` 的 `.pkg`；默认 ad-hoc 签名。
+- `package-macos`：构造 `莫问PVP计算器.app`（`Contents/MacOS/{jpcg_mowen,jpcg_updater,libjpcg_engine.dylib}`、`Contents/Resources/data`），用 `pkgbuild` 和 `productbuild` 生成带发布者欢迎页、安装到 `/Applications` 的 `.pkg`；默认 ad-hoc 签名。
 - `package-windows`：调用 `makensis` 生成包含 `jpcg_engine.dll` 的 NSIS 单文件夹安装器；完成页的桌面快捷方式复选框默认不勾选。
 - `package-linux`：仅供 Linux 用户自行编译后本地打包（含 `libjpcg_engine.so`），GitHub Release 不分发 Linux 二进制。
 - `verify`：按 `dist/data_manifest.toml` 校验数据文件、SHA256 与平台包结构。

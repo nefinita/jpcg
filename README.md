@@ -239,7 +239,7 @@ pub enum Roadmap {
 ### 一键构建（GPUI）
 
 ```sh
-make build             # release 编译 jpcg_gpui、jpcg_engine 与 jpcg_updater → target/release/
+make build             # release 编译 jpcg_mowen、jpcg_engine 与 jpcg_updater → target/release/
 make stage-data        # 只整理运行数据 → dist/data/
 make data-manifest     # 生成 dist/data_manifest.toml（基于 dist/data，含 SHA256）
 make package           # 当前平台打包：macOS .pkg / Windows setup.exe / Linux .tar.gz
@@ -256,9 +256,9 @@ make help              # 全部目标与可覆盖变量
 
 | 平台 | 文件 | 内容 / 安装 |
 |------|------|-------------|
-| macOS | `dist/JPCG-<version>-macos-<arch>.pkg` | `莫问PVP计算器.app` 安装到 `/Applications`；`Contents/MacOS/{jpcg_gpui,jpcg_updater,libjpcg_engine.dylib}` 与 `Contents/Resources/data` 一并安装 |
-| Windows | `dist/JPCG-<version>-windows-<arch>-setup.exe` | NSIS，每用户安装到 `%LOCALAPPDATA%\Programs\JPCG` 文件夹（`jpcg_gpui.exe`、`jpcg_updater.exe`、`jpcg_engine.dll`、`data/`）；安装向导**最后完成页**提供默认不勾选的“在桌面创建莫问PVP计算器快捷方式” |
-| Linux | 源码 | 安装上述依赖后，在源码根目录执行 `make build`，再运行 `JPCG_DATA_DIR="$PWD/data" ./target/release/jpcg_gpui`。 |
+| macOS | `dist/JPCG-<version>-macos-<arch>.pkg` | `莫问PVP计算器.app` 安装到 `/Applications`；`Contents/MacOS/{jpcg_mowen,jpcg_updater,libjpcg_engine.dylib}` 与 `Contents/Resources/data` 一并安装 |
+| Windows | `dist/JPCG-<version>-windows-<arch>-setup.exe` | NSIS，每用户安装到 `%LOCALAPPDATA%\Programs\JPCG` 文件夹（`jpcg_mowen.exe`、`jpcg_updater.exe`、`jpcg_engine.dll`、`data/`）；安装向导**最后完成页**提供默认不勾选的“在桌面创建莫问PVP计算器快捷方式” |
+| Linux | 源码 | 安装上述依赖后，在源码根目录执行 `make build`，再运行 `JPCG_DATA_DIR="$PWD/data" ./target/release/jpcg_mowen`。 |
 | 数据 | `dist/data/`、`dist/data_manifest.toml` | 仅 `data/values/` 与 `data/<职业>/` 运行数据；不包含 `_template`、`skill-shots`、`raw-src`、`AGENTS.md` 等非运行内容 |
 
 macOS 默认对 `.app` 做 ad-hoc 签名，正式分发时可用 `MACOS_CODESIGN_IDENTITY`、`MACOS_PKG_SIGN_IDENTITY` 指定签名身份。
@@ -267,16 +267,16 @@ Windows 安装器的构建与结构校验由 CI 覆盖，尚未在真实 Windows
 ### 开发运行
 
 ```sh
-cargo run --locked -p jpcg_gpui      # 开发模式，内嵌统一引擎
+cargo run --locked -p jpcg_mowen      # 开发模式，内嵌统一引擎
 make test-engine                     # 构建并实际加载动态库，验证排轴与联合搜索
-cargo test --locked -p jpcg_gpui
+cargo test --locked -p jpcg_mowen
 cargo test --locked --workspace --exclude jpcg_app
 cargo test --locked -p jpcg_core -- golden
 ```
 
 通过 `make build` 或 `make package` 构建的客户端启动时从主程序同目录加载 `jpcg_engine`（Windows 的 `.dll`、macOS 的 `.dylib`、Linux 的 `.so`），请保留目录结构。库缺失或 ABI 不匹配时启动失败。当前计算库随安装包分发，尚未启用独立在线更新。
 
-GPUI 前端 © 2026 悬解工场 Nefinita。应用「莫问PVP计算器」（powered by jpcg）位于 `examples/jpcg_gpui/`。旧的 `examples/jpcg_app/` Tauri / React 应用仍保留作对照，但不参与 GPUI 打包；`make test` 与 CI 的 Rust 检查均排除 `jpcg_app`。
+GPUI 前端 © 2026 悬解工场 Nefinita。应用「莫问PVP计算器」（powered by jpcg）位于 `examples/jpcg_mowen/`。旧的 `examples/jpcg_app/` Tauri / React 应用仍保留作对照，但不参与 GPUI 打包；`make test` 与 CI 的 Rust 检查均排除 `jpcg_app`。
 
 ### 发布与许可
 
@@ -312,7 +312,7 @@ crates/jpcg_updater/  独立更新器（替换主程序并重启）
 crates/jpcg_const/    药品/食物/等级常量（独立版本 130.3.{日期}，编译期由 preset TOML 固化）
 crates/jpcg_engine/   单一动态计算库，统一单技能、排轴、配装和穷举入口
 crates/jpcg_mowen/    莫问技能时序、器形、曲风及施放行为
-examples/jpcg_gpui/   GPUI 桌面应用（当前打包对象）
+examples/jpcg_mowen/   GPUI 桌面应用（当前打包对象）
 examples/jpcg_app/    旧 Tauri v2 桌面应用（React 19 + TypeScript + Vite，保留对照）
 data/{门派}/          单职业技能 shuxing.toml、时序 combat.toml 与 gear/ 配装目录
 data/_template/       技能与时序结构模板，不参与职业列表

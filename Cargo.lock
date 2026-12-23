@@ -3819,7 +3819,6 @@ version = "2.3.0-alpha.1"
 dependencies = [
  "jpcg_api",
  "jpcg_core",
- "jpcg_mowen",
  "rand 0.9.5",
  "serde",
  "serde_json",
@@ -3848,7 +3847,6 @@ dependencies = [
  "colorized",
  "jpcg_api",
  "jpcg_const",
- "jpcg_mowen",
  "jpcg_update",
  "serde",
  "serde_json",
@@ -3887,7 +3885,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "jpcg_gpui"
+name = "jpcg_mowen"
 version = "2.3.0-alpha.1"
 dependencies = [
  "anyhow",
@@ -3907,13 +3905,6 @@ dependencies = [
  "serde_json",
  "tauri-winres",
  "toml 1.2.3+spec-1.1.0",
-]
-
-[[package]]
-name = "jpcg_mowen"
-version = "2.3.0-alpha.1"
-dependencies = [
- "jpcg_api",
 ]
 
 [[package]]

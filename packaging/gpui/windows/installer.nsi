@@ -5,7 +5,7 @@
 ; 设计：
 ;   - 按用户安装，不需要管理员权限；全部安装到一个可选择的文件夹。
 ;   - 完成页提供“创建桌面快捷方式”复选框，默认不勾选。
-;   - 安装目录布局：jpcg_gpui.exe、jpcg_updater.exe、JPCG.ico、data/、uninstall.exe。
+;   - 安装目录布局：jpcg_mowen.exe、jpcg_updater.exe、JPCG.ico、data/、uninstall.exe。
 ;   - 卸载只删除本安装器管理的文件，不整目录递归删除用户自选目录。
 
 Unicode true
@@ -91,7 +91,7 @@ FunctionEnd
 
 Section "${APP_NAME} 主程序与运行数据" SecMain
   SetOutPath "$INSTDIR"
-  File "${SOURCE_DIR}\jpcg_gpui.exe"
+  File "${SOURCE_DIR}\jpcg_mowen.exe"
   File "${SOURCE_DIR}\jpcg_updater.exe"
   File "${SOURCE_DIR}\jpcg_engine.dll"
   File "/oname=LICENSE.txt" "${LICENSE_FILE}"
@@ -105,7 +105,7 @@ Section "${APP_NAME} 主程序与运行数据" SecMain
 
   ; 开始菜单快捷方式始终创建；桌面快捷方式仅在完成页勾选时创建。
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
-  CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\jpcg_gpui.exe" "" "$INSTDIR\jpcg_gpui.exe" 0
+  CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\jpcg_mowen.exe" "" "$INSTDIR\jpcg_mowen.exe" 0
   CreateShortCut "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk" "$INSTDIR\uninstall.exe"
 
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\JPCG" "DisplayName" "${APP_NAME}"
@@ -120,7 +120,7 @@ Section "${APP_NAME} 主程序与运行数据" SecMain
 SectionEnd
 
 Function CreateDesktopShortcut
-  CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\jpcg_gpui.exe" "" "$INSTDIR\jpcg_gpui.exe" 0
+  CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\jpcg_mowen.exe" "" "$INSTDIR\jpcg_mowen.exe" 0
 FunctionEnd
 
 Section "Uninstall"
@@ -129,7 +129,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk"
   RMDir "$SMPROGRAMS\${APP_NAME}"
 
-  Delete "$INSTDIR\jpcg_gpui.exe"
+  Delete "$INSTDIR\jpcg_mowen.exe"
   Delete "$INSTDIR\jpcg_updater.exe"
   Delete "$INSTDIR\jpcg_engine.dll"
   Delete "$INSTDIR\LICENSE.txt"

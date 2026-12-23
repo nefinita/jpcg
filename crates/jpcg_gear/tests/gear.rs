@@ -718,16 +718,14 @@ fn timeline_overrides_match_desktop_and_both_optimizer_paths() {
         "player":player(&c.compose(&r.loadout).unwrap()),"hostile":r.config.hostile,"xinfa":r.config.xinfa_config,
         "buff":r.config.buff,"coeff":r.config.coefficient,"value_set":r.config.value_set
     })).unwrap();
-    let before =
-        jpcg_combo::timeline_host::calculate_timeline_from_store(timeline.clone()).unwrap();
+    let before = jpcg_combo::timeline_host::calculate_timeline(timeline.clone()).unwrap();
     if let jpcg_api::TimelineActionDTO::Cast { overrides, .. } = &mut timeline.actions[1] {
         *overrides = Some(jpcg_api::StepOverrideDTO {
             base_damage_override: Some(100000.0),
             ..Default::default()
         });
     }
-    let desktop =
-        jpcg_combo::timeline_host::calculate_timeline_from_store(timeline.clone()).unwrap();
+    let desktop = jpcg_combo::timeline_host::calculate_timeline(timeline.clone()).unwrap();
     assert!(desktop.total_damage > before.total_damage);
     r.objective = Objective::Timeline {
         request: timeline,
@@ -840,8 +838,7 @@ fn joint_search_matches_reference_with_arena_haste_and_mandatory_decorations() {
         "value_set": r.config.value_set, "samples": 50_000
     }))
     .unwrap();
-    let prepared =
-        jpcg_combo::timeline_host::prepare_timeline_from_store(timeline.clone()).unwrap();
+    let prepared = jpcg_combo::timeline_host::prepare_timeline(timeline.clone()).unwrap();
     let mc = jpcg_combo::timeline_host::TimelineTemplate::new(prepared)
         .unwrap()
         .mc_input()

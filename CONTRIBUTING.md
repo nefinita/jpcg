@@ -1,6 +1,6 @@
 # JPCG 贡献指南
 
-JPCG 是一个剑网3 伤害计算器，采用**三分支线性**模型，Rust workspace + GPUI 桌面应用（`examples/jpcg_gpui/`；旧 Tauri/React 应用保留作对照）。
+JPCG 是一个剑网3 伤害计算器，采用**三分支线性**模型，Rust workspace + GPUI 桌面应用（`examples/jpcg_mowen/`；旧 Tauri/React 应用保留作对照）。
 
 ## 分支模型（三分支线性：release ⊂ beta ⊂ dev）
 
@@ -68,7 +68,7 @@ npm ci && npm test && npm run build     # vitest + tsc 类型检查 + vite build
 | 组件 | 版本方案 | 说明 |
 |------|---------|------|
 | 根 workspace（core/tag 源） | semver（当前 `2.1.0`） | 算法演进，**release tag / 安装包命名源** |
-| jpcg_gpui / jpcg_app / jpcg_api / jpcg_combo / jpcg_update | 继承根 workspace | `version.workspace = true` 自动跟随 |
+| jpcg_mowen / jpcg_app / jpcg_api / jpcg_combo / jpcg_update | 继承根 workspace | `version.workspace = true` 自动跟随 |
 | jpcg_const | `等级.赛季.日期`（当前 `130.3.20260602`） | 策划调常量时更新日期位，独立版本 |
 | jpcg_updater | semver（当前 `2.1.0`） | 独立更新器，独立版本 |
 | data_manifest.data_version | `vX.Y.Z`（当前 `v2.1.0`） | 由 manifest-gen `--version` 写入，用于数据更新判断 |
@@ -104,4 +104,4 @@ npm ci && npm test && npm run build     # vitest + tsc 类型检查 + vite build
 
 - 中文（拼音）字段名/注释/配置键（项目约定）
 - `rustfmt` 强制（CI `cargo fmt --check`）；`clippy` 以"不产生编译错误"为门禁，新代码应避免新增告警
-- 当前 GPUI 桌面应用在 `examples/jpcg_gpui/src/`（Rust）；旧 Tauri 对照前端是 React + TS，类型定义集中在 `examples/jpcg_app/src/types/index.ts`，命令调用在 `examples/jpcg_app/src/api/commands.ts`
+- 当前 GPUI 桌面应用在 `examples/jpcg_mowen/src/`（Rust）；旧 Tauri 对照前端是 React + TS，类型定义集中在 `examples/jpcg_app/src/types/index.ts`，命令调用在 `examples/jpcg_app/src/api/commands.ts`

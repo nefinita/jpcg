@@ -37,7 +37,7 @@ APP_IDENTIFIER = "com.qinthirteen.jpcg"
 APP_NAME = "莫问PVP计算器"
 PUBLISHER = (PACKAGING_DIR / "PUBLISHER").read_text(encoding="utf-8").strip()
 APP_COPYRIGHT = (PACKAGING_DIR / "COPYRIGHT").read_text(encoding="utf-8").strip()
-BUNDLE_EXECUTABLE = "jpcg_gpui"
+BUNDLE_EXECUTABLE = "jpcg_mowen"
 UPDATER_EXECUTABLE = "jpcg_updater"
 
 
@@ -367,7 +367,7 @@ def package_linux(version: str, arch: str, bin_dir: Path, data_dir: Path, dist_d
     (bundle / "README.txt").write_text(
         APP_NAME + " · powered by jpcg " + version + " (Linux " + arch + ")\n"
         + APP_COPYRIGHT + "\n"
-        "解压并保持 JPCG/ 目录结构，运行 JPCG/jpcg_gpui；data/ 与 jpcg_updater 是同级的运行资源。\n",
+        "解压并保持 JPCG/ 目录结构，运行 JPCG/jpcg_mowen；data/ 与 jpcg_updater 是同级的运行资源。\n",
         encoding="utf-8",
     )
 
@@ -490,10 +490,10 @@ def _verify_linux(version: str, arch: str, dist_dir: Path, expected: Set[str]) -
     outfile = _require_file(dist_dir / f"JPCG-{version}-linux-{arch}.tar.gz", "Linux 包")
     with tarfile.open(outfile, "r:gz") as tar:
         members = {member.name: member for member in tar.getmembers()}
-    for name in ("JPCG/jpcg_gpui", "JPCG/jpcg_updater", "JPCG/libjpcg_engine.so", "JPCG/data/values/index.toml", "JPCG/LICENSE.txt"):
+    for name in ("JPCG/jpcg_mowen", "JPCG/jpcg_updater", "JPCG/libjpcg_engine.so", "JPCG/data/values/index.toml", "JPCG/LICENSE.txt"):
         if name not in members or not members[name].isfile():
             _fail("Linux 包缺少 " + name)
-    for name in ("JPCG/jpcg_gpui", "JPCG/jpcg_updater"):
+    for name in ("JPCG/jpcg_mowen", "JPCG/jpcg_updater"):
         if members[name].mode & 0o111 == 0:
             _fail("Linux 包可执行位丢失：" + name)
     for rel in expected:
@@ -527,7 +527,7 @@ def _verify_macos(version: str, arch: str, dist_dir: Path, expected: Set[str]) -
             _fail("pkg 中没有找到唯一的 莫问PVP计算器.app")
         app = apps[0]
         contents = app / "Contents"
-        for rel in ("MacOS/jpcg_gpui", "MacOS/jpcg_updater", "MacOS/libjpcg_engine.dylib", "Resources/data/values/index.toml"):
+        for rel in ("MacOS/jpcg_mowen", "MacOS/jpcg_updater", "MacOS/libjpcg_engine.dylib", "Resources/data/values/index.toml"):
             if not (contents / rel).is_file():
                 _fail("莫问PVP计算器.app 缺少 " + rel)
         for rel in expected:

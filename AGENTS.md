@@ -4,19 +4,19 @@
 
 ## 项目与 workspace
 
-JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ GPUI 桌面应用。`examples/jpcg_gpui/` 是当前打包对象；`examples/jpcg_app/` 是保留作对照的旧 Tauri v2 + React 19 + TypeScript + Vite 应用，不参与 GPUI 打包。
+JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ GPUI 桌面应用。`examples/jpcg_mowen/` 是当前打包对象；`examples/jpcg_app/` 是保留作对照的旧 Tauri v2 + React 19 + TypeScript + Vite 应用，不参与 GPUI 打包。
 
 | 路径 | 职责 |
 | --- | --- |
 | `crates/jpcg_api/` | serde DTO 与 `HostEventsTable`，前后端契约单一来源，尽量零业务依赖 |
-| `crates/jpcg_core/` | 单技能计算、配置/数据存储、host JSON 层、core FFI |
+| `crates/jpcg_core/` | 单技能计算、配置/数据存储、host JSON 层、core FFI；不依赖门派实现 |
 | `crates/jpcg_combo/` | 连招与战斗时间轴、期望/蒙特卡洛结算；rlib + 独立 cdylib |
 | `crates/jpcg_gear/` | 配装目录、属性合成、有界/联合搜索、gear host/FFI 与 `gear-opt` |
 | `crates/jpcg_compute/` | 批量 MC 后端：CPU/AVX-512 与 wgpu；不是独立更新模块 |
 | `crates/jpcg_const/` | 等级常数、药品/食物常量；独立版本 |
 | `crates/jpcg_update/` | App、data、模块库更新 |
 | `crates/jpcg_updater/` | 独立更新器，替换主程序并重启 |
-| `examples/jpcg_gpui/` | GPUI 桌面应用（当前打包对象） |
+| `examples/jpcg_mowen/` | 莫问 GPUI 应用、技能定义与运行时机制宿主（当前打包对象） |
 | `examples/jpcg_app/` | 旧 Tauri/React 桌面应用（保留对照，不参与 GPUI 打包） |
 | `packaging/gpui/` | GPUI 打包模板（macOS Info.plist / AppIcon.icns、Windows NSIS 安装器与图标） |
 | `server_tools/` | `manifest-gen`、`deploy-gen`、`forum`、`json-to-toml` |
@@ -34,7 +34,7 @@ JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ GPUI �
 ## 常用命令
 
 ```sh
-make build                 # release 编译 jpcg_gpui + jpcg_engine + jpcg_updater → target/<build>/
+make build                 # release 编译 jpcg_mowen + jpcg_engine + jpcg_updater → target/<build>/
 make package               # 当前平台打包（先 stage-data + data-manifest）
 make verify-package        # 校验 dist/data_manifest.toml 与当前平台包
 make check-all             # fmt、clippy、GPUI/workspace 测试、动态回归、当前平台打包与校验
@@ -43,7 +43,7 @@ make help                  # 全部目标；BUILD=release|debug、DIST_DIR、ARC
 make stage-data            # 只整理运行数据 → dist/data/（不含 _template、skill-shots、raw-src、AGENTS.md）
 make data-manifest         # manifest-gen 基于 dist/data 生成 dist/data_manifest.toml
 
-cargo run --locked -p jpcg_gpui
+cargo run --locked -p jpcg_mowen
 cargo test --locked --workspace --exclude jpcg_app
 cargo test -p jpcg_core -- golden
 cargo test -p jpcg_combo -p jpcg_core
@@ -83,7 +83,7 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 ### 桌面链接方式
 
 - GPUI 的 Makefile 构建关闭 `embedded-engine`，从主程序同目录加载 `jpcg_engine` 动态库。单技能、面板、导数、排轴、配装、设备和搜索都走该库的 C ABI。配置、预设、编辑和更新仍调用 Rust host。默认 cargo run 内嵌同一请求路由。用 `make test-engine` 验证真实动态加载。
-- `jpcg_mowen` 用 Rust impl 生成通用技能时序指令，combat overlay 通过 `skill_combat` 指定内置模块或使用旧数组。不要在通用模拟器里按职业分支。
+- `jpcg_mowen` 在应用层展开莫问技能定义，整理完整计算清单，并提交已解析的被动机制 ID；core/combo 不依赖门派 crate，也不按 profession/xinfa 分支。combo 只通过通用 `MechanismRuntime` JSON callback 调用应用机制；内嵌与动态引擎必须安装同一宿主实现，缺失或响应错误不得静默按无机制计算。
 - 旧 Tauri 对照应用仍保留 static（默认）/ dynamic 双模式：`dynamic` 经 `commands/ffi_bridge.rs`、`gear_bridge.rs` 等加载模块，不能在动态壳里又静态链接计算引擎。
 - 旧 Tauri 动态模式的 core 加载优先级：显式环境变量 → exe 同目录 `modules/` → exe 同目录 → target 候选。gear 使用 `JPCG_GEAR_LIB`，core 使用 `JPCG_CORE_LIB`。
 - 新 DTO 能力若旧模块无法支持，要显式做能力探测并报错，不能静默走错公式。例如转换后的配装要求 `converted_attack_v1`。

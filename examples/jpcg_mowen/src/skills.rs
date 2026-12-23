@@ -1,5 +1,4 @@
 //! 莫问技能时序定义及战斗内奇穴触发。
-pub mod talents;
 use jpcg_api::{SkillCombatDTO as Def, SkillKeyDTO as Key};
 
 pub const MODULE: &str = "mowen_v1";

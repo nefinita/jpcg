@@ -91,7 +91,24 @@ pub fn gear_call<T: Serialize, R: DeserializeOwned>(method: &str, input: &T) -> 
 }
 
 pub fn bundle(profession: String) -> Result<CombatBundleDTO, String> {
-    crate::bridge::call("bundle", &profession)
+    if profession != "mowen" {
+        return Err(format!("莫问应用不支持职业 {profession}"));
+    }
+    let mut data = jpcg_core::host::combat::load_combat_source(&profession)?;
+    match data.module_name() {
+        Some(crate::skills::MODULE) => data.set_inline_skills(
+            crate::skills::skills()
+                .into_iter()
+                .map(Into::into)
+                .collect(),
+        ),
+        Some(module) => return Err(format!("莫问应用未提供技能定义 {module}")),
+        None => {}
+    }
+    data.validate()?;
+    let (skills, combat) =
+        jpcg_core::host::combat::load_combat_with_skills_data(&profession, data)?;
+    Ok(CombatBundleDTO { skills, combat })
 }
 
 pub fn catalog(profession: &str) -> Result<Catalog, String> {
@@ -139,6 +156,9 @@ pub fn timeline_request(
         value_set: config.value_set.clone(),
         qixue: qixue.to_vec(),
         miji: miji.to_vec(),
+        techniques: crate::talents::passive(&bundle.combat.passive_skills)
+            .map(|id| vec![id.into()])
+            .unwrap_or_default(),
         initial_instrument: bundle
             .combat
             .form

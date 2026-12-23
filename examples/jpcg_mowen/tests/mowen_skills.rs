@@ -1,14 +1,32 @@
 use jpcg_core::type_set::combat::CombatData;
 
+#[path = "../src/skills.rs"]
+mod skills;
+
 #[test]
 fn rust_skills_preserve_legacy_instructions_except_tooltip_corrections() -> Result<(), String> {
     let parse = |s: &str| toml::from_str::<CombatData>(s).map_err(|e| e.to_string());
-    let current = parse(include_str!("../../../data/mowen/combat.toml"))?;
-    let old = parse(include_str!("fixtures/mowen-skills-v1.toml"))?;
+    let expand = |mut data: CombatData| {
+        data.set_inline_skills(skills::skills().into_iter().map(Into::into).collect());
+        Ok::<CombatData, String>(data)
+    };
+    let current_data = parse(include_str!("../../../data/mowen/combat.toml"))?;
+    assert_eq!(current_data.module_name(), Some(skills::MODULE));
+    let current = expand(current_data)?;
+    let old = expand(parse(include_str!(
+        "../../../crates/jpcg_core/tests/fixtures/mowen-skills-v1.toml"
+    ))?)?;
     current.validate()?;
-    assert_eq!(old.skill_combat.len(), 32);
-    assert_eq!(current.skill_combat.len(), old.skill_combat.len());
-    for (actual, mut expected) in current.skill_combat.iter().zip(old.skill_combat) {
+    assert_eq!(old.skill_combat_defs().len(), 32);
+    assert_eq!(
+        current.skill_combat_defs().len(),
+        old.skill_combat_defs().len()
+    );
+    for (actual, mut expected) in current
+        .skill_combat_defs()
+        .iter()
+        .zip(old.skill_combat_defs().iter().cloned())
+    {
         // 剑·徵原图为 2 秒引导，每 0.5 秒一击。旧表误录为瞬发。
         if expected.skill_id == 14451 {
             expected.cast_time = Some(2.);
@@ -56,6 +74,8 @@ fn rust_skills_preserve_legacy_instructions_except_tooltip_corrections() -> Resu
         }
         assert_eq!(actual, &expected);
     }
-    assert!(parse("skill_combat = 'missing_module'").is_err());
+    let missing = parse("skill_combat = 'missing_module'")?;
+    assert_eq!(missing.module_name(), Some("missing_module"));
+    assert!(missing.validate().is_err());
     Ok(())
 }

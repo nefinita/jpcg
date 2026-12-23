@@ -205,6 +205,8 @@ pub struct TimelineInput {
     pub actions: Vec<TimelineAction>,
     /// 已激活的奇穴（id 或名称；技能 `jihuoqixue` 命中才可用）
     pub active_qixue: Vec<String>,
+    /// 应用层解析出的通用运行时技术 id。
+    pub techniques: Vec<String>,
     /// 已激活奇穴的运行时钩子
     pub hooks: Vec<ActiveHook>,
     /// 模拟窗口（秒）
@@ -442,7 +444,7 @@ struct Sim<'a> {
     input: &'a TimelineInput,
     /// 曲风点数（0~9）
     qifeng_points: u8,
-    talents: jpcg_mowen::talents::Talents,
+    talents: Box<dyn crate::runtime::MechanismRuntime>,
     pending_hit: Option<usize>,
     pulses: std::collections::VecDeque<Pulse>,
     events: Vec<TimelineEvent>,
@@ -487,12 +489,17 @@ impl<'a> Sim<'a> {
             qifeng_points: MAX_QIFENG,
             pending_hit: None,
             pulses: Default::default(),
-            talents: jpcg_mowen::talents::Talents::new(input.hooks.iter().filter_map(|h| {
-                match &h.hook {
-                    QixueHook::Technique(id) => Some(id.as_str()),
-                    _ => None,
-                }
-            })),
+            talents: crate::runtime::create(
+                &input
+                    .techniques
+                    .iter()
+                    .cloned()
+                    .chain(input.hooks.iter().filter_map(|h| match &h.hook {
+                        QixueHook::Technique(id) => Some(id.clone()),
+                        _ => None,
+                    }))
+                    .collect::<Vec<_>>(),
+            ),
             events: Vec::new(),
             dots: Vec::new(),
             current_step: 0,
@@ -585,14 +592,15 @@ impl<'a> Sim<'a> {
     }
 
     /// 技能在当前器形 / 曲风下是否可选
-    fn restriction(&self, sk: &TimingSkill, start: f32) -> Option<&'static str> {
+    fn restriction(&self, sk: &TimingSkill, start: f32) -> Option<String> {
         if let Some(reason) = self.talents.restriction(
             sk.key().0,
             self.qifeng_points,
             self.active_buffs
                 .iter()
                 .filter(|a| a.expires > start)
-                .map(|a| self.input.timed_buffs[a.def_index].id.as_str()),
+                .map(|a| self.input.timed_buffs[a.def_index].id.clone())
+                .collect(),
         ) {
             return Some(reason);
         }
@@ -602,13 +610,13 @@ impl<'a> Sim<'a> {
             && *inst != self.instrument
             && !self.talents.cross_form(sk.key().0, &self.instrument)
         {
-            return Some("当前器形不满足技能要求");
+            return Some("当前器形不满足技能要求".into());
         }
         if let Some(q) = &sk.requires_qifeng
             && !q.trim().is_empty()
             && *q != self.qifeng_id
         {
-            return Some("当前曲风不满足技能要求");
+            return Some("当前曲风不满足技能要求".into());
         }
         None
     }
@@ -1062,23 +1070,23 @@ impl<'a> Sim<'a> {
             }
             self.settle_pulses(hit_time);
         }
-        let effects = self.talents.effects(
-            key.0,
-            &sk.skill.skill_name,
-            &self.instrument,
+        let effects = self.talents.effects(crate::runtime::EffectRequest {
+            id: key.0,
+            skill_name: sk.skill.skill_name.clone(),
+            instrument: self.instrument.clone(),
             start,
-            hit_time,
+            hit: hit_time,
             hits,
-            overrides.and_then(|o| o.target_in_field),
-            qifeng_before,
+            inside: overrides.and_then(|o| o.target_in_field),
+            points: qifeng_before,
             spent,
             curves_ready,
-            if hostile.max_hp > 0 {
+            target_max_hp: if hostile.max_hp > 0 {
                 hostile.max_hp
             } else {
                 hostile.target_hp
             },
-        );
+        });
         for (buff_id, stacks) in effects.buffs {
             self.events.push(TimelineEvent {
                 time: hit_time,
@@ -1389,7 +1397,7 @@ impl<'a> Sim<'a> {
 
     fn additional_hit(
         &mut self,
-        strike: jpcg_mowen::talents::Strike,
+        strike: crate::runtime::Strike,
         delayed: bool,
         origin: Option<&Skilltype>,
         owner: usize,
@@ -2140,6 +2148,7 @@ mod tests {
             initial_qifeng: String::new(),
             timed_buffs: Vec::new(),
             active_qixue: Vec::new(),
+            techniques: Vec::new(),
             hooks: Vec::new(),
             actions,
             window,

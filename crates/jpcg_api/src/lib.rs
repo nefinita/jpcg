@@ -711,6 +711,8 @@ pub struct CombatDataDTO {
     /// 曲风 id 列表（yangchun / gaoshan / pingsha）
     pub qifeng: Vec<String>,
     pub skill_combat: Vec<SkillCombatDTO>,
+    /// 时序表来源的门派模块名（`skill_combat = "<模块名>"` 展开后保留；
+    /// 供机制宿主识别被动规则与诊断，不影响技能数值）
     #[serde(default)]
     pub passive_skills: Vec<(u32, u32)>,
     pub buff: Vec<TimedBuffDefDTO>,
@@ -767,6 +769,9 @@ pub struct TimelineRequestDTO {
     /// 激活的秘籍 id 列表（可选；激活后按 [[miji]] 的 modifiers 生效）
     #[serde(default)]
     pub miji: Vec<String>,
+    /// 应用层已解析的通用运行时技术 id（例如被动招式映射）。
+    #[serde(default)]
+    pub techniques: Vec<String>,
     /// 初始器形 id（空 = 取 combat.forms 里 initial 的）
     #[serde(default)]
     pub initial_instrument: Option<String>,
@@ -930,7 +935,12 @@ pub struct ComputeBackendDTO {
 }
 
 /// 一体化计算库的 C ABI。返回 UTF-8 字符串，首字节 0 表示 JSON，1 表示错误文本。
-pub const ENGINE_ABI: u32 = 2;
+pub const ENGINE_ABI: u32 = 3;
 pub type EngineCall =
     unsafe extern "C" fn(*const std::ffi::c_char, *const std::ffi::c_char) -> *mut std::ffi::c_char;
 pub type EngineFree = unsafe extern "C" fn(*mut std::ffi::c_char);
+/// 应用层机制 callback：method + JSON → 宿主分配的 JSON 响应。
+pub type MechanismCall =
+    unsafe extern "C" fn(*const std::ffi::c_char, *const std::ffi::c_char) -> *mut std::ffi::c_char;
+pub type MechanismFree = unsafe extern "C" fn(*mut std::ffi::c_char);
+pub type EngineSetMechanism = unsafe extern "C" fn(MechanismCall, MechanismFree);

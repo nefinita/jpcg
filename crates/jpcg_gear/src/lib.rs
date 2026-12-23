@@ -75,7 +75,7 @@ pub fn call(catalog: &Catalog, input: &str) -> ApiResponse {
                 serde_json::to_value(player(&composed)).map_err(|e| e.to_string())
             }
             ApiRequest::Timeline { request } => jpcg_combo::timeline_host::calculate_timeline(
-                jpcg_combo::timeline_host::prepare_timeline_from_store(*request)?,
+                jpcg_combo::timeline_host::prepare_timeline(*request)?,
             )
             .map_err(|e| e.to_string())
             .and_then(|r| serde_json::to_value(r).map_err(|e| e.to_string())),

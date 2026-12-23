@@ -1,7 +1,10 @@
 //! 单目标 PVP。曲风按施放前快照，音域按每次命中判断。
 //! 数值来自 `data/skill-shots/莫问/`，只在这里实现莫问专属机制。
 
-pub type SkillKey = (u32, u32);
+use jpcg_combo::runtime::{Adjustment, EffectRequest, Effects, MechanismRuntime, SkillKey, Strike};
+
+// 按 539 加速录像拟合，二、三层调息条起始进度约 0.38、0.57 秒。
+const DUANSHUILIU_FRAMES_PER_STACK: u32 = 3;
 
 #[derive(Default)]
 pub struct Talents {
@@ -40,43 +43,6 @@ pub struct Talents {
     field_until: f32,
     qingxiao_until: f32,
     chaoran_haste_until: f32,
-}
-
-#[derive(Debug, Default, Clone, Copy)]
-pub struct Adjustment {
-    pub lock_secs: f32,
-    pub cast_time: Option<f32>,
-    pub cooldown: Option<f32>,
-    pub charges: Option<u8>,
-    pub recharge: Option<f32>,
-    pub cd_haste: Option<bool>,
-    pub channel_ticks: Option<u8>,
-    pub qifeng_cost: Option<u8>,
-    pub qifeng_gain: Option<u8>,
-}
-
-#[derive(Debug)]
-pub struct Strike {
-    pub time: f32,
-    pub name: String,
-    /// 入月按当前点数线性插值；其他附伤直接读取源技能数据。
-    pub ratio: Option<f32>,
-    pub refund: Option<(SkillKey, f32)>,
-}
-
-#[derive(Debug, Default)]
-pub struct Effects {
-    pub strikes: Vec<Strike>,
-    pub pulses: Vec<f32>,
-    pub buffs: Vec<(String, u8)>,
-    pub refunds: Vec<(SkillKey, f32)>,
-    pub restore_charge: bool,
-    pub delayed: Option<Strike>,
-    pub resets: Vec<SkillKey>,
-    /// 目标没有同名持续时补上。
-    pub dots: Vec<SkillKey>,
-    /// 命中时施加或刷新持续。
-    pub refresh_dots: Vec<SkillKey>,
 }
 
 fn field_duration(id: u32) -> f32 {
@@ -208,7 +174,7 @@ impl Talents {
     /// 断水流在加速量化后直接减帧；其他技能不会打断已有层数。
     pub fn gcd_reduction_frames(&self, id: u32, start: f32) -> u32 {
         if self.duanshuiliu && id == 42529 && start < self.duanshuiliu_until {
-            4 * u32::from(self.duanshuiliu_stacks)
+            DUANSHUILIU_FRAMES_PER_STACK * u32::from(self.duanshuiliu_stacks)
         } else {
             0
         }
@@ -295,16 +261,12 @@ impl Talents {
     }
 
     /// 按实际命中次序处理，削竹起手的额外一击也能消耗一层。
-    pub fn direct_hit_times(
-        &self,
-        id: u32,
-        start: f32,
-        hit: f32,
-        hits: u32,
-    ) -> impl Iterator<Item = f32> + use<> {
+    pub fn direct_hit_times(&self, id: u32, start: f32, hit: f32, hits: u32) -> Vec<f32> {
         let count = if self.ruyue && is_sword(id) { hits } else { 0 };
         let first = u32::from(!(self.xiaozhu && id == 14451 && count > 0));
-        (first..=count).map(move |i| start + (hit - start) * i as f32 / hits as f32)
+        (first..=count)
+            .map(move |i| start + (hit - start) * i as f32 / hits as f32)
+            .collect()
     }
 
     pub fn on_direct_hit(&mut self, time: f32) -> Option<(Strike, String, u8)> {
@@ -318,6 +280,9 @@ impl Talents {
                 name: "照雪".into(),
                 ratio: None,
                 refund: None,
+                // 50 级面板攻击力 8867 时，单层照雪显示 2273 点。
+                base: Some((0, 0, 2273. / 8867.)),
+                ..Default::default()
             },
             "照雪触发·剩余".into(),
             self.zhaoxue_stacks,
@@ -329,20 +294,23 @@ impl Talents {
     }
 
     /// 持剑青霄飞羽的每次剑气视为剑·音，届时可能已有新音域。
-    pub fn pulse(&self, time: f32, inside: Option<bool>) -> impl Iterator<Item = Strike> + use<> {
+    pub fn pulse(&self, time: f32, inside: Option<bool>) -> Vec<Strike> {
         let wave = Strike {
             time,
             name: "青霄飞羽·剑气".into(),
             ratio: None,
             refund: None,
+            base: Some((320, 328, 2174. / 8438.)),
+            ..Default::default()
         };
         let echo = (self.yince && inside.unwrap_or(time < self.field_until)).then(|| Strike {
             time,
             name: "音彻".into(),
             ratio: None,
             refund: Some(((14073, 0), 1.)),
+            ..Default::default()
         });
-        std::iter::once(wave).chain(echo)
+        std::iter::once(wave).chain(echo).collect()
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -412,6 +380,8 @@ impl Talents {
                 name: format!("阳春白雪·{}层", self.snow_stacks),
                 ratio: Some(bloom_ratio(self.snow_stacks)),
                 refund: None,
+                base: Some((550, 590, 0.)),
+                ..Default::default()
             });
         }
         let duration = field_duration(id);
@@ -424,6 +394,7 @@ impl Talents {
                 name: "九衢闻曲".into(),
                 ratio: None,
                 refund: None,
+                ..Default::default()
             });
         }
         if duration > 0. {
@@ -454,6 +425,8 @@ impl Talents {
                 name: format!("入月·{points}层"),
                 ratio: Some((3238. * points as f32 / 9.).round() / 8438.),
                 refund: None,
+                source: Some("入月·9层".into()),
+                ..Default::default()
             });
             if spent > 0 && matches!(id, 14064 | 14298) {
                 if hit >= self.zhaoxue_until {
@@ -471,6 +444,7 @@ impl Talents {
                     name: "净植".into(),
                     ratio: None,
                     refund: None,
+                    ..Default::default()
                 });
             }
             let absorb = u64::from(target_max_hp) * 175 * u64::from(spent) / 10000;
@@ -494,6 +468,7 @@ impl Talents {
                         name: "音彻".into(),
                         ratio: None,
                         refund: Some(((14073, 0), 1.)),
+                        ..Default::default()
                     });
                 }
             }
@@ -504,6 +479,7 @@ impl Talents {
                 name: "音彻".into(),
                 ratio: None,
                 refund: Some(((14073, 0), 1.)),
+                ..Default::default()
             });
         }
         if self.xiangyi && id == 14081 {
@@ -514,6 +490,7 @@ impl Talents {
                     name: name.into(),
                     ratio: None,
                     refund: None,
+                    ..Default::default()
                 });
             }
         }
@@ -524,6 +501,7 @@ impl Talents {
                     name: "鹿鸣".into(),
                     ratio: None,
                     refund: None,
+                    ..Default::default()
                 });
             }
         }
@@ -535,6 +513,7 @@ impl Talents {
                 name: skill_name.into(),
                 ratio: None,
                 refund: None,
+                ..Default::default()
             });
         }
         if self.tingpai && id == 14452 {
@@ -560,34 +539,82 @@ impl Talents {
             out.dots.extend([(14065, 14311), (14066, 14312)]);
         }
         if self.dongquan && matches!(id, 14064 | 14298) {
-            out.refresh_dots.push((14065, 14311));
+            // 冻泉宫/变宫会额外施加商、角，并刷新目标身上已有来自商/角的持续。
+            out.refresh_dots.extend([(14065, 14311), (14066, 14312)]);
         }
         out
     }
 }
 
-pub fn passive(keys: &[SkillKey]) -> Option<&'static str> {
-    keys.contains(&(45730, 0)).then_some("jiuqu")
+impl MechanismRuntime for Talents {
+    fn costs(&self, id: u32) -> Vec<SkillKey> {
+        Talents::costs(self, id).to_vec()
+    }
+    fn restriction(&self, id: u32, points: u8, buffs: Vec<String>) -> Option<String> {
+        Talents::restriction(self, id, points, buffs.iter().map(String::as_str)).map(str::to_owned)
+    }
+    fn cross_form(&self, id: u32, form: &str) -> bool {
+        Talents::cross_form(self, id, form)
+    }
+    fn hit_bonus(&self, id: u32, time: f32) -> u32 {
+        Talents::hit_bonus(self, id, time)
+    }
+    fn switch_form(&self, id: u32) -> Option<String> {
+        Talents::switch_form(self, id)
+    }
+    fn ignore_defense_pct(&self) -> f32 {
+        Talents::ignore_defense_pct(self)
+    }
+    fn damage_pct(&self, form: &str, time: f32) -> f32 {
+        Talents::damage_pct(self, form, time)
+    }
+    fn uncapped_haste(&self, time: f32) -> f32 {
+        Talents::uncapped_haste(self, time)
+    }
+    fn crit_damage_pct(&self, points: u8) -> f32 {
+        Talents::crit_damage_pct(self, points)
+    }
+    fn gcd_reduction_frames(&self, id: u32, start: f32) -> u32 {
+        Talents::gcd_reduction_frames(self, id, start)
+    }
+    fn adjustment(&self, id: u32, points: u8) -> Adjustment {
+        Talents::adjustment(self, id, points)
+    }
+    fn channel_multiplier(&self, id: u32, index: u32) -> f32 {
+        Talents::channel_multiplier(self, id, index)
+    }
+    fn direct_hit_times(&self, id: u32, start: f32, hit: f32, hits: u32) -> Vec<f32> {
+        Talents::direct_hit_times(self, id, start, hit, hits)
+    }
+    fn on_direct_hit(&mut self, time: f32) -> Option<(Strike, String, u8)> {
+        Talents::on_direct_hit(self, time)
+    }
+    fn needs_hit_order(&self) -> bool {
+        Talents::needs_hit_order(self)
+    }
+    fn pulse(&mut self, time: f32, inside: Option<bool>) -> Vec<Strike> {
+        Talents::pulse(self, time, inside)
+    }
+    fn effects(&mut self, request: EffectRequest) -> Effects {
+        Talents::effects(
+            self,
+            request.id,
+            &request.skill_name,
+            &request.instrument,
+            request.start,
+            request.hit,
+            request.hits,
+            request.inside,
+            request.points,
+            request.spent,
+            request.curves_ready,
+            request.target_max_hp,
+        )
+    }
 }
 
-impl Strike {
-    pub fn source(&self) -> &str {
-        if self.ratio.is_some() {
-            "入月·9层"
-        } else {
-            &self.name
-        }
-    }
-    pub fn base(&self) -> Option<(u32, u32, f32)> {
-        if self.name == "照雪" {
-            // 50 级面板攻击力 8867 时，单层照雪显示 2273 点。
-            return Some((0, 0, 2273. / 8867.));
-        }
-        if self.name.starts_with("阳春白雪·") {
-            return Some((550, 590, 0.));
-        }
-        (self.name == "青霄飞羽·剑气").then_some((320, 328, 2174. / 8438.))
-    }
+pub fn passive(keys: &[SkillKey]) -> Option<&'static str> {
+    keys.contains(&(45730, 0)).then_some("jiuqu")
 }
 
 // 魔盒莫问计算器（技能 45777）提供 40 档，等级 1 对应零层。
@@ -607,7 +634,20 @@ mod tests {
             let a = t.adjustment(id, 3);
             assert_eq!(a.qifeng_cost, Some(0));
             assert_eq!(a.qifeng_gain, Some(3));
-            t.effects(id, name, "qin", 1., 1., 1, None, 3, 0, false, 100_000);
+            let effects = t.effects(id, name, "qin", 1., 1., 1, None, 3, 0, false, 100_000);
+            assert_eq!(
+                effects.refresh_dots,
+                vec![(14065, 14311), (14066, 14312)],
+                "{name} 应同时施加商、角"
+            );
+            assert!(effects.dots.is_empty(), "{name} 不应只补缺失持续");
+            assert!(
+                effects
+                    .strikes
+                    .iter()
+                    .all(|s| s.name != "商" && s.name != "角"),
+                "{name} 添加商、角不应产生直接伤害"
+            );
             assert_eq!(t.hit_bonus(14451, 3.99), 40);
             assert_eq!(t.hit_bonus(14451, 4.), 0);
         }
@@ -640,7 +680,7 @@ mod tests {
     fn duanshuiliu_gcd_chain_caps_survives_other_skills_and_expires() {
         let mut t = super::Talents::new(["duanshuiliu"].into_iter());
         for (time, reduction, stacks) in
-            [(0., 0, 1), (1., 4, 2), (2., 8, 3), (3., 12, 3), (4., 12, 3)]
+            [(0., 0, 1), (1., 3, 2), (2., 6, 3), (3., 9, 3), (4., 9, 3)]
         {
             assert_eq!(t.gcd_reduction_frames(42529, time), reduction);
             t.effects(
@@ -658,7 +698,7 @@ mod tests {
             );
             assert_eq!(t.duanshuiliu_stacks, stacks);
         }
-        assert_eq!(t.gcd_reduction_frames(42529, 8.99), 12);
+        assert_eq!(t.gcd_reduction_frames(42529, 8.99), 9);
         assert_eq!(t.gcd_reduction_frames(42529, 9.), 0);
         t.effects(
             42529,
@@ -677,7 +717,7 @@ mod tests {
             14449, "剑·宫", "jian", 10., 10., 1, None, 0, 0, false, 100_000,
         );
         assert_eq!(t.duanshuiliu_stacks, 1);
-        assert_eq!(t.gcd_reduction_frames(42529, 10.01), 4);
+        assert_eq!(t.gcd_reduction_frames(42529, 10.01), 3);
         assert_eq!(t.gcd_reduction_frames(42529, 14.), 0);
     }
 

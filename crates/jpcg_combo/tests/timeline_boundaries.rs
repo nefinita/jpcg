@@ -37,12 +37,21 @@ fn request() -> TimelineRequestDTO {
         combat: None,
         qixue: vec![],
         miji: vec![],
+        techniques: vec![],
         initial_instrument: None,
         initial_qifeng: String::new(),
         samples: 100,
         seed: Some(1),
     }
 }
+#[test]
+fn requested_mechanism_requires_an_application_host() {
+    let mut req = request();
+    req.techniques = vec!["some-mechanism".into()];
+    let error = calculate_timeline(req).expect_err("缺失机制宿主必须报错");
+    assert!(error.contains("应用未安装机制宿主"), "{error}");
+}
+
 #[test]
 fn dot_start_does_not_deal_an_extra_monte_carlo_hit() {
     let mut req = request();

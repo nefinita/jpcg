@@ -12,8 +12,15 @@ use crate::log::info;
 use crate::type_set::combat::CombatData;
 use crate::type_set::skilltype::Skilltype;
 
-/// 读取某门派的战斗 overlay；无文件时返回空 `CombatData`（不报错）。
+/// 读取某门派已经展开的战斗 overlay；无文件时返回空 `CombatData`（不报错）。
 pub fn load_combat(profession: &str) -> Result<CombatData, String> {
+    let data = load_combat_source(profession)?;
+    data.validate()?;
+    Ok(data)
+}
+
+/// 只读取并解析数据。模块引用由原应用展开，core 不识别模块名。
+pub fn load_combat_source(profession: &str) -> Result<CombatData, String> {
     let paths = super::paths::combat_file_paths(profession)?;
     load_combat_from_paths(&paths, profession)
 }
@@ -32,8 +39,6 @@ fn load_combat_from_paths(paths: &[PathBuf], profession: &str) -> Result<CombatD
         if data.meta.profession.trim().is_empty() {
             data.meta.profession = profession.to_string();
         }
-        data.validate()
-            .map_err(|e| format!("{}（文件：{}）", e, file_path.display()))?;
         info(&format!("已加载战斗时序数据: {}", file_path.display()));
         return Ok(data);
     }
@@ -46,13 +51,24 @@ pub(crate) fn load_combat_from(dirs: &[PathBuf], profession: &str) -> Result<Com
         .iter()
         .map(|dir| dir.join(format!("{profession}.toml")))
         .collect();
-    load_combat_from_paths(&paths, profession)
+    let data = load_combat_from_paths(&paths, profession)?;
+    data.validate()?;
+    Ok(data)
 }
 
 /// 读取某门派技能表 + combat overlay，并做「技能引用」交叉校验。
 /// 返回套用 overlay 后的技能表（时序字段已覆盖）与 overlay 数据本身。
 #[allow(dead_code)]
 pub fn load_skills_with_combat(profession: &str) -> Result<(Vec<Skilltype>, CombatData), String> {
+    let data = load_combat(profession)?;
+    load_skills_with_combat_data(profession, data)
+}
+
+/// 用上层应用已经展开的 overlay 组装通用技能清单。
+pub fn load_skills_with_combat_data(
+    profession: &str,
+    data: CombatData,
+) -> Result<(Vec<Skilltype>, CombatData), String> {
     let toml_cfg = super::load_config(profession);
     let mut skills = toml_cfg.skill;
     // 所有门派都注入「停手」空位技能（无伤害、占普通 GCD）
@@ -62,8 +78,6 @@ pub fn load_skills_with_combat(profession: &str) -> Result<(Vec<Skilltype>, Comb
     {
         skills.push(crate::type_set::skilltype::Skilltype::idle());
     }
-    let paths = super::paths::combat_file_paths(profession)?;
-    let data = load_combat_from_paths(&paths, profession)?;
     data.validate_against_skills(&skills)?;
     Ok((data.apply_overlay(&skills), data))
 }
@@ -100,8 +114,8 @@ cast_time = 2.5
     #[test]
     fn missing_file_is_empty_overlay() {
         let dir = tmp("missing");
-        let data = load_combat_from(&[dir.clone()], "mowen").unwrap();
-        assert!(data.form.is_empty() && data.skill_combat.is_empty());
+        let data = load_combat_from(std::slice::from_ref(&dir), "mowen").unwrap();
+        assert!(data.form.is_empty() && data.skill_combat_defs().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -109,10 +123,10 @@ cast_time = 2.5
     fn loads_and_validates_overlay() {
         let dir = tmp("load");
         std::fs::write(dir.join("mowen.toml"), SAMPLE).unwrap();
-        let data = load_combat_from(&[dir.clone()], "mowen").unwrap();
+        let data = load_combat_from(std::slice::from_ref(&dir), "mowen").unwrap();
         assert_eq!(data.meta.profession, "mowen");
-        assert_eq!(data.skill_combat.len(), 1);
-        assert_eq!(data.skill_combat[0].cast_time, Some(2.5));
+        assert_eq!(data.skill_combat_defs().len(), 1);
+        assert_eq!(data.skill_combat_defs()[0].cast_time, Some(2.5));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -120,7 +134,7 @@ cast_time = 2.5
     fn parse_error_names_file() {
         let dir = tmp("bad");
         std::fs::write(dir.join("mowen.toml"), "[[form]]\nid = 1\n").unwrap();
-        let err = load_combat_from(&[dir.clone()], "mowen").unwrap_err();
+        let err = load_combat_from(std::slice::from_ref(&dir), "mowen").unwrap_err();
         assert!(err.contains("解析 combat 数据失败"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -146,6 +160,6 @@ cast_time = 2.5
         let data: CombatData = toml::from_str(SAMPLE).unwrap();
         let text = toml::to_string(&data).unwrap();
         let back: CombatData = toml::from_str(&text).unwrap();
-        assert_eq!(back.skill_combat[0].cast_time, Some(2.5));
+        assert_eq!(back.skill_combat_defs()[0].cast_time, Some(2.5));
     }
 }
