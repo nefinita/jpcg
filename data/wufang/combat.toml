@@ -1,0 +1,530 @@
+# ============================================================================
+# 无方 —— 战斗时序 overlay
+#
+# 来源：data/skill-shots/无方/ 的游戏内 tooltip 与秘籍页面（2026-12-23 人工核对）。
+# 技能伤害真源仍在 shuxing.toml；这里放工具读出且人工确认的时序、奇穴/秘籍登记。
+#
+# 当前第一版仍只做伤害计算页的手动面板。下面登记的奇穴/秘籍主要用于保留数据、
+# 供后续接入，不代表已经完成无方资源、逆乱/紫叶沉疴/中和等战斗模拟：
+#   - 36 个奇穴已按截图登记名称、位置、调试 ID；机制尚未建模，统一 shelved。
+#   - 32 张秘籍登记名称与可静态表达的效果；移速/免控/驱散/内力回复等
+#     非伤害效果没有对应 SkillModifier，仍以截图和 data/skill-shots/无方/核对记录.md 为准。
+#   - 川乌射罔的「10秒充能」与 2.25 秒四段引导尚未核实为通用 charges/channel 语义，
+#     这里不写入错误的时序；且待时休/苍棘缚地等持续伤害也未建模。
+# ============================================================================
+
+[meta]
+profession = "wufang"
+version = "2026-12-23"
+note = "伤害计算第一版：基础技能 + 奇穴/秘籍数据登记；资源与持续伤害尚未建模"
+miji_per_skill_cap = 4
+mixed_qixue_cap = 3
+mixed_slot_from = 7
+
+# ----------------------------------------------------------------------------
+# 技能时序（只写 tooltip 头部能直接读出的基础调息/读条）
+# ----------------------------------------------------------------------------
+[[skill_combat]]
+skill_id = 27551
+sub_id = 0
+cast_time = 1.5
+
+[[skill_combat]]
+skill_id = 27635
+sub_id = 0
+cooldown = 20.0
+
+[[skill_combat]]
+skill_id = 27578
+sub_id = 0
+cooldown = 16.0
+
+[[skill_combat]]
+skill_id = 46146
+sub_id = 0
+cast_time = 1.0
+cooldown = 25.0
+
+[[skill_combat]]
+skill_id = 27536
+sub_id = 0
+cooldown = 30.0
+
+[[skill_combat]]
+skill_id = 27582
+sub_id = 0
+cooldown = 45.0
+
+[[skill_combat]]
+skill_id = 27637
+sub_id = 0
+cooldown = 0.75
+
+[[skill_combat]]
+skill_id = 27642
+sub_id = 0
+cooldown = 47.0
+
+[[skill_combat]]
+skill_id = 28345
+sub_id = 0
+cooldown = 10.0
+
+# ----------------------------------------------------------------------------
+# 奇穴登记。slot 7 = 混选奇穴；机制未建模，shelved=true。
+# ----------------------------------------------------------------------------
+# 第一重
+[[qixue]]
+id = "28461"
+name = "荡襟"
+slot = 1
+shelved = true
+
+[[qixue]]
+id = "28458"
+name = "炮阳"
+slot = 1
+shelved = true
+
+[[qixue]]
+id = "28443"
+name = "甘遂"
+slot = 1
+shelved = true
+
+[[qixue]]
+id = "28415"
+name = "荆障"
+slot = 1
+shelved = true
+
+# 第二重
+[[qixue]]
+id = "40194"
+name = "六微"
+slot = 2
+shelved = true
+
+[[qixue]]
+id = "46223"
+name = "连诛"
+slot = 2
+shelved = true
+
+[[qixue]]
+id = "42500"
+name = "织翠"
+slot = 2
+shelved = true
+
+[[qixue]]
+id = "28406"
+name = "遍休"
+slot = 2
+shelved = true
+
+# 第三重
+[[qixue]]
+id = "28420"
+name = "熟地"
+slot = 3
+shelved = true
+
+[[qixue]]
+id = "28405"
+name = "蔓蕊"
+slot = 3
+shelved = true
+
+[[qixue]]
+id = "28485"
+name = "划云"
+slot = 3
+shelved = true
+
+[[qixue]]
+id = "28370"
+name = "逐鸿"
+slot = 3
+shelved = true
+
+# 第四重
+[[qixue]]
+id = "38965"
+name = "紫伏"
+slot = 4
+shelved = true
+
+[[qixue]]
+id = "38633"
+name = "沉绵"
+slot = 4
+shelved = true
+
+[[qixue]]
+id = "28432"
+name = "疾根"
+slot = 4
+shelved = true
+
+[[qixue]]
+id = "46224"
+name = "君佐"
+slot = 4
+shelved = true
+
+# 第五重
+[[qixue]]
+id = "36067"
+name = "香繁饮露"
+slot = 5
+shelved = true
+
+[[qixue]]
+id = "28436"
+name = "滞眠"
+slot = 5
+shelved = true
+
+[[qixue]]
+id = "44384"
+name = "茴蔓留芳"
+slot = 5
+shelved = true
+
+[[qixue]]
+id = "30734"
+name = "折枝拂露"
+slot = 5
+shelved = true
+
+# 第六重
+[[qixue]]
+id = "38642"
+name = "息芷"
+slot = 6
+shelved = true
+
+[[qixue]]
+id = "28583"
+name = "并蒂夺株"
+slot = 6
+shelved = true
+
+[[qixue]]
+id = "28426"
+name = "养荣"
+slot = 6
+shelved = true
+
+[[qixue]]
+id = "28533"
+name = "青圃着尘"
+slot = 6
+shelved = true
+
+# 混选奇穴（12 选 3，游戏自动填入 7~9 号槽位）
+[[qixue]]
+id = "39661"
+name = "逆势"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "29498"
+name = "灵荆"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "28402"
+name = "触融"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "30507"
+name = "录波"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "40192"
+name = "沃雪"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "28365"
+name = "岚因"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "28419"
+name = "凄骨"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "28413"
+name = "相使"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "28439"
+name = "渐苞"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "28375"
+name = "藏丛"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "30016"
+name = "南草"
+slot = 7
+shelved = true
+
+[[qixue]]
+id = "28731"
+name = "燕徊"
+slot = 7
+shelved = true
+
+# ----------------------------------------------------------------------------
+# 秘籍登记。只写可以映射为现有 SkillModifier 的效果；未映射的效果见核对记录。
+# ----------------------------------------------------------------------------
+# 商陆缀寒
+[[miji]]
+id = "shanglu_jue3"
+name = "《行忌制方·商陆缀寒》秘诀残页"
+skill_id = 27551
+sub_id = 0
+modifiers = [{ huixin_up_add = 3 }]
+
+[[miji]]
+id = "shanglu_jue4"
+name = "《行忌制方·商陆缀寒》秘诀断篇"
+skill_id = 27551
+sub_id = 0
+modifiers = [{ huixin_up_add = 4 }]
+
+[[miji]]
+id = "shanglu_canwu2"
+name = "《行忌制方·商陆缀寒》参悟残页"
+skill_id = 27551
+sub_id = 0
+modifiers = [{ hit_up_add = 2 }]
+
+[[miji]]
+id = "shanglu_canwu3"
+name = "《行忌制方·商陆缀寒》参悟断篇"
+skill_id = 27551
+sub_id = 0
+modifiers = [{ hit_up_add = 3 }]
+
+[[miji]]
+id = "shanglu_renou_can"
+name = "《行忌制方·商陆缀寒》人偶图残页"
+skill_id = 27551
+sub_id = 0
+modifiers = []
+
+[[miji]]
+id = "shanglu_renou_duan"
+name = "《行忌制方·商陆缀寒》人偶图断篇"
+skill_id = 27551
+sub_id = 0
+modifiers = [{ cast_time_add = -0.25 }]
+
+# 川乌射罔
+[[miji]]
+id = "chuanwu_jue3"
+name = "《行忌制方·川乌射罔》秘诀残页"
+skill_id = 27556
+sub_id = 0
+modifiers = [{ huixin_up_add = 3 }]
+
+[[miji]]
+id = "chuanwu_jue4"
+name = "《行忌制方·川乌射罔》秘诀断篇"
+skill_id = 27556
+sub_id = 0
+modifiers = [{ huixin_up_add = 4 }]
+
+[[miji]]
+id = "chuanwu_canwu2"
+name = "《行忌制方·川乌射罔》参悟残页"
+skill_id = 27556
+sub_id = 0
+modifiers = [{ hit_up_add = 2 }]
+
+[[miji]]
+id = "chuanwu_canwu3"
+name = "《行忌制方·川乌射罔》参悟断篇"
+skill_id = 27556
+sub_id = 0
+modifiers = [{ hit_up_add = 3 }]
+
+[[miji]]
+id = "chuanwu_renou_can"
+name = "《行忌制方·川乌射罔》人偶图残页"
+skill_id = 27556
+sub_id = 0
+modifiers = []
+
+# 钩吻断肠
+[[miji]]
+id = "gouwen_jue2"
+name = "《行忌制方·钩吻断肠》秘诀残页"
+skill_id = 27554
+sub_id = 0
+modifiers = [{ huixin_up_add = 2 }]
+
+[[miji]]
+id = "gouwen_jue3"
+name = "《行忌制方·钩吻断肠》秘诀断篇"
+skill_id = 27554
+sub_id = 0
+modifiers = [{ huixin_up_add = 3 }]
+
+[[miji]]
+id = "gouwen_jue4"
+name = "《行忌制方·钩吻断肠》秘诀绝章"
+skill_id = 27554
+sub_id = 0
+modifiers = [{ huixin_up_add = 4 }]
+
+[[miji]]
+id = "gouwen_canwu2"
+name = "《行忌制方·钩吻断肠》参悟残页"
+skill_id = 27554
+sub_id = 0
+modifiers = [{ hit_up_add = 2 }]
+
+[[miji]]
+id = "gouwen_canwu3"
+name = "《行忌制方·钩吻断肠》参悟断篇"
+skill_id = 27554
+sub_id = 0
+modifiers = [{ hit_up_add = 3 }]
+
+# 且待时休
+[[miji]]
+id = "qiedai_xuewei1"
+name = "《行忌制方·且待时休》穴位图残页"
+skill_id = 27582
+sub_id = 0
+modifiers = [{ cooldown_add = -1.0 }]
+
+[[miji]]
+id = "qiedai_xuewei2"
+name = "《行忌制方·且待时休》穴位图断篇"
+skill_id = 27582
+sub_id = 0
+modifiers = [{ cooldown_add = -2.0 }]
+
+[[miji]]
+id = "qiedai_canwu2"
+name = "《行忌制方·且待时休》参悟残页"
+skill_id = 27582
+sub_id = 0
+modifiers = [{ hit_up_add = 2 }]
+
+[[miji]]
+id = "qiedai_canwu3"
+name = "《行忌制方·且待时休》参悟断篇"
+skill_id = 27582
+sub_id = 0
+modifiers = [{ hit_up_add = 3 }]
+
+[[miji]]
+id = "qiedai_renou_can"
+name = "《行忌制方·且待时休》人偶图残页"
+skill_id = 27582
+sub_id = 0
+modifiers = []
+
+# 凌然天风
+[[miji]]
+id = "lingran_xuewei1"
+name = "《凌波飞叶令·凌然天风》穴位图残页"
+skill_id = 27642
+sub_id = 0
+modifiers = [{ cooldown_add = -1.0 }]
+
+[[miji]]
+id = "lingran_xuewei2"
+name = "《凌波飞叶令·凌然天风》穴位图断篇"
+skill_id = 27642
+sub_id = 0
+modifiers = [{ cooldown_add = -1.0 }]
+
+[[miji]]
+id = "lingran_renou_can"
+name = "《凌波飞叶令·凌然天风》人偶图残页"
+skill_id = 27642
+sub_id = 0
+modifiers = []
+
+[[miji]]
+id = "lingran_renou_duan"
+name = "《凌波飞叶令·凌然天风》人偶图断篇"
+skill_id = 27642
+sub_id = 0
+modifiers = []
+
+# 银光照雪
+[[miji]]
+id = "yinguang_jue4"
+name = "《凌波飞叶令·银光照雪》秘诀残页"
+skill_id = 28345
+sub_id = 0
+modifiers = [{ huixin_up_add = 4 }]
+
+[[miji]]
+id = "yinguang_jue5"
+name = "《凌波飞叶令·银光照雪》秘诀断篇"
+skill_id = 28345
+sub_id = 0
+modifiers = [{ huixin_up_add = 5 }]
+
+[[miji]]
+id = "yinguang_canwu2"
+name = "《凌波飞叶令·银光照雪》参悟残页"
+skill_id = 28345
+sub_id = 0
+modifiers = [{ hit_up_add = 2 }]
+
+[[miji]]
+id = "yinguang_canwu3"
+name = "《凌波飞叶令·银光照雪》参悟断篇"
+skill_id = 28345
+sub_id = 0
+modifiers = [{ hit_up_add = 3 }]
+
+[[miji]]
+id = "yinguang_renou_can"
+name = "《凌波飞叶令·银光照雪》人偶图残页"
+skill_id = 28345
+sub_id = 0
+modifiers = []
+
+[[miji]]
+id = "yinguang_renou_duan"
+name = "《凌波飞叶令·银光照雪》人偶图断篇"
+skill_id = 28345
+sub_id = 0
+modifiers = [{ cooldown_add = 15.0 }]
+
+[[miji]]
+id = "yinguang_renou_jue"
+name = "《凌波飞叶令·银光照雪》人偶图绝章"
+skill_id = 28345
+sub_id = 0
+modifiers = []

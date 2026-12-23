@@ -7,6 +7,8 @@ use jpcg_api::{
 use jpcg_gear::{Catalog, Composition, Loadout, OptimizeRequest, OptimizeResult};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
+use crate::profile::AppProfile;
+
 pub const FORUM_URL: &str = "https://forum.nefinita-ai.com";
 pub const ISSUES_URL: &str = "https://github.com/nefinita/JPCG/issues/new";
 
@@ -247,32 +249,61 @@ pub fn optimize(
     }
 }
 
-pub const MOWEN: &str = "mowen";
-
-pub fn import_mowen(text: String) -> Result<(), String> {
+pub fn import_config(text: String, profile: AppProfile) -> Result<(), String> {
     let value: toml::Value = toml::from_str(&text).map_err(|err| err.to_string())?;
     if let Some(profession) = value
         .get("xinfa")
         .and_then(|v| v.get("profession"))
         .and_then(toml::Value::as_str)
-        && !matches!(profession, "" | MOWEN)
+        && !profession.is_empty()
+        && profession != profile.id
     {
-        return Err("仅支持莫问配置".into());
+        return Err(profile.import_error());
     }
     jpcg_combo::host::import_config(text)
 }
 
-pub fn load_workspace() -> Result<Workspace, String> {
-    let mut session = load_session()?.unwrap_or_else(|| Session {
-        config: jpcg_core::host::config::load_config(),
-        ..Session::default()
+pub fn load_workspace(profile: AppProfile) -> Result<Workspace, String> {
+    let loaded_session = load_session(profile)?;
+    let fresh_session = loaded_session.is_none();
+    let mut session = loaded_session.unwrap_or_else(|| match profile.manual_player {
+        Some(manual) => {
+            let mut session = Session::default();
+            session.config.player = manual.to_player();
+            session
+        }
+        None => Session {
+            config: jpcg_core::host::config::load_config(),
+            ..Session::default()
+        },
     });
-    let profession = MOWEN.to_owned();
-    if !matches!(session.config.xinfa_config.profession.as_str(), "" | MOWEN) {
+    let profession = profile.id.to_owned();
+    let mut reset_session = false;
+    if !session.config.xinfa_config.profession.is_empty()
+        && session.config.xinfa_config.profession != profile.id
+    {
         session = Session {
             dark: session.dark,
             ..Session::default()
         };
+        reset_session = true;
+    }
+    if let Some(manual) = profile.manual_player {
+        let player = &session.config.player;
+        let player_is_empty = player.jichu_gongji == 0
+            && player.jichu_shuxing == 0
+            && player.huixin_dengji == 0
+            && player.huixin_xiaoguo == 0
+            && player.pofang_dengji == 0
+            && player.wuqi_shanghai == 0
+            && player.jiasu_dengji == 0;
+        // 手动面板产品不依赖配装：首次启动、跨职业会话重置或旧会话里
+        // 还没有玩家面板时，直接使用截图得到的初始面板。
+        if fresh_session || reset_session || player_is_empty {
+            session.config.player = manual.to_player();
+        }
+        // 手动面板里的攻击力始终是最终攻击力，不能被旧的主属性公式二次放大。
+        session.config.player.zhuanhua_gongji = Some(0);
     }
     session.restore_value_set(None);
     session.config.xinfa_config =
@@ -327,16 +358,18 @@ pub fn reorder<T>(items: &mut Vec<T>, from: usize, to: usize) {
     items.insert(to, item);
 }
 
-fn session_path() -> PathBuf {
+fn session_path(profile: AppProfile) -> PathBuf {
     // 不能把构建机的源码目录写进安装包：安装后它不存在，会话也保存失败。
     // data_root_writable 已按 JPCG_DATA_DIR → macOS 用户数据目录 → exe 同目录 data/ 解析。
     jpcg_core::data_paths::data_root_writable()
-        .map(|root| root.join("mowen-session.json"))
-        .unwrap_or_else(|| std::env::temp_dir().join("jpcg-mowen-session.json"))
+        .map(|root| root.join(profile.session_file_name()))
+        .unwrap_or_else(|| {
+            std::env::temp_dir().join(format!("jpcg-{}", profile.session_file_name()))
+        })
 }
 
-fn load_session() -> Result<Option<Session>, String> {
-    let current = session_path();
+fn load_session(profile: AppProfile) -> Result<Option<Session>, String> {
+    let current = session_path(profile);
     let Some(path) = [
         current.clone(),
         current.with_file_name("session-v2.json"),
@@ -352,8 +385,8 @@ fn load_session() -> Result<Option<Session>, String> {
         .map_err(|error| format!("GPUI 会话损坏：{error}"))
 }
 
-pub fn save_session(session: &Session) -> Result<(), String> {
-    let path = session_path();
+pub fn save_session(session: &Session, profile: AppProfile) -> Result<(), String> {
+    let path = session_path(profile);
     let parent = path
         .parent()
         .ok_or_else(|| "会话路径没有父目录".to_string())?;
@@ -600,10 +633,39 @@ mod tests {
 
     #[test]
     fn session_path_is_based_on_the_runtime_data_root() {
-        let path = session_path();
+        let path = session_path(crate::profile::MOWEN_PROFILE);
         assert!(path.ends_with("mowen-session.json"));
         if let Some(root) = jpcg_core::data_paths::data_root_writable() {
             assert_eq!(path, root.join("mowen-session.json"));
         }
+    }
+
+    #[test]
+    #[ignore = "需要 JPCG_DATA_DIR 指向包含无方目录的仓库 data"]
+    fn wufang_bundle_registers_skills_qixue_miji_and_timing() -> Result<(), String> {
+        let data = bundle("wufang".into())?;
+        // bundle 会额外附带一个公共「停手」动作（999999:0），不计入无方技能数据。
+        assert_eq!(
+            data.skills
+                .iter()
+                .filter(|skill| skill.skill_id != 999_999)
+                .count(),
+            12
+        );
+        assert_eq!(
+            data.skills
+                .iter()
+                .filter(|skill| skill.skill_id == 999_999)
+                .count(),
+            1
+        );
+        assert!(data.skills.iter().any(|skill| {
+            skill.skill_id == 990_001 && skill.skill_name == "逆乱·每层（推导）"
+        }));
+        assert_eq!(data.combat.qixue.len(), 36);
+        assert_eq!(data.combat.miji.len(), 32);
+        assert_eq!(data.combat.skill_combat.len(), 9);
+        assert!(data.combat.qixue.iter().all(|q| q.shelved));
+        Ok(())
     }
 }

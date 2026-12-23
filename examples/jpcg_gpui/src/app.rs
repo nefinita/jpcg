@@ -11,12 +11,13 @@ use crate::{
     icons,
     input::{TextField, default_zero},
     pages::{self, gear::GearMenu},
+    profile::AppProfile,
     theme::Palette,
 };
 use gpui::{Context, Entity, FontWeight, Render, Window, div, prelude::*, px};
 use jpcg_api::{
-    ConfigDataDTO, DerivativesOutputDTO, PanelStatsDTO, SkillEditorDataDTO, SkillResultDTO,
-    TimelineActionDTO, TimelineEventKindDTO, TimelineResultDTO,
+    ConfigDataDTO, DerivativesOutputDTO, PanelStatsDTO, PlayerConfigDTO, SkillEditorDataDTO,
+    SkillResultDTO, TimelineActionDTO, TimelineEventKindDTO, TimelineResultDTO,
 };
 use jpcg_gear::{Composition, Loadout, OptimizeResult};
 
@@ -115,12 +116,55 @@ impl Field {
     ];
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PlayerField {
+    Attack,
+    Huixin,
+    Huixiao,
+    Pofang,
+    Jiasu,
+}
+
+impl PlayerField {
+    fn spec(self, player: &PlayerConfigDTO) -> (&'static str, bool, String) {
+        match self {
+            Self::Attack => ("攻击力", true, player.jichu_gongji.to_string()),
+            Self::Huixin => ("会心等级", true, player.huixin_dengji.to_string()),
+            Self::Huixiao => ("会效等级", true, player.huixin_xiaoguo.to_string()),
+            Self::Pofang => ("破防等级", true, player.pofang_dengji.to_string()),
+            Self::Jiasu => ("加速等级", true, player.jiasu_dengji.to_string()),
+        }
+    }
+
+    fn write(self, player: &mut PlayerConfigDTO, text: &str) {
+        let value = || text.parse::<u32>().unwrap_or(0);
+        match self {
+            Self::Attack => player.jichu_gongji = value(),
+            Self::Huixin => player.huixin_dengji = value(),
+            Self::Huixiao => player.huixin_xiaoguo = value(),
+            Self::Pofang => player.pofang_dengji = value(),
+            Self::Jiasu => player.jiasu_dengji = value(),
+        }
+        // 手动面板输入的是最终攻击力，禁止旧主属性公式再叠加一次。
+        player.zhuanhua_gongji = Some(0);
+    }
+
+    pub const ALL: [PlayerField; 5] = [
+        Self::Attack,
+        Self::Huixin,
+        Self::Huixiao,
+        Self::Pofang,
+        Self::Jiasu,
+    ];
+}
+
 fn resolved_dark(mode: Option<bool>, appearance: gpui::WindowAppearance) -> bool {
     use gpui::WindowAppearance::*;
     mode.unwrap_or(matches!(appearance, Dark | VibrantDark))
 }
 
 pub struct AppState {
+    pub profile: AppProfile,
     pub dark: bool,
     page_focus: gpui::FocusHandle,
     pub page: Page,
@@ -143,6 +187,7 @@ pub struct AppState {
     pub override_fields: BTreeMap<String, Entity<TextField>>,
     pub preset_field: Entity<TextField>,
     pub fields: BTreeMap<Field, Entity<TextField>>,
+    pub player_fields: BTreeMap<PlayerField, Entity<TextField>>,
     pub revision: u64,
     pub busy: bool,
     pub status: String,
@@ -170,10 +215,15 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(workspace: Workspace, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        workspace: Workspace,
+        profile: AppProfile,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         // 立即关窗时，最后一次修改可能仍在等待后台计算。
         cx.on_release(|this, _| {
-            if let Err(error) = engine::save_session(&this.session) {
+            if let Err(error) = engine::save_session(&this.session, this.profile) {
                 eprintln!("关闭窗口时保存会话失败：{error}");
             }
         })
@@ -196,6 +246,21 @@ impl AppState {
             })
             .detach();
             fields.insert(field, entity);
+        }
+        let mut player_fields = BTreeMap::new();
+        if profile.manual_player.is_some() {
+            for field in PlayerField::ALL {
+                let (label, numeric, value) = field.spec(&session.config.player);
+                let entity = cx.new(|cx| {
+                    TextField::new(format!("player-{field:?}"), label, value, numeric, cx)
+                        .dark(dark)
+                });
+                cx.subscribe(&entity, |this, field, _: &crate::input::Edited, cx| {
+                    this.apply_player_field(field, cx);
+                })
+                .detach();
+                player_fields.insert(field, entity);
+            }
         }
         let skill_query = cx.new(|cx| {
             TextField::new("skill-query", "搜索技能", "", false, cx)
@@ -248,6 +313,7 @@ impl AppState {
         let page_focus = cx.focus_handle().tab_stop(false);
         window.focus(&page_focus, cx);
         let mut this = Self {
+            profile,
             dark,
             page_focus,
             page: Page::Calc,
@@ -273,6 +339,7 @@ impl AppState {
             override_fields,
             preset_field,
             fields,
+            player_fields,
             revision: 0,
             busy: false,
             status: "就绪 · Rust 原生计算".into(),
@@ -311,6 +378,9 @@ impl AppState {
     pub fn field(&self, field: Field) -> Entity<TextField> {
         self.fields[&field].clone()
     }
+    pub fn player_field(&self, field: PlayerField) -> Entity<TextField> {
+        self.player_fields[&field].clone()
+    }
     pub fn profession(&self) -> &str {
         &self.session.config.xinfa_config.profession
     }
@@ -322,6 +392,14 @@ impl AppState {
         let c = &self.session.config;
         for (field, entity) in &self.fields {
             let (_, _, value) = field.spec(c);
+            let dark = self.dark;
+            entity.update(cx, |entity, cx| {
+                entity.set_text(value, cx);
+                entity.set_dark(dark, cx);
+            });
+        }
+        for (field, entity) in &self.player_fields {
+            let (_, _, value) = field.spec(&self.session.config.player);
             let dark = self.dark;
             entity.update(cx, |entity, cx| {
                 entity.set_text(value, cx);
@@ -340,12 +418,38 @@ impl AppState {
         self.schedule_calculation(cx);
     }
 
+    fn apply_player_field(&mut self, entity: Entity<TextField>, cx: &mut Context<Self>) {
+        let Some((field, _)) = self
+            .player_fields
+            .iter()
+            .find(|(_, value)| **value == entity)
+        else {
+            return;
+        };
+        let field = *field;
+        let text = self.player_fields[&field].read(cx).text().to_string();
+        field.write(&mut self.session.config.player, &text);
+        self.schedule_calculation(cx);
+    }
+
+    pub fn apply_manual_target(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(preset) = self.profile.manual_targets.get(index) else {
+            return;
+        };
+        preset.target.apply(&mut self.session.config.hostile);
+        self.sync_fields(cx);
+        self.schedule_calculation(cx);
+    }
+
     pub fn schedule_calculation(&mut self, cx: &mut Context<Self>) {
         self.revision += 1;
-        if !self
-            .session
-            .apply_player(self.composition.as_ref().map(|c| &c.player))
-        {
+        let player_ready = if self.profile.manual_player.is_some() {
+            true
+        } else {
+            self.session
+                .apply_player(self.composition.as_ref().map(|c| &c.player))
+        };
+        if !player_ready {
             self.busy = false;
             self.skills.clear();
             self.timeline = TimelineResultDTO::default();
@@ -376,7 +480,11 @@ impl AppState {
         self.status = "正在计算…".into();
         let config = self.session.config.clone();
         let bundle = self.bundle.clone();
-        let actions = self.session.actions.clone();
+        let mut actions = self.session.actions.clone();
+        if self.profile.manual_player.is_some() {
+            // 第一版手动面板只做单技能伤害，不把未建模的无方动作送进时间轴。
+            actions.clear();
+        }
         let miji = self.session.miji.clone();
         let qixue = self.session.qixue.clone();
         cx.spawn(async move |this, cx| {
@@ -398,7 +506,7 @@ impl AppState {
                         this.skills = skills;
                         this.timeline = timeline;
                         this.status = "计算完成".into();
-                        if let Err(error) = engine::save_session(&this.session) {
+                        if let Err(error) = engine::save_session(&this.session, this.profile) {
                             this.status = format!("结果已更新，会话保存失败：{error}");
                         }
                     }
@@ -437,7 +545,7 @@ impl AppState {
     pub fn select_theme(&mut self, mode: Option<bool>, window: &Window, cx: &mut Context<Self>) {
         self.session.dark = mode;
         self.apply_theme(window, cx);
-        if let Err(error) = engine::save_session(&self.session) {
+        if let Err(error) = engine::save_session(&self.session, self.profile) {
             self.status = format!("外观保存失败：{error}");
         }
     }
@@ -447,6 +555,7 @@ impl AppState {
         for entity in self
             .fields
             .values()
+            .chain(self.player_fields.values())
             .chain(self.override_fields.values())
             .chain(self.editor_fields.values())
             .chain(self.optimize_fields.values())
@@ -485,7 +594,7 @@ impl AppState {
         let mut selected = self.session.clone();
         selected.config.value_set = Some(value.id.clone());
         selected.restore_value_set(None);
-        if let Err(error) = engine::save_session(&selected) {
+        if let Err(error) = engine::save_session(&selected, self.profile) {
             self.status = format!("选择保存失败：{error}");
             cx.notify();
             return;
@@ -510,8 +619,10 @@ impl AppState {
     }
     pub fn load_config(&mut self, cx: &mut Context<Self>) {
         let mut config = jpcg_core::host::config::load_config();
-        if !matches!(config.xinfa_config.profession.as_str(), "" | engine::MOWEN) {
-            self.status = "仅支持莫问配置".into();
+        if !config.xinfa_config.profession.is_empty()
+            && config.xinfa_config.profession != self.profile.id
+        {
+            self.status = self.profile.import_error();
             cx.notify();
             return;
         }
@@ -525,11 +636,15 @@ impl AppState {
     pub fn reset_config(&mut self, cx: &mut Context<Self>) {
         let xinfa_config = self.session.config.xinfa_config.clone();
         let value_set = self.session.config.value_set.clone();
-        self.session.config = ConfigDataDTO {
+        let mut config = ConfigDataDTO {
             xinfa_config,
             value_set,
             ..Default::default()
         };
+        if let Some(manual) = self.profile.manual_player {
+            config.player = manual.to_player();
+        }
+        self.session.config = config;
         self.session.restore_value_set(None);
         self.sync_fields(cx);
         self.schedule_calculation(cx);
@@ -554,7 +669,7 @@ impl AppState {
         {
             match fs::read_to_string(path)
                 .map_err(|e| e.to_string())
-                .and_then(engine::import_mowen)
+                .and_then(|text| engine::import_config(text, self.profile))
             {
                 Ok(()) => self.load_config(cx),
                 Err(error) => {
@@ -656,6 +771,15 @@ impl Render for AppState {
 }
 
 impl AppState {
+    fn page_enabled(&self, page: Page) -> bool {
+        match page {
+            Page::Gear => self.profile.gear_enabled,
+            Page::Combo => self.profile.combo_enabled,
+            Page::Derivatives => self.profile.derivatives_enabled,
+            _ => true,
+        }
+    }
+
     fn sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme();
         div()
@@ -678,34 +802,39 @@ impl AppState {
                     .items_center()
                     .child(icons::icon(icons::LOGO, 32., theme.accent)),
             )
-            .children(Page::ALL.map(|page| {
-                let active = self.page == page;
-                let (label, path) = page.navigation();
-                let color = if active { theme.accent } else { theme.muted };
-                div()
-                    .id(format!("nav-{page:?}"))
-                    .h(px(61.))
-                    .flex_shrink_0()
-                    .when(page == Page::Settings, |el| el.mt_auto())
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .items_center()
-                    .justify_center()
-                    .rounded_lg()
-                    .cursor_pointer()
-                    .when(active, |el| el.bg(theme.accent_soft))
-                    .when(!active, |el| el.hover(|style| style.bg(theme.raised)))
-                    .text_xs()
-                    .text_color(color)
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        window.focus(&this.page_focus, cx);
-                        this.page = page;
-                        cx.notify();
-                    }))
-                    .child(icons::icon(path, 20., color))
-                    .child(label)
-            }))
+            .children(
+                Page::ALL
+                    .into_iter()
+                    .filter(|page| self.page_enabled(*page))
+                    .map(|page| {
+                        let active = self.page == page;
+                        let (label, path) = page.navigation();
+                        let color = if active { theme.accent } else { theme.muted };
+                        div()
+                            .id(format!("nav-{page:?}"))
+                            .h(px(61.))
+                            .flex_shrink_0()
+                            .when(page == Page::Settings, |el| el.mt_auto())
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .items_center()
+                            .justify_center()
+                            .rounded_lg()
+                            .cursor_pointer()
+                            .when(active, |el| el.bg(theme.accent_soft))
+                            .when(!active, |el| el.hover(|style| style.bg(theme.raised)))
+                            .text_xs()
+                            .text_color(color)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                window.focus(&this.page_focus, cx);
+                                this.page = page;
+                                cx.notify();
+                            }))
+                            .child(icons::icon(path, 20., color))
+                            .child(label)
+                    }),
+            )
     }
 
     fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -760,7 +889,7 @@ impl AppState {
                                     .text_sm()
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(theme.accent)
-                                    .child(crate::APP_NAME),
+                                    .child(self.profile.app_name),
                             )
                             .child(
                                 div()

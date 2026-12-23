@@ -1,0 +1,16 @@
+{
+  "professions": [
+    {
+      "profession": "无方",
+      "skills": 11,
+      "miji": 32,
+      "qixue": 7,
+      "warnings": 0
+    }
+  ],
+  "total_images": 54,
+  "total_skills": 11,
+  "total_miji": 32,
+  "total_qixue": 36,
+  "warnings": 0
+}

@@ -1,0 +1,64 @@
+{
+  "source": "data/skill-shots/无方/逆乱/木桩日志-8层.png",
+  "captured": "2026-12-23",
+  "buff": {
+    "name": "逆乱",
+    "max_stacks": 8,
+    "dot_interval_sec": 2,
+    "note": "stacks inferred from non-crit tick values; crit lines ignored per user"
+  },
+  "player": {
+    "attack": 10041,
+    "huixin": 2159,
+    "huixiao": 38,
+    "pofang": 4132,
+    "pvp_global_jianshang_assumed": 0.9
+  },
+  "target": {
+    "neigong_fangyu_pct": 7.3,
+    "huajin_pct": 47.5,
+    "outer_fangyu_pct": null,
+    "yujin": null,
+    "raw_preset_approx": {
+      "waigong_fangyu": 0,
+      "neigong_fangyu": 851,
+      "yujin_dengji": 0,
+      "huajin_dengji": 3094
+    }
+  },
+  "log": [
+    { "time": "03:47:20", "stacks": 1, "damage": 119, "crit": false },
+    { "time": "03:47:22", "stacks": 2, "damage": 240, "crit": false },
+    { "time": "03:47:24", "stacks": 2, "damage": 240, "crit": false },
+    { "time": "03:47:26", "stacks": 3, "damage": 359, "crit": false },
+    { "time": "03:47:28", "stacks": 4, "damage": 830, "crit": true, "stacks_inferred": true },
+    { "time": "03:47:30", "stacks": 5, "damage": 600, "crit": false },
+    { "time": "03:47:32", "stacks": 5, "damage": 600, "crit": false },
+    { "time": "03:47:34", "stacks": 6, "damage": 720, "crit": false },
+    { "time": "03:47:36", "stacks": 6, "damage": 720, "crit": false },
+    { "time": "03:47:38", "stacks": 6, "damage": 1246, "crit": true, "stacks_inferred": true },
+    { "time": "03:47:40", "stacks": 7, "damage": 841, "crit": false },
+    { "time": "03:47:42", "stacks": 7, "damage": 841, "crit": false },
+    { "time": "03:47:44", "stacks": 8, "damage": 960, "crit": false },
+    { "time": "03:47:46", "stacks": 8, "damage": 1661, "crit": true, "stacks_inferred": true },
+    { "time": "03:47:48", "stacks": 8, "damage": 960, "crit": false },
+    { "time": "03:47:50", "stacks": 8, "damage": 960, "crit": false },
+    { "time": "03:47:52", "stacks": 8, "damage": 960, "crit": false }
+  ],
+  "derivation": {
+    "noncrit_8_stacks": 960,
+    "per_layer_final_approx": 120,
+    "per_layer_pre_mitigation_approx": 196,
+    "effective_atk_xishu_base0": 0.01952,
+    "crit_ignored": true,
+    "crit_multiplier_approx": 1.73,
+    "note": "per-layer pre-mitigation uses target 7.3% inner defense, 47.5% huajin and assumed 0.9 PvP global reduction; base/attack split cannot be determined from one attack value"
+  },
+  "open": [
+    "official buff id",
+    "base damage vs attack coefficient split (needs another attack value or game data)",
+    "stack refresh/expiry and max-8 enforcement",
+    "qixue 疾根 +35% and other 逆乱 interactions",
+    "飞叶满襟/且待时休 and 川乌/苍棘 layer application details"
+  ]
+}
