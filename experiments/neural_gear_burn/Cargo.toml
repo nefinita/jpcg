@@ -1,0 +1,26 @@
+[package]
+name = "neural-gear-burn"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+burn = { version = "0.22", features = ["train", "wgpu"] }
+clap = { version = "4", features = ["derive"] }
+jpcg_gear = { path = "../../crates/jpcg_gear" }
+jpcg_api = { path = "../../crates/jpcg_api" }
+jpcg_core = { path = "../../crates/jpcg_core" }
+jpcg_combo = { path = "../../crates/jpcg_combo" }
+rand = "0.9"
+rand_chacha = "0.9"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+toml = "1.1"
+
+[profile.release]
+codegen-units = 16

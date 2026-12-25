@@ -1,0 +1,4547 @@
+{
+  "loadout": {
+    "school": "mowen",
+    "revision": "live-50-20261106",
+    "value_set": "live-50",
+    "base": {
+      "zhushuxing": 0,
+      "tizhi": 18,
+      "liliang": 17,
+      "shenfa": 18,
+      "gengu": 18,
+      "yuanqi": 17,
+      "gongji": 0,
+      "qixue": 0,
+      "qixue_additional": 0,
+      "huixin": 0,
+      "huixiao": 0,
+      "pofang": 0,
+      "jiasu": 0,
+      "yujin": 0,
+      "huajin": 0,
+      "wuqi_shanghai": 0
+    },
+    "attribute_rules": "profession-toml",
+    "choices": [
+      {
+        "slot": "tou",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "yi",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "yao",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "shou",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0,
+        "school": "bingxin"
+      },
+      {
+        "slot": "ku",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "xie",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "wuqi",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "anqi",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "xianglian",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 1
+      },
+      {
+        "slot": "yaozhui",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 1
+      },
+      {
+        "slot": "jie1",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 1
+      },
+      {
+        "slot": "jie2",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 2
+      }
+    ],
+    "wucai": "五彩石-根骨会效攻击",
+    "enchants": {
+      "tou": "全攻击-gongji-90",
+      "yi": "misc-huajin-90",
+      "yao": "misc-huajin-90",
+      "shou": "全破防-pofang-90",
+      "ku": "根骨-gengu-90",
+      "xie": "全攻击-gongji-90",
+      "wuqi": "全攻击-gongji-90",
+      "anqi": "根骨-gengu-126",
+      "xianglian": "misc-yujin-126",
+      "yaozhui": "misc-huajin-126",
+      "jie1": "全攻击-gongji-126",
+      "jie2": "全攻击-gongji-126"
+    }
+  },
+  "config": {
+    "player": {
+      "jcsx": "根骨",
+      "jichu_shuxing": 3491,
+      "jichu_gongji": 7956,
+      "huixin_dengji": 1653,
+      "huixin_xiaoguo": 104,
+      "pofang_dengji": 3440,
+      "wuqi_shanghai": 0,
+      "jiasu_dengji": 942,
+      "zhuanhua_gongji": 2513
+    },
+    "hostile": {
+      "waigong_fangyu": 659,
+      "neigong_fangyu": 974,
+      "yujin_dengji": 246,
+      "huajin_dengji": 4457,
+      "jianshang_bili": 0,
+      "target_hp": 73014,
+      "max_hp": 73014,
+      "current_hp": 73014
+    },
+    "xinfa_config": {
+      "profession": "mowen",
+      "xinfa_name": "莫问",
+      "xinfa_nom": "根骨",
+      "atk_up": 0.72,
+      "pofang_up": 0.0,
+      "huixin_up": 0.28,
+      "gcd_base": 0.0
+    },
+    "buff": {
+      "base_atk_pct": 10.0,
+      "huixin_pct": 8.0,
+      "huixiao_pct": 0.0,
+      "pofang_dengji_pct": 10.0,
+      "pofang_pct": 0.0,
+      "wushi_fangyu_pct": 0.0,
+      "shanghai_pct": 0.0,
+      "mode_is_point": false
+    },
+    "coefficient": {
+      "pofang_xishu": 10378.17,
+      "huixin_xishu": 9512.91,
+      "huixiao_xishu": 3504.6,
+      "yujin_xishu": 19025.82,
+      "yuhui_xishu": 9422.82,
+      "huajin_xishu": 5148.0,
+      "fangyu_xishu": 10802.88,
+      "pvp_global_jianshang": 0.9,
+      "jiasu_xishu": 101.079
+    },
+    "value_set": "live-50"
+  },
+  "objective": {
+    "kind": "timeline",
+    "request": {
+      "skills": [
+        {
+          "skill_name": "宫",
+          "skill_id": 14064,
+          "sub_id": 14474,
+          "base_damage1": 80,
+          "base_damage2": 90,
+          "atk_xishu": 0.321759,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 1.75,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "商",
+          "skill_id": 14065,
+          "sub_id": 14311,
+          "base_damage1": 95,
+          "base_damage2": 100,
+          "atk_xishu": 0.302678,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "徵",
+          "skill_id": 14067,
+          "sub_id": 14227,
+          "base_damage1": 84,
+          "base_damage2": 92,
+          "atk_xishu": 0.219602,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 2.8125,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": true,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "羽",
+          "skill_id": 14068,
+          "sub_id": 14100,
+          "base_damage1": 156,
+          "base_damage2": 175,
+          "atk_xishu": 0.321996,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 3,
+          "recharge": 6.0,
+          "cd_haste": true,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "角",
+          "skill_id": 14066,
+          "sub_id": 14312,
+          "base_damage1": 95,
+          "base_damage2": 100,
+          "atk_xishu": 0.302678,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "剑·宫",
+          "skill_id": 14449,
+          "sub_id": 18656,
+          "base_damage1": 170,
+          "base_damage2": 182,
+          "atk_xishu": 0.459232,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "剑·商",
+          "skill_id": 25225,
+          "sub_id": 25225,
+          "base_damage1": 480,
+          "base_damage2": 500,
+          "atk_xishu": 1.004029,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 2,
+          "recharge": 20.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "剑·徵",
+          "skill_id": 14451,
+          "sub_id": 0,
+          "base_damage1": 156,
+          "base_damage2": 162,
+          "atk_xishu": 0.390258,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 2.0,
+          "gcd_kind": 0,
+          "cooldown": 11.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": true,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "剑·羽",
+          "skill_id": 14452,
+          "sub_id": 14455,
+          "base_damage1": 248,
+          "base_damage2": 256,
+          "atk_xishu": 0.633088,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 1,
+          "recharge": 16.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "剑·角",
+          "skill_id": 40291,
+          "sub_id": 40293,
+          "base_damage1": 260,
+          "base_damage2": 270,
+          "atk_xishu": 0.425101,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 3.0,
+          "gcd_kind": 0,
+          "cooldown": 20.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": true,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "高山流水",
+          "skill_id": 14069,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 1,
+          "cooldown": 3.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "高山流水曲",
+          "skill_id": 14229,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 1,
+          "cooldown": 45.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "gaoshan_active",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "阳春白雪",
+          "skill_id": 14070,
+          "sub_id": 14494,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 1,
+          "cooldown": 3.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "阳春白雪曲",
+          "skill_id": 14230,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 1,
+          "cooldown": 0.0,
+          "charges": 2,
+          "recharge": 24.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "yangchun_active",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "平沙落雁",
+          "skill_id": 14072,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 2.5,
+          "gcd_kind": 1,
+          "cooldown": 3.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "平沙落雁曲",
+          "skill_id": 14232,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 2.5,
+          "gcd_kind": 1,
+          "cooldown": 90.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "九衢闻曲",
+          "skill_id": 45730,
+          "sub_id": 0,
+          "base_damage1": 200,
+          "base_damage2": 225,
+          "atk_xishu": 0.09018725,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "青霄飞羽",
+          "skill_id": 14076,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 1.0,
+          "gcd_kind": 0,
+          "cooldown": 40.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "云生结海",
+          "skill_id": 14075,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 70.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "江逐月天",
+          "skill_id": 14074,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 70.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "迴梦逐光",
+          "skill_id": 14154,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 70.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "笑傲光阴",
+          "skill_id": 14073,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 70.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "疏影横斜",
+          "skill_id": 14082,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "清绝影歌",
+          "skill_id": 14083,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 60.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "孤影化双",
+          "skill_id": 14081,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 150.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "清绝影歌·回",
+          "skill_id": 14522,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "变宫",
+          "skill_id": 14298,
+          "sub_id": 18860,
+          "base_damage1": 80,
+          "base_damage2": 90,
+          "atk_xishu": 0.321759,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 1.75,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "变徵",
+          "skill_id": 14299,
+          "sub_id": 18859,
+          "base_damage1": 84,
+          "base_damage2": 92,
+          "atk_xishu": 0.219602,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 2.8125,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": true,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "不愧君",
+          "skill_id": 29071,
+          "sub_id": 29077,
+          "base_damage1": 850,
+          "base_damage2": 875,
+          "atk_xishu": 1.3566011,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": true,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 20.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "太常律",
+          "skill_id": 30564,
+          "sub_id": 0,
+          "base_damage1": 180,
+          "base_damage2": 195,
+          "atk_xishu": 0.6544205,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 2.25,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": true,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "断水流",
+          "skill_id": 42529,
+          "sub_id": 41903,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.48577863,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 5,
+          "recharge": 8.0,
+          "cd_haste": false,
+          "channel": true,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "斩长鲸",
+          "skill_id": 36489,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "冲秋冥",
+          "skill_id": 14093,
+          "sub_id": 41871,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.05487082,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 25.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "飞鸾动羽",
+          "skill_id": 40325,
+          "sub_id": 40334,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.11839298,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "音彻",
+          "skill_id": 30589,
+          "sub_id": 40330,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.25586632,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "净植",
+          "skill_id": 41796,
+          "sub_id": 41791,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.1576203,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "鹿鸣",
+          "skill_id": 41830,
+          "sub_id": 41831,
+          "base_damage1": 5,
+          "base_damage2": 6,
+          "atk_xishu": 1.0853282,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "相依·1段",
+          "skill_id": 14163,
+          "sub_id": 43043,
+          "base_damage1": 459,
+          "base_damage2": 472,
+          "atk_xishu": 0.58011377,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": true,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "相依·2段",
+          "skill_id": 14163,
+          "sub_id": 43043,
+          "base_damage1": 552,
+          "base_damage2": 565,
+          "atk_xishu": 0.83846885,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": true,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "入月·1层",
+          "skill_id": 14870,
+          "sub_id": 44386,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.042664137,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "入月·9层",
+          "skill_id": 14870,
+          "sub_id": 44386,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.38374022,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "技能14065:0",
+          "skill_id": 14065,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "技能14066:0",
+          "skill_id": 14066,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "技能14067:0",
+          "skill_id": 14067,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "技能14082:15076",
+          "skill_id": 14082,
+          "sub_id": 15076,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 1,
+          "recharge": 28.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        },
+        {
+          "skill_name": "停手",
+          "skill_id": 999999,
+          "sub_id": 0,
+          "base_damage1": 0,
+          "base_damage2": 0,
+          "atk_xishu": 0.0,
+          "watk_xishu": 0,
+          "hit_up": 0,
+          "huixin_up": 0,
+          "huixiao_up": 0,
+          "wushifangyu": 0,
+          "wushihuajin": 0,
+          "dot_flag": 0,
+          "dot_interval": 0.0,
+          "dot_duration": 0.0,
+          "dot_up": 0.0,
+          "wushijianshang": 0,
+          "zhenshishanghai": 0,
+          "has_critical_strike": false,
+          "lost_hp_zhenshishanghai": 0.0,
+          "cast_time": 0.0,
+          "gcd_kind": 0,
+          "cooldown": 0.0,
+          "charges": 0,
+          "recharge": 0.0,
+          "cd_haste": false,
+          "channel": false,
+          "buff_id": "",
+          "gcd_base": 0.0,
+          "gcd_group": 0
+        }
+      ],
+      "forms": [
+        {
+          "id": "qin",
+          "name": "琴",
+          "gcd_base": 1.5,
+          "initial": true,
+          "skills": []
+        },
+        {
+          "id": "jian",
+          "name": "剑",
+          "gcd_base": 1.5,
+          "initial": false,
+          "skills": []
+        }
+      ],
+      "timed_buffs": [
+        {
+          "id": "yangchun_active",
+          "name": "阳春白雪",
+          "duration": 5.0,
+          "max_stacks": 1,
+          "refresh": true,
+          "ignore_cap": false,
+          "effects": []
+        },
+        {
+          "id": "gaoshan_active",
+          "name": "高山流水",
+          "duration": 12.0,
+          "max_stacks": 1,
+          "refresh": true,
+          "ignore_cap": true,
+          "effects": [
+            {
+              "jiasu_pct": 20.0
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "kind": "flag",
+          "flag": "start"
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14081,
+          "sub_id": 0,
+          "skill_name": "孤影化双",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14076,
+          "sub_id": 0,
+          "skill_name": "青霄飞羽",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14064,
+          "sub_id": 14474,
+          "skill_name": "宫",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14069,
+          "sub_id": 0,
+          "skill_name": "高山流水",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14229,
+          "sub_id": 0,
+          "skill_name": "高山流水曲",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 29071,
+          "sub_id": 29077,
+          "skill_name": "不愧君",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14299,
+          "sub_id": 18859,
+          "skill_name": "变徵",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14299,
+          "sub_id": 18859,
+          "skill_name": "变徵",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14068,
+          "sub_id": 14100,
+          "skill_name": "羽",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14068,
+          "sub_id": 14100,
+          "skill_name": "羽",
+          "overrides": null
+        },
+        {
+          "kind": "flag",
+          "flag": "end"
+        }
+      ],
+      "window": 300.0,
+      "player": {
+        "jcsx": "根骨",
+        "jichu_shuxing": 3491,
+        "jichu_gongji": 7956,
+        "huixin_dengji": 1653,
+        "huixin_xiaoguo": 104,
+        "pofang_dengji": 3440,
+        "wuqi_shanghai": 0,
+        "jiasu_dengji": 942,
+        "zhuanhua_gongji": 2513
+      },
+      "hostile": {
+        "waigong_fangyu": 659,
+        "neigong_fangyu": 974,
+        "yujin_dengji": 246,
+        "huajin_dengji": 4457,
+        "jianshang_bili": 0,
+        "target_hp": 73014,
+        "max_hp": 73014,
+        "current_hp": 73014
+      },
+      "xinfa": {
+        "profession": "mowen",
+        "xinfa_name": "莫问",
+        "xinfa_nom": "根骨",
+        "atk_up": 0.72,
+        "pofang_up": 0.0,
+        "huixin_up": 0.28,
+        "gcd_base": 0.0
+      },
+      "buff": {
+        "base_atk_pct": 10.0,
+        "huixin_pct": 8.0,
+        "huixiao_pct": 0.0,
+        "pofang_dengji_pct": 10.0,
+        "pofang_pct": 0.0,
+        "wushi_fangyu_pct": 0.0,
+        "shanghai_pct": 0.0,
+        "mode_is_point": false
+      },
+      "coeff": {
+        "pofang_xishu": 10378.17,
+        "huixin_xishu": 9512.91,
+        "huixiao_xishu": 3504.6,
+        "yujin_xishu": 19025.82,
+        "yuhui_xishu": 9422.82,
+        "huajin_xishu": 5148.0,
+        "fangyu_xishu": 10802.88,
+        "pvp_global_jianshang": 0.9,
+        "jiasu_xishu": 101.079
+      },
+      "value_set": "live-50",
+      "qixue": [
+        "shuqu",
+        "biehe",
+        "xiangyi",
+        "canlian",
+        "dongtian",
+        "dongquan",
+        "bukuijun"
+      ],
+      "miji": [
+        "gong_dmg4",
+        "gong_crit4",
+        "gong_crit3",
+        "gong_dmg3",
+        "shang_dmg5",
+        "shang_dmg4",
+        "shang_dmg3",
+        "shang_crit4",
+        "zheng_crit4",
+        "zheng_dmg4",
+        "zheng_dmg3",
+        "zheng_crit3",
+        "yu_dmg3",
+        "yu_dmg4",
+        "yu_crit3",
+        "yu_crit4",
+        "qingxiao_cd",
+        "xiaoao_cd1",
+        "xiaoao_cd3",
+        "xiaoao_cd2"
+      ],
+      "techniques": [
+        "jiuqu"
+      ],
+      "initial_instrument": "qin",
+      "initial_qifeng": "yangchun",
+      "combat": {
+        "meta": {
+          "profession": "mowen",
+          "version": "2026-11-12",
+          "note": "由游戏内 tooltip 截图整理，附伤源与技能系数见 shuxing.toml",
+          "qifeng_names": {
+            "gaoshan": "高山流水",
+            "pingsha": "平沙落雁",
+            "yangchun": "阳春白雪"
+          },
+          "miji_per_skill_cap": 4,
+          "mixed_qixue_cap": 3,
+          "mixed_slot_from": 7
+        },
+        "form": [
+          {
+            "id": "qin",
+            "name": "琴",
+            "gcd_base": 1.5,
+            "initial": true,
+            "skills": []
+          },
+          {
+            "id": "jian",
+            "name": "剑",
+            "gcd_base": 1.5,
+            "initial": false,
+            "skills": []
+          }
+        ],
+        "qifeng": [
+          "yangchun",
+          "gaoshan",
+          "pingsha"
+        ],
+        "skill_combat": [
+          {
+            "skill_id": 14064,
+            "sub_id": 14474,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 1.75,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": [
+              "gong_cast1",
+              "gong_cast2",
+              "gong_dmg3",
+              "gong_dmg4",
+              "gong_crit2",
+              "gong_crit3",
+              "gong_crit4"
+            ]
+          },
+          {
+            "skill_id": 14298,
+            "sub_id": 18860,
+            "requires_instrument": "qin",
+            "requires_qifeng": "gaoshan",
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 1.75,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": [
+              "gong_cast1",
+              "gong_cast2",
+              "gong_dmg3",
+              "gong_dmg4",
+              "gong_crit2",
+              "gong_crit3",
+              "gong_crit4"
+            ]
+          },
+          {
+            "skill_id": 14065,
+            "sub_id": 14311,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": 3.0,
+            "dot_duration": 18.0,
+            "dot_tick_base1": 1,
+            "dot_tick_base2": 1,
+            "dot_tick_xishu": 0.088884,
+            "spend_all_qifeng": null,
+            "miji_ids": [
+              "shang_dmg3",
+              "shang_dmg4",
+              "shang_dmg5",
+              "shang_crit2",
+              "shang_crit3",
+              "shang_crit4"
+            ]
+          },
+          {
+            "skill_id": 14067,
+            "sub_id": 14227,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 2.8125,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": true,
+            "channel_ticks": 3,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": [
+              "zheng_dmg3",
+              "zheng_dmg4",
+              "zheng_crit2",
+              "zheng_crit3",
+              "zheng_crit4"
+            ]
+          },
+          {
+            "skill_id": 14299,
+            "sub_id": 18859,
+            "requires_instrument": "qin",
+            "requires_qifeng": "gaoshan",
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 2.8125,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": true,
+            "channel_ticks": 3,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": [
+              "zheng_dmg3",
+              "zheng_dmg4",
+              "zheng_crit2",
+              "zheng_crit3",
+              "zheng_crit4"
+            ]
+          },
+          {
+            "skill_id": 14066,
+            "sub_id": 14312,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": 3.0,
+            "dot_duration": 18.0,
+            "dot_tick_base1": 1,
+            "dot_tick_base2": 1,
+            "dot_tick_xishu": 0.086632,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14068,
+            "sub_id": 14100,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [
+                [
+                  14065,
+                  14311
+                ],
+                [
+                  14066,
+                  14312
+                ]
+              ],
+              "advance_dot_ticks": 2
+            },
+            "cast_time": null,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": null,
+            "charges": 3,
+            "recharge": 6.0,
+            "cd_haste": true,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": 1,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": [
+              "yu_dmg3",
+              "yu_dmg4",
+              "yu_crit3",
+              "yu_crit4"
+            ]
+          },
+          {
+            "skill_id": 14230,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": "yangchun",
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": 1,
+            "cooldown": 0.0,
+            "charges": 2,
+            "recharge": 24.0,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": "yangchun_active",
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14229,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": "gaoshan",
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": 1,
+            "cooldown": 45.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": "gaoshan_active",
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14232,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": "pingsha",
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 2.5,
+            "gcd_base": null,
+            "gcd_kind": 1,
+            "cooldown": 90.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14076,
+            "sub_id": 0,
+            "requires_instrument": null,
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 1.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 40.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": [
+              "qingxiao_cd"
+            ]
+          },
+          {
+            "skill_id": 14075,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 70.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14074,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 70.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14154,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 70.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14073,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 70.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": [
+              "xiaoao_cd1",
+              "xiaoao_cd2",
+              "xiaoao_cd3"
+            ]
+          },
+          {
+            "skill_id": 14082,
+            "sub_id": 15076,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": null,
+            "charges": 1,
+            "recharge": 28.0,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14081,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 150.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14083,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": "jian",
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 60.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14522,
+            "sub_id": 0,
+            "requires_instrument": "jian",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": "qin",
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14449,
+            "sub_id": 18656,
+            "requires_instrument": "jian",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 25225,
+            "sub_id": 25225,
+            "requires_instrument": "jian",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": null,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": null,
+            "charges": 2,
+            "recharge": 20.0,
+            "cd_haste": false,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14451,
+            "sub_id": 0,
+            "requires_instrument": "jian",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 2.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 11.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": false,
+            "channel": true,
+            "channel_ticks": 4,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14452,
+            "sub_id": 14455,
+            "requires_instrument": "jian",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": null,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": null,
+            "charges": 1,
+            "recharge": 16.0,
+            "cd_haste": false,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 40291,
+            "sub_id": 40293,
+            "requires_instrument": "jian",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 3.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 20.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": false,
+            "channel": true,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14093,
+            "sub_id": 41871,
+            "requires_instrument": null,
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 25.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": "chongqiuming",
+            "jihuoqixue_id": "chongqiuming",
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 29071,
+            "sub_id": 29077,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 20.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": "bukuijun",
+            "jihuoqixue_id": "bukuijun",
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 42529,
+            "sub_id": 41903,
+            "requires_instrument": null,
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": "jian",
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": null,
+            "charges": 5,
+            "recharge": 8.0,
+            "cd_haste": false,
+            "channel": true,
+            "channel_ticks": 3,
+            "buff_id": null,
+            "jihuoqixue": "duanshuiliu",
+            "jihuoqixue_id": "duanshuiliu",
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 36489,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": "zhanchangjing",
+            "jihuoqixue_id": "zhanchangjing",
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 30564,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": null,
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 2.25,
+            "gcd_base": null,
+            "gcd_kind": null,
+            "cooldown": 0.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": true,
+            "channel_ticks": 3,
+            "buff_id": null,
+            "jihuoqixue": "taichanglv",
+            "jihuoqixue_id": "taichanglv",
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14070,
+            "sub_id": 14494,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": "yangchun",
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": 1,
+            "cooldown": 3.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14069,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": "gaoshan",
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 0.0,
+            "gcd_base": null,
+            "gcd_kind": 1,
+            "cooldown": 3.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          },
+          {
+            "skill_id": 14072,
+            "sub_id": 0,
+            "requires_instrument": "qin",
+            "requires_qifeng": null,
+            "gcd_lane": "",
+            "on_cast": {
+              "switch_instrument": null,
+              "switch_qifeng": "pingsha",
+              "gcd_lanes": [],
+              "lock_skills": [],
+              "advance_dot_targets": [],
+              "advance_dot_ticks": 0
+            },
+            "cast_time": 2.5,
+            "gcd_base": null,
+            "gcd_kind": 1,
+            "cooldown": 3.0,
+            "charges": null,
+            "recharge": null,
+            "cd_haste": null,
+            "channel": null,
+            "channel_ticks": null,
+            "buff_id": null,
+            "jihuoqixue": null,
+            "jihuoqixue_id": null,
+            "qifeng_gain": null,
+            "dot_interval": null,
+            "dot_duration": null,
+            "dot_tick_base1": null,
+            "dot_tick_base2": null,
+            "dot_tick_xishu": null,
+            "spend_all_qifeng": null,
+            "miji_ids": []
+          }
+        ],
+        "passive_skills": [
+          [
+            45730,
+            0
+          ],
+          [
+            41830,
+            41831
+          ],
+          [
+            40325,
+            40334
+          ],
+          [
+            30589,
+            40330
+          ],
+          [
+            41796,
+            41791
+          ],
+          [
+            14163,
+            43043
+          ],
+          [
+            14870,
+            44386
+          ]
+        ],
+        "buff": [
+          {
+            "id": "yangchun_active",
+            "name": "阳春白雪",
+            "duration": 5.0,
+            "max_stacks": 1,
+            "refresh": true,
+            "ignore_cap": false,
+            "effects": []
+          },
+          {
+            "id": "gaoshan_active",
+            "name": "高山流水",
+            "duration": 12.0,
+            "max_stacks": 1,
+            "refresh": true,
+            "ignore_cap": true,
+            "effects": [
+              {
+                "jiasu_pct": 20.0
+              }
+            ]
+          }
+        ],
+        "miji": [
+          {
+            "id": "gong_cast1",
+            "name": "《音·宫》经脉图残页",
+            "skill_id": 14064,
+            "sub_id": 14474,
+            "applies_to": [
+              [
+                14064,
+                14474
+              ],
+              [
+                14298,
+                18860
+              ]
+            ],
+            "modifiers": [
+              {
+                "cast_time_add": -0.125
+              }
+            ],
+            "effects": [
+              "运功-0.125秒"
+            ]
+          },
+          {
+            "id": "gong_cast2",
+            "name": "《音·宫》经脉图断篇",
+            "skill_id": 14064,
+            "sub_id": 14474,
+            "applies_to": [
+              [
+                14064,
+                14474
+              ],
+              [
+                14298,
+                18860
+              ]
+            ],
+            "modifiers": [
+              {
+                "cast_time_add": -0.125
+              }
+            ],
+            "effects": [
+              "运功-0.125秒"
+            ]
+          },
+          {
+            "id": "gong_dmg3",
+            "name": "《音·宫》参悟残页",
+            "skill_id": 14064,
+            "sub_id": 14474,
+            "applies_to": [
+              [
+                14064,
+                14474
+              ],
+              [
+                14298,
+                18860
+              ]
+            ],
+            "modifiers": [
+              {
+                "hit_up_add": 3
+              }
+            ],
+            "effects": [
+              "伤害+3%"
+            ]
+          },
+          {
+            "id": "gong_dmg4",
+            "name": "《音·宫》参悟断篇",
+            "skill_id": 14064,
+            "sub_id": 14474,
+            "applies_to": [
+              [
+                14064,
+                14474
+              ],
+              [
+                14298,
+                18860
+              ]
+            ],
+            "modifiers": [
+              {
+                "hit_up_add": 4
+              }
+            ],
+            "effects": [
+              "伤害+4%"
+            ]
+          },
+          {
+            "id": "gong_crit2",
+            "name": "《音·宫》秘决残页",
+            "skill_id": 14064,
+            "sub_id": 14474,
+            "applies_to": [
+              [
+                14064,
+                14474
+              ],
+              [
+                14298,
+                18860
+              ]
+            ],
+            "modifiers": [
+              {
+                "huixin_up_add": 2
+              }
+            ],
+            "effects": [
+              "会心+2%"
+            ]
+          },
+          {
+            "id": "gong_crit3",
+            "name": "《音·宫》秘决断篇",
+            "skill_id": 14064,
+            "sub_id": 14474,
+            "applies_to": [
+              [
+                14064,
+                14474
+              ],
+              [
+                14298,
+                18860
+              ]
+            ],
+            "modifiers": [
+              {
+                "huixin_up_add": 3
+              }
+            ],
+            "effects": [
+              "会心+3%"
+            ]
+          },
+          {
+            "id": "gong_crit4",
+            "name": "《音·宫》秘决绝章",
+            "skill_id": 14064,
+            "sub_id": 14474,
+            "applies_to": [
+              [
+                14064,
+                14474
+              ],
+              [
+                14298,
+                18860
+              ]
+            ],
+            "modifiers": [
+              {
+                "huixin_up_add": 4
+              }
+            ],
+            "effects": [
+              "会心+4%"
+            ]
+          },
+          {
+            "id": "shang_dmg3",
+            "name": "《音·商》参悟残页",
+            "skill_id": 14065,
+            "sub_id": 14311,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "hit_up_add": 3
+              }
+            ],
+            "effects": [
+              "伤害+3%"
+            ]
+          },
+          {
+            "id": "shang_dmg4",
+            "name": "《音·商》参悟断篇",
+            "skill_id": 14065,
+            "sub_id": 14311,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "hit_up_add": 4
+              }
+            ],
+            "effects": [
+              "伤害+4%"
+            ]
+          },
+          {
+            "id": "shang_dmg5",
+            "name": "《音·商》参悟绝章",
+            "skill_id": 14065,
+            "sub_id": 14311,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "hit_up_add": 5
+              }
+            ],
+            "effects": [
+              "伤害+5%"
+            ]
+          },
+          {
+            "id": "shang_crit2",
+            "name": "《音·商》秘决残页",
+            "skill_id": 14065,
+            "sub_id": 14311,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "huixin_up_add": 2
+              }
+            ],
+            "effects": [
+              "会心+2%"
+            ]
+          },
+          {
+            "id": "shang_crit3",
+            "name": "《音·商》秘决断篇",
+            "skill_id": 14065,
+            "sub_id": 14311,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "huixin_up_add": 3
+              }
+            ],
+            "effects": [
+              "会心+3%"
+            ]
+          },
+          {
+            "id": "shang_crit4",
+            "name": "《音·商》秘决绝章",
+            "skill_id": 14065,
+            "sub_id": 14311,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "huixin_up_add": 4
+              }
+            ],
+            "effects": [
+              "会心+4%"
+            ]
+          },
+          {
+            "id": "zheng_dmg3",
+            "name": "《音·徵》参悟残页",
+            "skill_id": 14067,
+            "sub_id": 14227,
+            "applies_to": [
+              [
+                14067,
+                14227
+              ],
+              [
+                14299,
+                18859
+              ]
+            ],
+            "modifiers": [
+              {
+                "hit_up_add": 3
+              }
+            ],
+            "effects": [
+              "伤害+3%"
+            ]
+          },
+          {
+            "id": "zheng_dmg4",
+            "name": "《音·徵》参悟断篇",
+            "skill_id": 14067,
+            "sub_id": 14227,
+            "applies_to": [
+              [
+                14067,
+                14227
+              ],
+              [
+                14299,
+                18859
+              ]
+            ],
+            "modifiers": [
+              {
+                "hit_up_add": 4
+              }
+            ],
+            "effects": [
+              "伤害+4%"
+            ]
+          },
+          {
+            "id": "zheng_crit2",
+            "name": "《音·徵》秘决残页",
+            "skill_id": 14067,
+            "sub_id": 14227,
+            "applies_to": [
+              [
+                14067,
+                14227
+              ],
+              [
+                14299,
+                18859
+              ]
+            ],
+            "modifiers": [
+              {
+                "huixin_up_add": 2
+              }
+            ],
+            "effects": [
+              "会心+2%"
+            ]
+          },
+          {
+            "id": "zheng_crit3",
+            "name": "《音·徵》秘决断篇",
+            "skill_id": 14067,
+            "sub_id": 14227,
+            "applies_to": [
+              [
+                14067,
+                14227
+              ],
+              [
+                14299,
+                18859
+              ]
+            ],
+            "modifiers": [
+              {
+                "huixin_up_add": 3
+              }
+            ],
+            "effects": [
+              "会心+3%"
+            ]
+          },
+          {
+            "id": "zheng_crit4",
+            "name": "《音·徵》秘决绝章",
+            "skill_id": 14067,
+            "sub_id": 14227,
+            "applies_to": [
+              [
+                14067,
+                14227
+              ],
+              [
+                14299,
+                18859
+              ]
+            ],
+            "modifiers": [
+              {
+                "huixin_up_add": 4
+              }
+            ],
+            "effects": [
+              "会心+4%"
+            ]
+          },
+          {
+            "id": "yu_dmg3",
+            "name": "《音·羽》参悟残页",
+            "skill_id": 14068,
+            "sub_id": 14100,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "hit_up_add": 3
+              }
+            ],
+            "effects": [
+              "伤害+3%"
+            ]
+          },
+          {
+            "id": "yu_dmg4",
+            "name": "《音·羽》参悟断篇",
+            "skill_id": 14068,
+            "sub_id": 14100,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "hit_up_add": 4
+              }
+            ],
+            "effects": [
+              "伤害+4%"
+            ]
+          },
+          {
+            "id": "yu_crit3",
+            "name": "《音·羽》秘决残页",
+            "skill_id": 14068,
+            "sub_id": 14100,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "huixin_up_add": 3
+              }
+            ],
+            "effects": [
+              "会心+3%"
+            ]
+          },
+          {
+            "id": "yu_crit4",
+            "name": "《音·羽》秘决断篇",
+            "skill_id": 14068,
+            "sub_id": 14100,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "huixin_up_add": 4
+              }
+            ],
+            "effects": [
+              "会心+4%"
+            ]
+          },
+          {
+            "id": "qingxiao_cd",
+            "name": "《气·青霄飞羽》穴位图断篇",
+            "skill_id": 14076,
+            "sub_id": 0,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "cooldown_add": -3.0
+              }
+            ],
+            "effects": [
+              "调息-3秒"
+            ]
+          },
+          {
+            "id": "xiaoao_cd1",
+            "name": "《气·笑傲光阴》穴位图残页",
+            "skill_id": 14073,
+            "sub_id": 0,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "cooldown_add": -3.0
+              }
+            ],
+            "effects": [
+              "调息-3秒"
+            ]
+          },
+          {
+            "id": "xiaoao_cd2",
+            "name": "《气·笑傲光阴》穴位图断篇",
+            "skill_id": 14073,
+            "sub_id": 0,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "cooldown_add": -3.0
+              }
+            ],
+            "effects": [
+              "调息-3秒"
+            ]
+          },
+          {
+            "id": "xiaoao_cd3",
+            "name": "《气·笑傲光阴》穴位图绝章",
+            "skill_id": 14073,
+            "sub_id": 0,
+            "applies_to": [],
+            "modifiers": [
+              {
+                "cooldown_add": -4.0
+              }
+            ],
+            "effects": [
+              "调息-4秒"
+            ]
+          }
+        ],
+        "qixue": [
+          {
+            "id": "dongtian",
+            "name": "洞天",
+            "slot": 1,
+            "replaces_skill_id": 14299,
+            "replaces_sub_id": 18859,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "dongtian"
+              },
+              {
+                "accelerate_dot": {
+                  "targets": [
+                    [
+                      14065,
+                      14311
+                    ],
+                    [
+                      14066,
+                      14312
+                    ]
+                  ]
+                }
+              }
+            ],
+            "shelved": false,
+            "replacement": {
+              "skill_name": "洞天",
+              "skill_id": 14299,
+              "sub_id": 18859,
+              "base_damage1": 0,
+              "base_damage2": 0,
+              "atk_xishu": 0.546101,
+              "watk_xishu": 0,
+              "hit_up": 0,
+              "huixin_up": 0,
+              "huixiao_up": 0,
+              "wushifangyu": 0,
+              "wushihuajin": 0,
+              "dot_flag": 1,
+              "dot_interval": 0.5,
+              "dot_duration": 1.5,
+              "dot_up": 0.0,
+              "wushijianshang": 0,
+              "zhenshishanghai": 0,
+              "has_critical_strike": false,
+              "lost_hp_zhenshishanghai": 0.0,
+              "cast_time": 0.0,
+              "gcd_kind": 0,
+              "cooldown": 0.0,
+              "charges": 0,
+              "recharge": 0.0,
+              "cd_haste": false,
+              "channel": false,
+              "buff_id": "",
+              "gcd_base": 0.0,
+              "gcd_group": 0
+            },
+            "modifiers": [],
+            "group_label": "第一重",
+            "group_ids": [
+              "dongtian"
+            ]
+          },
+          {
+            "id": "juexian",
+            "name": "绝弦",
+            "slot": 1,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "juexian"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第一重",
+            "group_ids": [
+              "juexian"
+            ]
+          },
+          {
+            "id": "ruyue",
+            "name": "入月",
+            "slot": 1,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "ruyue"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第一重",
+            "group_ids": [
+              "ruyue"
+            ]
+          },
+          {
+            "id": "luming",
+            "name": "鹿鸣",
+            "slot": 1,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "luming"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第一重",
+            "group_ids": [
+              "luming"
+            ]
+          },
+          {
+            "id": "shuqu",
+            "name": "殊曲",
+            "slot": 2,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [
+              [
+                14065,
+                14311
+              ],
+              [
+                14066,
+                14312
+              ]
+            ],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [
+              {
+                "dot_interval_mul": -33.3333
+              },
+              {
+                "dot_up_add": 0.12
+              }
+            ],
+            "group_label": "第二重",
+            "group_ids": [
+              "shuqu"
+            ]
+          },
+          {
+            "id": "xiaozhu",
+            "name": "削竹",
+            "slot": 2,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [
+              [
+                14451,
+                0
+              ]
+            ],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "xiaozhu"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [
+              {
+                "hit_up_add": 16
+              }
+            ],
+            "group_label": "第二重",
+            "group_ids": [
+              "xiaozhu"
+            ]
+          },
+          {
+            "id": "zuijian",
+            "name": "醉剑",
+            "slot": 2,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "zuijian"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第二重",
+            "group_ids": [
+              "zuijian"
+            ]
+          },
+          {
+            "id": "ningmei",
+            "name": "凝眉",
+            "slot": 3,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "ningmei"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第三重",
+            "group_ids": [
+              "ningmei"
+            ]
+          },
+          {
+            "id": "luanyu",
+            "name": "鸾羽",
+            "slot": 3,
+            "replaces_skill_id": 14076,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "luanyu"
+              }
+            ],
+            "shelved": false,
+            "replacement": {
+              "skill_name": "飞鸾动羽",
+              "skill_id": 14076,
+              "sub_id": 0,
+              "base_damage1": 0,
+              "base_damage2": 0,
+              "atk_xishu": 0.11839298,
+              "watk_xishu": 0,
+              "hit_up": 0,
+              "huixin_up": 0,
+              "huixiao_up": 0,
+              "wushifangyu": 0,
+              "wushihuajin": 0,
+              "dot_flag": 0,
+              "dot_interval": 0.0,
+              "dot_duration": 0.0,
+              "dot_up": 0.0,
+              "wushijianshang": 0,
+              "zhenshishanghai": 0,
+              "has_critical_strike": false,
+              "lost_hp_zhenshishanghai": 0.0,
+              "cast_time": 0.0,
+              "gcd_kind": 0,
+              "cooldown": 40.0,
+              "charges": 0,
+              "recharge": 0.0,
+              "cd_haste": false,
+              "channel": false,
+              "buff_id": "",
+              "gcd_base": 0.0,
+              "gcd_group": 0
+            },
+            "modifiers": [],
+            "group_label": "第三重",
+            "group_ids": [
+              "luanyu"
+            ]
+          },
+          {
+            "id": "daoyi",
+            "name": "捣衣",
+            "slot": 3,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": true,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第三重",
+            "group_ids": [
+              "daoyi"
+            ]
+          },
+          {
+            "id": "canlian",
+            "name": "参连",
+            "slot": 3,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "canlian"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第三重",
+            "group_ids": [
+              "canlian"
+            ]
+          },
+          {
+            "id": "dongquan",
+            "name": "冻泉",
+            "slot": 4,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [
+              [
+                14065,
+                14311
+              ],
+              [
+                14066,
+                14312
+              ]
+            ],
+            "grants_skills": [],
+            "requires_qixue": "dongtian",
+            "hooks": [
+              {
+                "technique": "dongquan"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [
+              {
+                "dot_ticks_add": 4
+              }
+            ],
+            "group_label": "第四重",
+            "group_ids": [
+              "dongquan",
+              "dongquan-gong"
+            ]
+          },
+          {
+            "id": "tingpai",
+            "name": "停拍",
+            "slot": 4,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [
+              [
+                14452,
+                14455
+              ]
+            ],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "tingpai"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [
+              {
+                "hit_up_add": 20
+              }
+            ],
+            "group_label": "第四重",
+            "group_ids": [
+              "tingpai"
+            ]
+          },
+          {
+            "id": "guanzhu",
+            "name": "贯珠",
+            "slot": 4,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": true,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第四重",
+            "group_ids": [
+              "guanzhu"
+            ]
+          },
+          {
+            "id": "lingdong",
+            "name": "凌冬",
+            "slot": 4,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [
+              [
+                14067,
+                14227
+              ],
+              [
+                14299,
+                18859
+              ]
+            ],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "lingdong"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [
+              {
+                "cooldown_add": 18.0
+              }
+            ],
+            "group_label": "第四重",
+            "group_ids": [
+              "lingdong"
+            ]
+          },
+          {
+            "id": "xiangyi",
+            "name": "相依",
+            "slot": 5,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "xiangyi"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第五重",
+            "group_ids": [
+              "xiangyi"
+            ]
+          },
+          {
+            "id": "yince",
+            "name": "音彻",
+            "slot": 5,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": "juexian",
+            "hooks": [
+              {
+                "technique": "yince"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第五重",
+            "group_ids": [
+              "yince"
+            ]
+          },
+          {
+            "id": "jingzhi",
+            "name": "净植",
+            "slot": 5,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": "ruyue",
+            "hooks": [
+              {
+                "technique": "jingzhi"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第五重",
+            "group_ids": [
+              "jingzhi"
+            ]
+          },
+          {
+            "id": "chaoran",
+            "name": "超然",
+            "slot": 5,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "chaoran"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第五重",
+            "group_ids": [
+              "chaoran"
+            ]
+          },
+          {
+            "id": "taichanglv",
+            "name": "太常律",
+            "slot": 6,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [
+              [
+                30564,
+                0
+              ]
+            ],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第六重",
+            "group_ids": [
+              "taichanglv"
+            ]
+          },
+          {
+            "id": "bukuijun",
+            "name": "不愧君",
+            "slot": 6,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [
+              [
+                29071,
+                29077
+              ]
+            ],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第六重",
+            "group_ids": [
+              "bukuijun"
+            ]
+          },
+          {
+            "id": "duanshuiliu",
+            "name": "断水流",
+            "slot": 6,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [
+              [
+                42529,
+                41903
+              ]
+            ],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "duanshuiliu"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第六重",
+            "group_ids": [
+              "duanshuiliu"
+            ]
+          },
+          {
+            "id": "zhanchangjing",
+            "name": "斩长鲸",
+            "slot": 6,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [
+              [
+                36489,
+                0
+              ]
+            ],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "第六重",
+            "group_ids": [
+              "zhanchangjing"
+            ]
+          },
+          {
+            "id": "qiushuang",
+            "name": "秋霜",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": "juexian",
+            "hooks": [
+              {
+                "technique": "qiushuang"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "qiushuang"
+            ]
+          },
+          {
+            "id": "haoqing",
+            "name": "豪情",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "haoqing"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "haoqing"
+            ]
+          },
+          {
+            "id": "shixiang",
+            "name": "师襄",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "shixiang"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "shixiang"
+            ]
+          },
+          {
+            "id": "jingyi",
+            "name": "井仪",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": true,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "jingyi"
+            ]
+          },
+          {
+            "id": "biehe",
+            "name": "别鹤",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "biehe"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "biehe"
+            ]
+          },
+          {
+            "id": "jianshan",
+            "name": "兼山",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [
+              [
+                14075,
+                0
+              ]
+            ],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [
+              {
+                "cooldown_add": 20.0
+              }
+            ],
+            "group_label": "混选",
+            "group_ids": [
+              "jianshan"
+            ]
+          },
+          {
+            "id": "youyu",
+            "name": "游羽",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": true,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "youyu"
+            ]
+          },
+          {
+            "id": "wangxian",
+            "name": "忘弦",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": true,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "wangxian"
+            ]
+          },
+          {
+            "id": "lianpo",
+            "name": "莲魄",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": true,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "lianpo"
+            ]
+          },
+          {
+            "id": "wujinzang",
+            "name": "无尽藏",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "wujinzang"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "wujinzang"
+            ]
+          },
+          {
+            "id": "liuyun",
+            "name": "流韵",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [],
+            "requires_qixue": null,
+            "hooks": [
+              {
+                "technique": "liuyun"
+              }
+            ],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "liuyun"
+            ]
+          },
+          {
+            "id": "chongqiuming",
+            "name": "冲秋冥",
+            "slot": 7,
+            "replaces_skill_id": 0,
+            "replaces_sub_id": 0,
+            "applies_to": [],
+            "grants_skills": [
+              [
+                14093,
+                41871
+              ]
+            ],
+            "requires_qixue": null,
+            "hooks": [],
+            "shelved": false,
+            "replacement": null,
+            "modifiers": [],
+            "group_label": "混选",
+            "group_ids": [
+              "chongqiuming"
+            ]
+          }
+        ]
+      },
+      "samples": 50000,
+      "seed": 12345
+    },
+    "metric": "kill_probability"
+  },
+  "constraints": {
+    "sources": [
+      "mingjian",
+      "weiwang",
+      "baowu"
+    ],
+    "allow_upgraded": true,
+    "locked": [],
+    "banned": [],
+    "required_sources": {},
+    "banned_sources": {},
+    "stats": {
+      "jiasu": {
+        "min": 928,
+        "max": null
+      }
+    },
+    "allow_cross_source_2plus2": true,
+    "required_sets": {
+      "jingji-armor": 4
+    }
+  },
+  "max_combinations": 1000000,
+  "compute": "cpu"
+}

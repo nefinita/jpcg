@@ -370,6 +370,46 @@ fn cross_source_constraint_does_not_count_accessory_set() {
     );
 }
 #[test]
+fn teacher_export_preserves_fixed_decorations_topk_and_rule_scoring() {
+    if !runtime_child("teacher_export_preserves_fixed_decorations_topk_and_rule_scoring") {
+        return;
+    }
+    let c = catalog();
+    let mut r = request();
+    r.max_combinations = 1_000_000;
+    let exported = export_teacher(&c, &r, 5).unwrap();
+    assert!(exported.result.complete);
+    assert_eq!(exported.result.stop_reason, "exhausted");
+    assert_eq!(exported.result.progress.combinations, 16);
+    assert_eq!(exported.top_k.len(), 5);
+    assert!(exported.top_k.windows(2).all(|pair| {
+        pair[0].score > pair[1].score
+            || (pair[0].score == pair[1].score
+                && pair[0].tie_break_damage >= pair[1].tie_break_damage)
+    }));
+    for candidate in &exported.top_k {
+        assert_eq!(candidate.composed.loadout.enchants, r.loadout.enchants);
+        assert_eq!(candidate.composed.loadout.wucai, r.loadout.wucai);
+    }
+    let best = exported.result.best.clone().unwrap();
+    let evaluated = evaluate_teacher_candidate(&c, &r, &best.composed.loadout).unwrap();
+    assert!(evaluated.feasible);
+    assert_eq!(evaluated.candidate.unwrap().score, best.score);
+
+    let mut rejected = r.clone();
+    rejected.constraints.stats.insert(
+        "gongji".into(),
+        Bounds {
+            min: Some(best.composed.stats.gongji + 1),
+            max: None,
+        },
+    );
+    let evaluated = evaluate_teacher_candidate(&c, &rejected, &best.composed.loadout).unwrap();
+    assert!(!evaluated.feasible);
+    assert!(evaluated.candidate.is_none());
+}
+
+#[test]
 fn json_api_has_strict_input_and_error_envelopes() {
     let c = catalog();
     assert!(matches!(
@@ -473,6 +513,11 @@ fn kill_probability_matches_existing_seeded_combo_and_cd_is_never_silent() {
     )
     .unwrap();
     assert_eq!(a.baseline.score, out.final_kill_prob);
+    assert_eq!(
+        a.baseline.tie_break_damage,
+        out.total_expected_damage_wan * 10_000.0
+    );
+    assert!(a.baseline.tie_break_damage > 0.0);
     assert!(
         (0.0..=1.0).contains(&a.baseline.score),
         "击杀率必须在 [0,1]"

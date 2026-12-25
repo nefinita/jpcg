@@ -324,7 +324,14 @@ pub fn optimize_with(
     mut evaluate: impl FnMut(&Composed) -> Result<f64, String>,
     on_progress: impl FnMut(Progress) -> bool,
 ) -> Result<OptimizeResult, String> {
-    optimize_ranked_with(catalog, req, |c| evaluate(c).map(Score::plain), on_progress)
+    optimize_ranked_with(
+        catalog,
+        req,
+        |c| evaluate(c).map(Score::plain),
+        on_progress,
+        true,
+        |_| {},
+    )
 }
 
 fn optimize_ranked_with(
@@ -332,6 +339,8 @@ fn optimize_ranked_with(
     req: &OptimizeRequest,
     mut evaluate: impl FnMut(&Composed) -> Result<Score, String>,
     mut on_progress: impl FnMut(Progress) -> bool,
+    include_decorations: bool,
+    mut on_candidate: impl FnMut(&Candidate),
 ) -> Result<OptimizeResult, String> {
     let mut normalized = req.clone();
     normalize_request_choices(&mut normalized);
@@ -350,7 +359,11 @@ fn optimize_ranked_with(
     }
     let baseline = candidate(composed, baseline_score);
     let (candidates, mut combinations) = build_candidates(catalog, req)?;
-    let axes = decoration_axes(catalog, &mut combinations)?;
+    let axes = if include_decorations {
+        decoration_axes(catalog, &mut combinations)?
+    } else {
+        Vec::new()
+    };
     let mut result = OptimizeResult {
         best: None,
         baseline,
@@ -398,6 +411,7 @@ fn optimize_ranked_with(
     {
         result.best = Some(result.baseline.clone());
         result.pareto.push(result.baseline.clone());
+        on_candidate(&result.baseline);
     }
     let visited = combination_indices(combinations, req.max_combinations);
     result.complete = combinations <= req.max_combinations;
@@ -440,6 +454,7 @@ fn optimize_ranked_with(
             }
             result.progress.evaluated += 1;
             let candidate = candidate(composed, score);
+            on_candidate(&candidate);
             if result.best.as_ref().is_none_or(|b| better(&candidate, b)) {
                 result.best = Some(candidate.clone());
             }
@@ -617,8 +632,188 @@ pub fn optimize(
             Ok(value)
         },
         on_progress,
+        true,
+        |_| {},
     )?;
     Ok(result)
+}
+
+/// 实验教师：固定当前附魔与五彩石，只遍历装备轴，并按正式目标值保存 Top-K。
+/// 该入口不改变 optimize / optimize_joint 的搜索空间或输出语义。
+pub fn export_teacher(
+    catalog: &Catalog,
+    req: &OptimizeRequest,
+    top_k: usize,
+) -> Result<TeacherExport, String> {
+    if top_k == 0 {
+        return Err("教师 Top-K 必须大于 0".into());
+    }
+    let mut prepared = prepare_request(catalog, req)?;
+    if let Objective::Timeline {
+        request, metric, ..
+    } = &mut prepared.objective
+        && *metric == crate::TimelineMetric::KillProbability
+        && request.seed.is_none()
+    {
+        request.seed = Some(0);
+    }
+    let req = &prepared;
+    let skill_table = jpcg_core::skill_editor::load_skills(&req.loadout.school);
+    let x = &skill_table.xinfa;
+    let dto = &req.config.xinfa_config;
+    if skill_table.skill.is_empty()
+        || x.xinfa_nom != dto.xinfa_nom
+        || x.atk_up != dto.atk_up
+        || x.pofang_up != dto.pofang_up
+        || x.huixin_up != dto.huixin_up
+    {
+        return Err("技能数据缺失或心法系数与现有计算器数据不一致".into());
+    }
+    let mut cache = BTreeMap::new();
+    let mut ranked = Vec::new();
+    let result = optimize_ranked_with(
+        catalog,
+        req,
+        |composed| {
+            let key = serde_json::to_string(&(&composed.stats, &composed.cooldowns))
+                .map_err(|e| e.to_string())?;
+            if let Some(value) = cache.get(&key) {
+                return Ok(*value);
+            }
+            let value = score(req, composed, &skill_table.skill, &skill_table.xinfa)?;
+            cache.insert(key, value);
+            Ok(value)
+        },
+        |_| true,
+        false,
+        |candidate| {
+            // 缓存命中也会经过这里，因此等价面板的其他合法装备组合仍会保留。
+            if ranked.iter().any(|existing: &Candidate| {
+                existing.composed.loadout.choices == candidate.composed.loadout.choices
+            }) {
+                return;
+            }
+            ranked.push(candidate.clone());
+            ranked.sort_by(|a, b| rank(b, a));
+            ranked.truncate(top_k);
+        },
+    )?;
+    let (choices, _) = build_candidates(catalog, req)?;
+    let mut candidates = Vec::with_capacity(choices.len());
+    for axis in choices {
+        let mut templates = Vec::with_capacity(axis.len());
+        for choice in axis {
+            let school = choice.school.as_deref().unwrap_or(&req.loadout.school);
+            let mut template = catalog
+                .templates
+                .iter()
+                .find(|template| {
+                    template.school == school
+                        && template.choice.slot == choice.slot
+                        && template.choice.source == choice.source
+                        && template.choice.tier == choice.tier
+                        && template.choice.variant == choice.variant
+                })
+                .cloned()
+                .ok_or("教师候选模板不存在")?;
+            // 搜索候选已把跨门派装备的 school 规范化；导出必须保留，不能只回原始模板键。
+            template.choice = choice;
+            templates.push(template);
+        }
+        candidates.push(templates);
+    }
+    let mut fixed_stats = req.loadout.base.clone();
+    for enchant in &catalog.enchants {
+        if req.loadout.enchants.get(&enchant.slot) == Some(&enchant.id) {
+            fixed_stats.add(&enchant.stats)?;
+        }
+    }
+    if let Some(id) = &req.loadout.wucai {
+        let stone = catalog
+            .wucai
+            .iter()
+            .find(|stone| &stone.id == id)
+            .ok_or("五彩石不存在")?;
+        fixed_stats.add(&stone.stats)?;
+    }
+    Ok(TeacherExport {
+        schema: 1,
+        request: req.clone(),
+        candidates,
+        fixed_stats,
+        jiasu_is_additive: catalog.sets.iter().all(|set| {
+            set.tiers.iter().all(|tier| {
+                tier.bonus2.jiasu == 0 && tier.bonus3.as_ref().is_none_or(|bonus| bonus.jiasu == 0)
+            })
+        }),
+        result,
+        top_k: ranked,
+        engine_evaluations: cache.len() as u64,
+    })
+}
+
+/// 实验评估：先用正式合成器与请求约束验证，再只对合法配装调用一次正式评分器。
+pub fn evaluate_teacher_candidate(
+    catalog: &Catalog,
+    req: &OptimizeRequest,
+    loadout: &Loadout,
+) -> Result<TeacherEvaluation, String> {
+    let mut prepared = prepare_request(catalog, req)?;
+    if let Objective::Timeline {
+        request, metric, ..
+    } = &mut prepared.objective
+        && *metric == crate::TimelineMetric::KillProbability
+        && request.seed.is_none()
+    {
+        request.seed = Some(0);
+    }
+    let req = &prepared;
+    let rules = crate::attributes::load_rules(&req.loadout)?;
+    let composed = catalog.compose_validated(loadout, rules.as_ref())?;
+    let (candidates, _) = build_candidates(catalog, req)?;
+    let choices_in_pool = composed.loadout.choices.iter().all(|choice| {
+        req.constraints.permits(choice)
+            && candidates.iter().any(|axis| {
+                axis.contains(&canonical_choice(
+                    choice,
+                    choice.school.as_deref().unwrap_or(&req.loadout.school),
+                    &req.loadout.school,
+                ))
+            })
+    });
+    let feasible = composed.loadout.enchants == req.loadout.enchants
+        && composed.loadout.wucai == req.loadout.wucai
+        && choices_in_pool
+        && (req.constraints.allow_cross_source_2plus2 || armor2_count(catalog, &composed) <= 1)
+        && req.constraints.satisfied(&composed)?;
+    if !feasible {
+        return Ok(TeacherEvaluation {
+            composed,
+            feasible,
+            candidate: None,
+        });
+    }
+    let skill_table = jpcg_core::skill_editor::load_skills(&req.loadout.school);
+    let x = &skill_table.xinfa;
+    let dto = &req.config.xinfa_config;
+    if skill_table.skill.is_empty()
+        || x.xinfa_nom != dto.xinfa_nom
+        || x.atk_up != dto.atk_up
+        || x.pofang_up != dto.pofang_up
+        || x.huixin_up != dto.huixin_up
+    {
+        return Err("技能数据缺失或心法系数与现有计算器数据不一致".into());
+    }
+    let value = score(req, &composed, &skill_table.skill, &skill_table.xinfa)?;
+    if !value.is_finite() {
+        return Err("目标值必须有限".into());
+    }
+    let scored = candidate(composed.clone(), value);
+    Ok(TeacherEvaluation {
+        composed,
+        feasible,
+        candidate: Some(scored),
+    })
 }
 
 fn prepare_request(catalog: &Catalog, req: &OptimizeRequest) -> Result<OptimizeRequest, String> {
@@ -805,7 +1000,10 @@ fn score(
                     seed: Some(*seed),
                 },
             )?;
-            Ok(Score::plain(result.final_kill_prob))
+            Ok(Score {
+                value: result.final_kill_prob,
+                damage: result.total_expected_damage_wan * 10_000.0,
+            })
         }
         Objective::Timeline { request, metric } => {
             let mut r = request.clone();

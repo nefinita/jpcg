@@ -404,6 +404,30 @@ pub struct OptimizeResult {
     pub mc_evaluations: u64,
 }
 
+/// 神经网络实验的教师快照；固定装饰轴，只导出装备选择与同一评分器的 Top-K。
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TeacherExport {
+    pub schema: u32,
+    pub request: OptimizeRequest,
+    pub candidates: Vec<Vec<Template>>,
+    /// 不含装备与套装奖励的固定属性，供神经实验构造动态约束状态。
+    pub fixed_stats: Stats,
+    /// 当前目录的套装奖励不含加速时，才能对加速使用线性安全上界。
+    pub jiasu_is_additive: bool,
+    pub result: OptimizeResult,
+    pub top_k: Vec<Candidate>,
+    /// 正式目标评分器的真实调用次数（含基线；缓存命中不重复计数）。
+    pub engine_evaluations: u64,
+}
+
+/// 单配装的规则验证与正式目标评分。非法配装不调用目标引擎，也不伪造分数。
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TeacherEvaluation {
+    pub composed: Composed,
+    pub feasible: bool,
+    pub candidate: Option<Candidate>,
+}
+
 /// 桌面合成响应：保留完整配装元数据，伤害属性转换复用 player() 唯一实现。
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Composition {

@@ -1,0 +1,6 @@
+# 本地实验环境与可再生产物
+.venv/
+__pycache__/
+data/
+checkpoints/
+results/

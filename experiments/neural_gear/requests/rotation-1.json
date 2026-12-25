@@ -1,0 +1,368 @@
+{
+  "loadout": {
+    "school": "mowen",
+    "revision": "live-50-20261106",
+    "value_set": "live-50",
+    "base": {
+      "zhushuxing": 0,
+      "tizhi": 18,
+      "liliang": 17,
+      "shenfa": 18,
+      "gengu": 18,
+      "yuanqi": 17,
+      "gongji": 0,
+      "qixue": 0,
+      "qixue_additional": 0,
+      "huixin": 0,
+      "huixiao": 0,
+      "pofang": 0,
+      "jiasu": 0,
+      "yujin": 0,
+      "huajin": 0,
+      "wuqi_shanghai": 0
+    },
+    "attribute_rules": "profession-toml",
+    "choices": [
+      {
+        "slot": "tou",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "yi",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "yao",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "shou",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0,
+        "school": "bingxin"
+      },
+      {
+        "slot": "ku",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "xie",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "wuqi",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "anqi",
+        "source": "mingjian",
+        "tier": "upgraded",
+        "variant": 0
+      },
+      {
+        "slot": "xianglian",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 1
+      },
+      {
+        "slot": "yaozhui",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 1
+      },
+      {
+        "slot": "jie1",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 1
+      },
+      {
+        "slot": "jie2",
+        "source": "weiwang",
+        "tier": "upgraded",
+        "variant": 2
+      }
+    ],
+    "wucai": "五彩石-根骨会效攻击",
+    "enchants": {
+      "tou": "全攻击-gongji-90",
+      "yi": "misc-huajin-90",
+      "yao": "misc-huajin-90",
+      "shou": "全破防-pofang-90",
+      "ku": "根骨-gengu-90",
+      "xie": "全攻击-gongji-90",
+      "wuqi": "全攻击-gongji-90",
+      "anqi": "根骨-gengu-126",
+      "xianglian": "misc-yujin-126",
+      "yaozhui": "misc-huajin-126",
+      "jie1": "全攻击-gongji-126",
+      "jie2": "全攻击-gongji-126"
+    }
+  },
+  "config": {
+    "player": {
+      "jcsx": "根骨",
+      "jichu_shuxing": 3491,
+      "jichu_gongji": 7956,
+      "huixin_dengji": 1653,
+      "huixin_xiaoguo": 104,
+      "pofang_dengji": 3440,
+      "wuqi_shanghai": 0,
+      "jiasu_dengji": 942,
+      "zhuanhua_gongji": 2513
+    },
+    "hostile": {
+      "waigong_fangyu": 659,
+      "neigong_fangyu": 974,
+      "yujin_dengji": 246,
+      "huajin_dengji": 4457,
+      "jianshang_bili": 0,
+      "target_hp": 73014,
+      "max_hp": 73014,
+      "current_hp": 73014
+    },
+    "xinfa_config": {
+      "profession": "mowen",
+      "xinfa_name": "莫问",
+      "xinfa_nom": "根骨",
+      "atk_up": 0.72,
+      "pofang_up": 0.0,
+      "huixin_up": 0.28,
+      "gcd_base": 0.0
+    },
+    "buff": {
+      "base_atk_pct": 10.0,
+      "huixin_pct": 8.0,
+      "huixiao_pct": 0.0,
+      "pofang_dengji_pct": 10.0,
+      "pofang_pct": 0.0,
+      "wushi_fangyu_pct": 0.0,
+      "shanghai_pct": 0.0,
+      "mode_is_point": false
+    },
+    "coefficient": {
+      "pofang_xishu": 10378.17,
+      "huixin_xishu": 9512.91,
+      "huixiao_xishu": 3504.6,
+      "yujin_xishu": 19025.82,
+      "yuhui_xishu": 9422.82,
+      "huajin_xishu": 5148.0,
+      "fangyu_xishu": 10802.88,
+      "pvp_global_jianshang": 0.9,
+      "jiasu_xishu": 101.079
+    },
+    "value_set": "live-50"
+  },
+  "objective": {
+    "kind": "timeline",
+    "request": {
+      "skills": [],
+      "actions": [
+        {
+          "kind": "flag",
+          "flag": "start"
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14081,
+          "sub_id": 0,
+          "skill_name": "孤影化双",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14076,
+          "sub_id": 0,
+          "skill_name": "青霄飞羽",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14064,
+          "sub_id": 14474,
+          "skill_name": "宫",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14069,
+          "sub_id": 0,
+          "skill_name": "高山流水",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14229,
+          "sub_id": 0,
+          "skill_name": "高山流水曲",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 29071,
+          "sub_id": 29077,
+          "skill_name": "不愧君",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14299,
+          "sub_id": 18859,
+          "skill_name": "变徵",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14299,
+          "sub_id": 18859,
+          "skill_name": "变徵",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14068,
+          "sub_id": 14100,
+          "skill_name": "羽",
+          "overrides": null
+        },
+        {
+          "kind": "cast",
+          "skill_id": 14068,
+          "sub_id": 14100,
+          "skill_name": "羽",
+          "overrides": null
+        },
+        {
+          "kind": "flag",
+          "flag": "end"
+        }
+      ],
+      "window": 300,
+      "player": {
+        "jcsx": "根骨",
+        "jichu_shuxing": 3491,
+        "jichu_gongji": 7956,
+        "huixin_dengji": 1653,
+        "huixin_xiaoguo": 104,
+        "pofang_dengji": 3440,
+        "wuqi_shanghai": 0,
+        "jiasu_dengji": 942,
+        "zhuanhua_gongji": 2513
+      },
+      "hostile": {
+        "waigong_fangyu": 659,
+        "neigong_fangyu": 974,
+        "yujin_dengji": 246,
+        "huajin_dengji": 4457,
+        "jianshang_bili": 0,
+        "target_hp": 73014,
+        "max_hp": 73014,
+        "current_hp": 73014
+      },
+      "xinfa": {
+        "profession": "mowen",
+        "xinfa_name": "莫问",
+        "xinfa_nom": "根骨",
+        "atk_up": 0.72,
+        "pofang_up": 0.0,
+        "huixin_up": 0.28,
+        "gcd_base": 0.0
+      },
+      "buff": {
+        "base_atk_pct": 10.0,
+        "huixin_pct": 8.0,
+        "huixiao_pct": 0.0,
+        "pofang_dengji_pct": 10.0,
+        "pofang_pct": 0.0,
+        "wushi_fangyu_pct": 0.0,
+        "shanghai_pct": 0.0,
+        "mode_is_point": false
+      },
+      "coeff": {
+        "pofang_xishu": 10378.17,
+        "huixin_xishu": 9512.91,
+        "huixiao_xishu": 3504.6,
+        "yujin_xishu": 19025.82,
+        "yuhui_xishu": 9422.82,
+        "huajin_xishu": 5148.0,
+        "fangyu_xishu": 10802.88,
+        "pvp_global_jianshang": 0.9,
+        "jiasu_xishu": 101.079
+      },
+      "value_set": "live-50",
+      "qixue": [
+        "shuqu",
+        "biehe",
+        "xiangyi",
+        "canlian",
+        "dongtian",
+        "dongquan",
+        "bukuijun"
+      ],
+      "miji": [
+        "gong_dmg4",
+        "gong_crit4",
+        "gong_crit3",
+        "gong_dmg3",
+        "shang_dmg5",
+        "shang_dmg4",
+        "shang_dmg3",
+        "shang_crit4",
+        "zheng_crit4",
+        "zheng_dmg4",
+        "zheng_dmg3",
+        "zheng_crit3",
+        "yu_dmg3",
+        "yu_dmg4",
+        "yu_crit3",
+        "yu_crit4",
+        "qingxiao_cd",
+        "xiaoao_cd1",
+        "xiaoao_cd3",
+        "xiaoao_cd2"
+      ],
+      "initial_instrument": "qin",
+      "initial_qifeng": "gaoshan",
+      "samples": 50000,
+      "seed": 12345
+    },
+    "metric": "kill_probability"
+  },
+  "constraints": {
+    "sources": [
+      "mingjian",
+      "weiwang",
+      "baowu"
+    ],
+    "allow_upgraded": true,
+    "locked": [],
+    "banned": [],
+    "required_sources": {},
+    "banned_sources": {},
+    "stats": {
+      "jiasu": {
+        "min": 928
+      }
+    },
+    "allow_cross_source_2plus2": true,
+    "required_sets": {
+      "jingji-armor": 4
+    }
+  },
+  "max_combinations": 1000000,
+  "compute": "cpu"
+}
