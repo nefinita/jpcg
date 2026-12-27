@@ -645,7 +645,7 @@ fn prepare_request(catalog: &Catalog, req: &OptimizeRequest) -> Result<OptimizeR
         {
             request.seed = Some(0);
         }
-        *request = jpcg_combo::timeline_host::prepare_timeline_from_store(request.clone())?;
+        *request = jpcg_combo::timeline_host::prepare_timeline(request.clone())?;
     }
     validate_context(catalog, &prepared)?;
     Ok(prepared)
@@ -660,6 +660,7 @@ fn validate_context(catalog: &Catalog, req: &OptimizeRequest) -> Result<(), Stri
         b.base_atk_pct,
         b.huixin_pct,
         b.huixiao_pct,
+        b.pofang_dengji_pct,
         b.pofang_pct,
         b.wushi_fangyu_pct,
         b.shanghai_pct,

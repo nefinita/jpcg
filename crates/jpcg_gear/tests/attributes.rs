@@ -264,7 +264,8 @@ fn explicit_zero_rules_do_not_invent_generic_coefficients() {
 
 #[test]
 fn old_inputs_remain_legacy_and_historical_ids_cannot_silently_mix_versions() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/mowen/gear");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/jpcg_mowen/data/mowen/gear");
     let c = Catalog::load(&root).unwrap();
     let mut l: Loadout =
         toml::from_str(&std::fs::read_to_string(root.join("sample-loadout.toml")).unwrap())
@@ -294,23 +295,24 @@ fn profession_toml_50_flows_through_host_optimizer_core_and_roundtrip() {
         );
         return;
     }
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/jpcg_mowen/data");
     let temp = tempfile::tempdir().unwrap();
     for dir in ["mowen/gear", "values"] {
         std::fs::create_dir_all(temp.path().join(dir)).unwrap();
     }
-    for f in [
-        "index.toml",
-        "cszj-exp-260908.toml",
-        "live-130.toml",
-        "live-50.toml",
-    ] {
+    for f in ["index.toml", "live-50.toml"] {
         std::fs::copy(
             root.join("values").join(f),
             temp.path().join("values").join(f),
         )
         .unwrap();
     }
+    std::fs::copy(
+        root.join("values/live-50.toml"),
+        temp.path().join("values").join(format!("{VALUE}.toml")),
+    )
+    .unwrap();
     // 夹具的换算规则按 cszj-exp-260908 写，默认值集也指向它，避免默认项切到 live-50 后不一致
     let idx_path = temp.path().join("values/index.toml");
     let mut idx = std::fs::read_to_string(&idx_path)

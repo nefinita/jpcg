@@ -1,0 +1,422 @@
+# ============================================================================
+# 莫问（50 级）技能数据 —— 由 examples/jpcg_mowen/data/skill-shots/mowen-final.json 生成
+# 倍率 = 攻击加成 / 攻击力（连续值，不以 160 截断）；160 口径只用于展示
+# 技能 id/sub_id 与基础伤害均来自 tooltip 实测；时序见 examples/jpcg_mowen/data/mowen/combat.toml
+# ============================================================================
+
+[version]
+level = 50
+modified = 20261106
+note = "由 mowen-final.json 生成：ratio = 攻击加成 / 8438"
+
+[xinfa]
+xinfa_nom = "根骨"
+xinfa_name = "莫问"
+atk_up = 0.72
+pofang_up = 0.0
+huixin_up = 0.28
+
+[attributes]
+id = "jx3-50-mowen-20261106"
+level = 50
+value_set = "live-50"
+source = "https://www.jx3box.com/bps/109665 + https://www.jx3box.com/bps/109685"
+main_stat = "gengu"
+damage_kind = "lunar"
+qixue_multiplier = { numerator = 1, denominator = 1 }
+
+[[attributes.conversions]]
+from = "gengu"
+to = "gongji_extra"
+numerator = 72
+denominator = 100
+
+[[attributes.conversions]]
+from = "gengu"
+to = "huixin"
+numerator = 28
+denominator = 100
+
+[[attributes.conversions]]
+from = "tizhi"
+to = "qixue_base"
+numerator = 10
+denominator = 1
+
+[[attributes.constants]]
+to = "gongji_base"
+value = 2282
+
+[[attributes.constants]]
+to = "huixin"
+value = 308
+
+[[attributes.constants]]
+to = "gongji_base"
+value = 3
+
+[[attributes.constants]]
+to = "pofang"
+value = 1
+
+[[attributes.constants]]
+to = "qixue_base"
+value = 3956
+[[skill]]
+skill_name = "宫"
+skill_id = 14064
+sub_id = 14474
+base_damage1 = 80
+base_damage2 = 90
+atk_xishu = 0.321759
+
+[[skill]]
+skill_name = "商"
+skill_id = 14065
+sub_id = 14311
+base_damage1 = 95
+base_damage2 = 100
+atk_xishu = 0.302678
+
+[[skill]]
+skill_name = "徵"
+skill_id = 14067
+sub_id = 14227
+base_damage1 = 84
+base_damage2 = 92
+atk_xishu = 0.219602
+
+[[skill]]
+skill_name = "羽"
+skill_id = 14068
+sub_id = 14100
+base_damage1 = 156
+base_damage2 = 175
+atk_xishu = 0.321996
+
+[[skill]]
+skill_name = "角"
+skill_id = 14066
+sub_id = 14312
+base_damage1 = 95
+base_damage2 = 100
+atk_xishu = 0.302678
+
+[[skill]]
+skill_name = "剑·宫"
+skill_id = 14449
+sub_id = 18656
+base_damage1 = 170
+base_damage2 = 182
+atk_xishu = 0.459232
+
+[[skill]]
+skill_name = "剑·商"
+skill_id = 25225
+sub_id = 25225
+base_damage1 = 480
+base_damage2 = 500
+atk_xishu = 1.004029
+
+[[skill]]
+skill_name = "剑·徵"
+skill_id = 14451
+sub_id = 0
+base_damage1 = 156
+base_damage2 = 162
+atk_xishu = 0.390258
+
+[[skill]]
+skill_name = "剑·羽"
+skill_id = 14452
+sub_id = 14455
+base_damage1 = 248
+base_damage2 = 256
+atk_xishu = 0.633088
+
+[[skill]]
+skill_name = "剑·角"
+skill_id = 40291
+sub_id = 40293
+base_damage1 = 260
+base_damage2 = 270
+atk_xishu = 0.425101
+
+[[skill]]
+skill_name = "高山流水"
+skill_id = 14069
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "高山流水曲"
+skill_id = 14229
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "阳春白雪"
+skill_id = 14070
+sub_id = 14494
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "阳春白雪曲"
+skill_id = 14230
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "平沙落雁"
+skill_id = 14072
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "平沙落雁曲"
+skill_id = 14232
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "九衢闻曲"
+skill_id = 45730
+sub_id = 0
+base_damage1 = 200
+base_damage2 = 225
+atk_xishu = 0.0901872482
+
+[[skill]]
+skill_name = "青霄飞羽"
+skill_id = 14076
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "云生结海"
+skill_id = 14075
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "江逐月天"
+skill_id = 14074
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "迴梦逐光"
+skill_id = 14154
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "笑傲光阴"
+skill_id = 14073
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "疏影横斜"
+skill_id = 14082
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "清绝影歌"
+skill_id = 14083
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "孤影化双"
+skill_id = 14081
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "清绝影歌·回"
+skill_id = 14522
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "变宫"
+skill_id = 14298
+sub_id = 18860
+base_damage1 = 80
+base_damage2 = 90
+atk_xishu = 0.321759
+
+[[skill]]
+skill_name = "变徵"
+skill_id = 14299
+sub_id = 18859
+base_damage1 = 84
+base_damage2 = 92
+atk_xishu = 0.219602
+
+[[skill]]
+skill_name = "不愧君"
+has_critical_strike = true
+skill_id = 29071
+sub_id = 29077
+base_damage1 = 850
+base_damage2 = 875
+atk_xishu = 1.35660109
+
+[[skill]]
+skill_name = "太常律"
+skill_id = 30564
+sub_id = 0
+base_damage1 = 180
+base_damage2 = 195
+atk_xishu = 0.65442048
+
+[[skill]]
+skill_name = "断水流"
+skill_id = 42529
+sub_id = 41903
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.4857786205
+
+[[skill]]
+skill_name = "斩长鲸"
+skill_id = 36489
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+
+[[skill]]
+skill_name = "冲秋冥"
+skill_id = 14093
+sub_id = 41871
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.05487082246977957
+
+[[skill]]
+skill_name = "飞鸾动羽"
+skill_id = 40325
+sub_id = 40334
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.11839298411945959
+
+[[skill]]
+skill_name = "音彻"
+skill_id = 30589
+sub_id = 40330
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.2558663190
+
+[[skill]]
+skill_name = "净植"
+skill_id = 41796
+sub_id = 41791
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.1576202892
+
+[[skill]]
+skill_name = "鹿鸣"
+skill_id = 41830
+sub_id = 41831
+base_damage1 = 5
+base_damage2 = 6
+atk_xishu = 1.08532828
+
+[[skill]]
+skill_name = "相依·1段"
+has_critical_strike = true
+skill_id = 14163
+sub_id = 43043
+base_damage1 = 459
+base_damage2 = 472
+atk_xishu = 0.58011377
+
+[[skill]]
+skill_name = "相依·2段"
+has_critical_strike = true
+skill_id = 14163
+sub_id = 43043
+base_damage1 = 552
+base_damage2 = 565
+atk_xishu = 0.83846883
+
+[[skill]]
+skill_name = "入月·1层"
+skill_id = 14870
+sub_id = 44386
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.0426641384
+
+[[skill]]
+skill_name = "入月·9层"
+skill_id = 14870
+sub_id = 44386
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0.3837402228
+[[skill]]
+skill_name = "技能14065:0"
+skill_id = 14065
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+[[skill]]
+skill_name = "技能14066:0"
+skill_id = 14066
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+[[skill]]
+skill_name = "技能14067:0"
+skill_id = 14067
+sub_id = 0
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0
+[[skill]]
+skill_name = "技能14082:15076"
+skill_id = 14082
+sub_id = 15076
+base_damage1 = 0
+base_damage2 = 0
+atk_xishu = 0

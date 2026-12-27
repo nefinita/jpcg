@@ -55,6 +55,7 @@ pub(crate) fn into_core(
         base_atk_pct: buff.base_atk_pct,
         huixin_pct: buff.huixin_pct,
         huixiao_pct: buff.huixiao_pct,
+        pofang_dengji_pct: buff.pofang_dengji_pct,
         pofang_pct: buff.pofang_pct,
         wushi_fangyu_pct: buff.wushi_fangyu_pct,
         shanghai_pct: buff.shanghai_pct,

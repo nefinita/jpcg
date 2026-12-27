@@ -6,9 +6,11 @@ examples/jpcg_app/dist/
 examples/jpcg_app/src-tauri/binaries/
 examples/jpcg_app/src-tauri/saved_config.toml
 **/.DS_Store
-data/raw-src/
+examples/jpcg_mowen/data/raw-src/
+**/saved_config.toml
 __pycache__/
 data.zip
+dist/
 
 # 工作区内本地缓存（npm 缓存等）与临时工作目录（HOME 只读环境必需）
 .cache/

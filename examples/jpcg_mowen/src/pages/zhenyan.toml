@@ -1,0 +1,29 @@
+# 用户提供的阵法截图，按持续增益全覆盖，仅列莫问可获得的输出属性。
+# 万籁金弦阵三重基础攻击，内功会心 3 + 5，六重仅阵眼获得破防等级。
+[[zhenyan]]
+name = "万籁金弦阵"
+label = "莫问·自己"
+buff = { base_atk_pct = 10, huixin_pct = 8, pofang_dengji_pct = 10 }
+
+[[zhenyan]]
+name = "万籁金弦阵"
+label = "莫问·队友"
+buff = { base_atk_pct = 10, huixin_pct = 8 }
+
+# 花间四重的伤害加成只给阵眼。
+[[zhenyan]]
+name = "七绝逍遥阵"
+label = "花间游"
+buff = { base_atk_pct = 5, pofang_dengji_pct = 30 }
+
+# 毒经五重给小队，四、六重只给阵眼。
+[[zhenyan]]
+name = "万蛊噬心阵"
+label = "毒经"
+buff = { base_atk_pct = 5, huixin_pct = 3, huixiao_pct = 10, pofang_pct = 10 }
+
+# 焚影二、五重会心 3 + 10，四重会效只给阵眼。
+[[zhenyan]]
+name = "炎威破魔阵"
+label = "焚影圣诀"
+buff = { base_atk_pct = 5, huixin_pct = 13 }

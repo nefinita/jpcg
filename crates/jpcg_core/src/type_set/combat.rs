@@ -8,6 +8,9 @@
 //
 // overlay 只新增或覆盖时序相关字段，伤害数值仍以 shuxing 数据为准。
 // 解析后先 `validate()` 做结构校验，再用 `validate_against_skills()` 校验技能引用。
+//
+// `skill_combat = "<模块名>"` 只是上层应用的数据引用；core 不展开模块。
+// 通用加载与计算只接受已经展开的内联时序表。
 // ============================================================================
 
 use serde::{Deserialize, Serialize};
@@ -203,6 +206,32 @@ pub struct CombatMeta {
     pub mixed_slot_from: u8,
 }
 
+/// `skill_combat` 的来源：逐条内联表，或门派内置模块名（由装配层展开）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SkillSource {
+    /// 引用门派模块（如 `skill_combat = "mowen_v1"`）；core 只保存名字
+    Module(String),
+    /// 已展开的逐技能时序表（`[[skill_combat]]`）
+    Inline(Vec<SkillCombatDef>),
+}
+
+impl Default for SkillSource {
+    fn default() -> Self {
+        Self::Inline(Vec::new())
+    }
+}
+
+impl SkillSource {
+    /// 模块名（内联表为 None）
+    pub fn module_name(&self) -> Option<&str> {
+        match self {
+            SkillSource::Module(id) => Some(id),
+            SkillSource::Inline(_) => None,
+        }
+    }
+}
+
 /// `data/{门派}/combat.toml` 顶层结构（旧 `data/combat/{门派}.toml` 仅读取兼容）
 /// （不能 derive PartialEq：`QixueDef.replacement` 含 `Skilltype`，后者未实现）
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -214,8 +243,10 @@ pub struct CombatData {
     /// 曲风 id 列表（如 yangchun / gaoshan / pingsha），由数据声明
     #[serde(default)]
     pub qifeng: Vec<String>,
-    /// `[[skill_combat]]`
-    pub skill_combat: Vec<SkillCombatDef>,
+    /// 内置技能模块名或旧版逐技能表。
+    pub skill_combat: SkillSource,
+    #[serde(default)]
+    pub passive_skills: Vec<(u32, u32)>,
     /// `[[buff]]`
     pub buff: Vec<TimedBuffDef>,
     /// `[[miji]]`
@@ -225,6 +256,33 @@ pub struct CombatData {
 }
 
 impl CombatData {
+    /// 返回尚未展开的模块引用，由上层应用决定是否及如何展开。
+    pub fn module_name(&self) -> Option<&str> {
+        self.skill_combat.module_name()
+    }
+
+    /// 上层应用展开后写回通用内联定义。
+    pub fn set_inline_skills(&mut self, defs: Vec<SkillCombatDef>) {
+        self.skill_combat = SkillSource::Inline(defs);
+    }
+
+    /// 已展开的技能时序表；未展开的模块来源不包含定义。
+    /// 加载路径必须先 `expanded()` 再 `validate()`，后者会拒绝未展开的模块引用。
+    pub fn skill_combat_defs(&self) -> &[SkillCombatDef] {
+        match &self.skill_combat {
+            SkillSource::Inline(defs) => defs,
+            SkillSource::Module(_) => &[],
+        }
+    }
+
+    /// 可变访问（仅内联表；测试与编辑器用）
+    pub fn skill_combat_defs_mut(&mut self) -> Option<&mut Vec<SkillCombatDef>> {
+        match &mut self.skill_combat {
+            SkillSource::Inline(defs) => Some(defs),
+            SkillSource::Module(_) => None,
+        }
+    }
+
     /// 结构校验（不依赖技能表）：id 唯一、引用非空、数值合法
     pub fn validate(&self) -> Result<(), String> {
         let mut errors: Vec<String> = Vec::new();
@@ -254,8 +312,13 @@ impl CombatData {
         }
 
         // ---- skill_combat ----
+        if let SkillSource::Module(id) = &self.skill_combat {
+            errors.push(format!(
+                "skill_combat: 模块 `{id}` 尚未展开（core 不内置门派模块，需由装配层注入后展开）"
+            ));
+        }
         let mut seen_skills: Vec<SkillKey> = Vec::new();
-        for sc in &self.skill_combat {
+        for sc in self.skill_combat_defs() {
             if sc.skill_id == 0 && sc.sub_id == 0 {
                 errors.push("skill_combat: skill_id/sub_id 均为 0".into());
             }
@@ -398,6 +461,15 @@ impl CombatData {
             } else {
                 seen_qixue.push(q.id.as_str());
             }
+            if let Some(dep) = &q.requires_qixue
+                && (dep == &q.id
+                    || !self
+                        .qixue
+                        .iter()
+                        .any(|other| other.id == *dep && !other.shelved))
+            {
+                errors.push(format!("奇穴 {} 的前置 {} 不可用", q.id, dep));
+            }
             if q.shelved {
                 continue;
             }
@@ -442,6 +514,11 @@ impl CombatData {
                 .any(|s| s.skill_id == key.0 && s.sub_id == key.1)
         };
         let mut errors: Vec<String> = Vec::new();
+        for &key in &self.passive_skills {
+            if !exists(key) {
+                errors.push(format!("被动技能 {}:{} 不在技能表中", key.0, key.1));
+            }
+        }
         for f in &self.form {
             for key in &f.skills {
                 if !exists(*key) {
@@ -452,7 +529,7 @@ impl CombatData {
                 }
             }
         }
-        for sc in &self.skill_combat {
+        for sc in self.skill_combat_defs() {
             let key = (sc.skill_id, sc.sub_id);
             if !exists(key) {
                 errors.push(format!(
@@ -544,7 +621,7 @@ impl CombatData {
 
     /// 按技能键取时序 overlay
     pub fn skill_combat_for(&self, skill: &Skilltype) -> Option<&SkillCombatDef> {
-        self.skill_combat.iter().find(|s| s.targets(skill))
+        self.skill_combat_defs().iter().find(|s| s.targets(skill))
     }
 
     /// 按 id 取形态
@@ -654,9 +731,12 @@ modifiers = [{ atk_xishu_add = 0.2 }]
         assert_eq!(data.form.len(), 2);
         assert!(data.form[0].initial);
         assert_eq!(data.form[0].skills, vec![(101, 0)]);
-        assert_eq!(data.skill_combat.len(), 2);
+        assert_eq!(data.skill_combat_defs().len(), 2);
         assert_eq!(
-            data.skill_combat[1].on_cast.switch_instrument.as_deref(),
+            data.skill_combat_defs()[1]
+                .on_cast
+                .switch_instrument
+                .as_deref(),
             Some("dual")
         );
         assert_eq!(data.buff.len(), 1);
@@ -688,7 +768,7 @@ modifiers = [{ atk_xishu_add = 0.2 }]
         assert_eq!(data.form_by_id("dual").unwrap().gcd_base, 1.0);
         // 覆盖字段：修改 cast_time 后 apply_overlay 生效
         let mut data2 = data.clone();
-        data2.skill_combat[0].cast_time = Some(2.5);
+        data2.skill_combat_defs_mut().unwrap()[0].cast_time = Some(2.5);
         let out = data2.apply_overlay(&skills);
         assert_eq!(out[0].cast_time, 2.5);
         assert_eq!(out[1].cast_time, 0.0);
@@ -697,9 +777,10 @@ modifiers = [{ atk_xishu_add = 0.2 }]
     #[test]
     fn rejects_duplicate_and_broken_refs() {
         let mut data = parse();
-        data.skill_combat.push(data.skill_combat[0].clone());
+        let first = data.skill_combat_defs()[0].clone();
+        data.skill_combat_defs_mut().unwrap().push(first);
         data.form[0].id = String::new();
-        data.skill_combat[0].requires_instrument = Some("nope".into());
+        data.skill_combat_defs_mut().unwrap()[0].requires_instrument = Some("nope".into());
         let err = data.validate().unwrap_err();
         assert!(err.contains("重复配置"), "{err}");
         assert!(err.contains("空 id"), "{err}");
@@ -725,12 +806,28 @@ modifiers = [{ atk_xishu_add = 0.2 }]
 
     #[test]
     fn template_file_parses() {
-        let text = include_str!("../../../../data/_template/combat.toml");
+        let text = include_str!("../../../../examples/jpcg_mowen/data/_template/combat.toml");
         let data: CombatData = toml::from_str(text).expect("模板必须能解析");
         data.validate().expect("模板必须通过结构校验");
         assert_eq!(data.meta.profession, "mowen");
         assert_eq!(data.form.len(), 1);
-        assert_eq!(data.skill_combat.len(), 1);
-        assert_eq!(data.skill_combat[0].skill_id, 14064);
+        assert_eq!(data.skill_combat_defs().len(), 1);
+        assert_eq!(data.skill_combat_defs()[0].skill_id, 14064);
+    }
+
+    #[test]
+    fn module_reference_must_be_expanded_by_application() {
+        let mut data: CombatData = toml::from_str("skill_combat = \"demo_v1\"").unwrap();
+        assert_eq!(data.module_name(), Some("demo_v1"));
+        let err = data.clone().validate().unwrap_err();
+        assert!(err.contains("demo_v1"), "{err}");
+        data.set_inline_skills(vec![SkillCombatDef {
+            skill_id: 101,
+            cast_time: Some(1.25),
+            ..Default::default()
+        }]);
+        data.validate().unwrap();
+        assert_eq!(data.skill_combat_defs()[0].cast_time, Some(1.25));
+        assert_eq!(data.module_name(), None);
     }
 }

@@ -119,7 +119,7 @@ def index_stamp(path):
 
 
 def run_case(case, core_path, combo_path):
-    live = (ROOT / "data/values/live-130.toml").read_bytes()
+    live = (ROOT / "crates/jpcg_gear/tests/fixtures/synthetic/values/live-130.toml").read_bytes()
     parsed = tomllib.loads(live.decode("utf-8"))
     coefficients = {key: parsed[key] for key in COEFFICIENT_KEYS}
     # Global mitigation is an explicit override (0 is valid), unlike denominators.

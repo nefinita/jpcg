@@ -50,6 +50,7 @@ pub(crate) fn into_core(
         base_atk_pct: req.buff.base_atk_pct,
         huixin_pct: req.buff.huixin_pct,
         huixiao_pct: req.buff.huixiao_pct,
+        pofang_dengji_pct: req.buff.pofang_dengji_pct,
         pofang_pct: req.buff.pofang_pct,
         wushi_fangyu_pct: req.buff.wushi_fangyu_pct,
         shanghai_pct: req.buff.shanghai_pct,
@@ -136,6 +137,26 @@ mod tests {
     }
 
     #[test]
+    fn direct_pofang_ten_percent_adds_102_guo() {
+        let mut req = request();
+        req.player.pofang_dengji = 400;
+        req.coefficient.pofang_xishu = 1000.0;
+        req.buff.pofang_pct = 10.0;
+        // floor(409.6) + floor(102.4) = 511，合并取整会误得 512。
+        assert_eq!(panel_stats(req).pofang_pct, 511.0 / 1024.0 * 100.0);
+    }
+
+    #[test]
+    fn rating_bonus_precedes_conversion_and_flat_bonus() {
+        let mut req = request();
+        req.player.pofang_dengji = 333;
+        req.coefficient.pofang_xishu = 1000.0;
+        req.buff.pofang_dengji_pct = 10.0;
+        req.buff.pofang_pct = 1.0;
+        assert_eq!(panel_stats(req).pofang_pct, (374.0 + 10.0) / 1024.0 * 100.0);
+    }
+
+    #[test]
     fn panel_uses_engine_quantization_and_percentage_units() {
         let mut req = request();
         req.player.huixin_dengji = 250;
@@ -172,9 +193,7 @@ mod tests {
 /// 面板展示与伤害引擎共用换算常数、破防整数精度；不在前端重算。
 pub fn panel_stats(req: CalculateRequest) -> jpcg_api::PanelStatsDTO {
     let (player, hostile, _, buff, coeff) = into_core(req);
-    let pofang = player
-        .guo_pofang_with(&coeff)
-        .saturating_add((buff.pofang_pct * 1024.0 / 100.0) as u32);
+    let pofang = player.pofang_with_buff(&coeff, &buff);
     jpcg_api::PanelStatsDTO {
         huixin_pct: (player.guo_huixin_with(&coeff) + buff.huixin_pct / 100.0) * 100.0,
         pofang_pct: pofang as f32 / 1024.0 * 100.0,

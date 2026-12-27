@@ -718,16 +718,14 @@ fn timeline_overrides_match_desktop_and_both_optimizer_paths() {
         "player":player(&c.compose(&r.loadout).unwrap()),"hostile":r.config.hostile,"xinfa":r.config.xinfa_config,
         "buff":r.config.buff,"coeff":r.config.coefficient,"value_set":r.config.value_set
     })).unwrap();
-    let before =
-        jpcg_combo::timeline_host::calculate_timeline_from_store(timeline.clone()).unwrap();
+    let before = jpcg_combo::timeline_host::calculate_timeline(timeline.clone()).unwrap();
     if let jpcg_api::TimelineActionDTO::Cast { overrides, .. } = &mut timeline.actions[1] {
         *overrides = Some(jpcg_api::StepOverrideDTO {
             base_damage_override: Some(100000.0),
             ..Default::default()
         });
     }
-    let desktop =
-        jpcg_combo::timeline_host::calculate_timeline_from_store(timeline.clone()).unwrap();
+    let desktop = jpcg_combo::timeline_host::calculate_timeline(timeline.clone()).unwrap();
     assert!(desktop.total_damage > before.total_damage);
     r.objective = Objective::Timeline {
         request: timeline,
@@ -840,8 +838,7 @@ fn joint_search_matches_reference_with_arena_haste_and_mandatory_decorations() {
         "value_set": r.config.value_set, "samples": 50_000
     }))
     .unwrap();
-    let prepared =
-        jpcg_combo::timeline_host::prepare_timeline_from_store(timeline.clone()).unwrap();
+    let prepared = jpcg_combo::timeline_host::prepare_timeline(timeline.clone()).unwrap();
     let mc = jpcg_combo::timeline_host::TimelineTemplate::new(prepared)
         .unwrap()
         .mc_input()
@@ -1075,4 +1072,57 @@ fn joint_json_session_matches_direct_engine_and_cli_stdout_is_clean() {
     let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(result["complete"], false);
     assert_eq!(result["stop_reason"], "cancelled");
+}
+
+#[cfg(feature = "engine")]
+#[test]
+fn mowen_50_weiwang_and_mingjian_armor_stack() -> Result<(), Box<dyn std::error::Error>> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/jpcg_mowen/data");
+    if std::env::var_os("JPCG_MOWEN_ARMOR_CHILD").is_none() {
+        let status = std::process::Command::new(std::env::current_exe()?)
+            .args(["--exact", "mowen_50_weiwang_and_mingjian_armor_stack"])
+            .env("JPCG_MOWEN_ARMOR_CHILD", "1")
+            .env("JPCG_DATA_DIR", &root)
+            .status()?;
+        assert!(status.success());
+        return Ok(());
+    }
+    let dir = root.join("mowen/gear");
+    let mut catalog = Catalog::load(&dir)?;
+    let mut gear: Loadout =
+        toml::from_str(&std::fs::read_to_string(dir.join("sample-loadout.toml"))?)?;
+    // 冰心头和裤子不参与计数，莫问名剑衣腰、威望手鞋各两件。
+    for slot in [Slot::Tou, Slot::Yi, Slot::Yao] {
+        select(&mut gear, slot, Source::Mingjian, Tier::Upgraded);
+    }
+    gear.choices
+        .iter_mut()
+        .find(|c| c.slot == Slot::Tou)
+        .ok_or("缺头部")?
+        .school = Some("bingxin".into());
+    let out = catalog.compose(&gear)?;
+    for id in ["weiwang-armor", "jingji-armor"] {
+        assert_eq!(out.set_counts[id], 2);
+        assert_eq!(
+            out.active_bonuses
+                .iter()
+                .filter(|b| b.set == id && b.threshold == 2)
+                .count(),
+            1
+        );
+    }
+    assert!(out.cooldowns.is_empty());
+    // 对照组仅替换两套防具的奖励，保留非零属性以满足目录校验。
+    for set in catalog.sets.iter_mut().filter(|s| s.kind == SetKind::Armor) {
+        for tier in &mut set.tiers {
+            tier.bonus2 = Stats {
+                gongji: 1,
+                ..Default::default()
+            };
+        }
+    }
+    let control = catalog.compose(&gear)?;
+    assert_eq!(out.stats.huixin, control.stats.huixin + 102);
+    assert_eq!(out.stats.pofang, control.stats.pofang + 102);
+    Ok(())
 }

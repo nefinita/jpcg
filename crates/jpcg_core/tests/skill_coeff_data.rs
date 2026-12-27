@@ -1,6 +1,6 @@
-//! 防回归：`data/mowen/shuxing.toml` 的倍率必须与截图反推的整数倍率一致。
+//! 防回归：莫问应用 `data/mowen/shuxing.toml` 的倍率必须与截图反推的整数倍率一致。
 //!
-//! 真源是 `data/skill-shots/mowen-final.json`（tooltip 反推），
+//! 真源是莫问应用 `data/skill-shots/mowen-final.json`（tooltip 反推），
 //! `scripts/apply-skill-coeff.py` 负责写回 TOML；json-to-toml 重新生成数据会覆盖，
 //! 这个测试用来在 CI 上兜底。
 
@@ -10,7 +10,7 @@ const BASE: f64 = 160.0;
 
 fn data_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../data")
+        .join("../../examples/jpcg_mowen/data")
         .join(name)
 }
 

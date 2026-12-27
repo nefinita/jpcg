@@ -2,8 +2,8 @@
 // timeline_host — 时序计算宿主入口（DTO ↔ timeline 引擎）
 //
 // 对外：
-//   - load_combat(profession)                 读 `data/{门派}/combat.toml`
-//   - load_combat_with_skills(profession)     技能池（已套 overlay）+ combat
+//   - load_combat(profession)                 读取已内联展开的通用 combat
+//   - prepare_timeline(TimelineRequestDTO)    校验并冻结前端提供的完整定义
 //   - calculate_timeline(TimelineRequestDTO)  DTO 请求 → 时间轴模拟结果 DTO
 // ============================================================================
 
@@ -19,28 +19,23 @@ use crate::timeline::{
     self, TimelineAction, TimelineEvent, TimelineEventKind, TimelineInput, TimingSkill,
 };
 
-/// 读取某门派的战斗时序 overlay（文件缺失 = 空数据）
+/// 读取已经内联展开的通用战斗时序 overlay（文件缺失 = 空数据）。
 pub fn load_combat(profession: String) -> Result<CombatDataDTO, String> {
     jpcg_core::host::combat::load_combat_data(profession)
 }
 
-/// 技能池（已套 overlay）+ 战斗时序数据（前端时间轴一次拿全）
+/// 技能池（已套 overlay）+ 战斗时序数据；模块引用必须由上层先展开。
 pub fn load_combat_bundle(profession: String) -> Result<jpcg_api::CombatBundleDTO, String> {
     let (skills, combat) = jpcg_core::host::combat::load_combat_with_skills(profession)?;
     Ok(jpcg_api::CombatBundleDTO { skills, combat })
 }
 
-/// 桌面/FFI 入口：展示 DTO 不能作为计算定义，使用本机完整数据并校验选择。
-pub fn calculate_timeline_from_store(req: TimelineRequestDTO) -> Result<TimelineResultDTO, String> {
-    calculate_timeline(prepare_timeline_from_store(req)?)
-}
-
-/// 搜索开始时冻结完整定义，候选评估只替换玩家属性，不反复读取展示 DTO。
-pub fn prepare_timeline_from_store(
-    mut req: TimelineRequestDTO,
-) -> Result<TimelineRequestDTO, String> {
-    let profession = req.xinfa.profession.clone();
-    let bundle = load_combat_bundle(profession.clone())?;
+/// 校验并冻结应用提交的完整请求，不读取或替换其中的门派定义。
+pub fn prepare_timeline(mut req: TimelineRequestDTO) -> Result<TimelineRequestDTO, String> {
+    let bundle = jpcg_api::CombatBundleDTO {
+        skills: req.skills.clone(),
+        combat: req.combat.clone().unwrap_or_default(),
+    };
     validate_selection(&bundle.combat, &req.qixue, &req.miji)?;
     validate_flags(&req.actions)?;
     // 同一格的多个效果必须一起启用，外部调用者不能只传半组。
@@ -59,11 +54,9 @@ pub fn prepare_timeline_from_store(
             }
         })
         .collect();
-    req.skills = bundle.skills;
-    let combat = load_combat(profession)?;
-    req.forms = combat.form.clone();
-    req.timed_buffs = combat.buff.clone();
-    req.combat = Some(combat);
+    req.forms = bundle.combat.form.clone();
+    req.timed_buffs = bundle.combat.buff.clone();
+    validate_triggers(&req)?;
     Ok(req)
 }
 
@@ -146,8 +139,37 @@ fn validate_selection(
     Ok(())
 }
 
+fn validate_triggers(req: &TimelineRequestDTO) -> Result<(), String> {
+    if let Some(data) = &req.combat {
+        for q in &data.qixue {
+            if req.qixue.contains(&q.id)
+                && let Some(dep) = &q.requires_qixue
+                && !req.qixue.contains(dep)
+            {
+                let name = data
+                    .qixue
+                    .iter()
+                    .find(|d| d.id == *dep)
+                    .map_or(dep.as_str(), |d| d.name.as_str());
+                return Err(format!("{}需要先激活{}", q.name, name));
+            }
+        }
+        for action in &req.actions {
+            if let TimelineActionDTO::Cast {
+                skill_id, sub_id, ..
+            } = action
+                && data.passive_skills.contains(&(*skill_id, *sub_id))
+            {
+                return Err("奇穴附伤只能由对应招式触发".into());
+            }
+        }
+    }
+    Ok(())
+}
+
 /// 组装时间轴输入（DTO → 引擎输入），供模拟与批量 MC 共用。
 pub fn build_timeline_input(req: TimelineRequestDTO) -> Result<timeline::TimelineInput, String> {
+    validate_triggers(&req)?;
     let (player, hostile, xinfa, buff, coeff) = super::host::into_core(
         req.player,
         req.hostile,
@@ -230,11 +252,14 @@ pub fn build_timeline_input(req: TimelineRequestDTO) -> Result<timeline::Timelin
     } else {
         req.forms.into_iter().map(FormDef::from).collect()
     };
-    let timed_buffs: Vec<TimedBuffDef> = req
-        .timed_buffs
-        .into_iter()
-        .map(TimedBuffDef::from)
-        .collect();
+    let timed_buffs: Vec<TimedBuffDef> = if req.timed_buffs.is_empty() {
+        combat.as_ref().map(|c| c.buff.clone()).unwrap_or_default()
+    } else {
+        req.timed_buffs
+            .into_iter()
+            .map(TimedBuffDef::from)
+            .collect()
+    };
     let actions: Vec<TimelineAction> = req
         .actions
         .into_iter()
@@ -299,6 +324,7 @@ pub fn build_timeline_input(req: TimelineRequestDTO) -> Result<timeline::Timelin
         initial_qifeng: req.initial_qifeng,
         timed_buffs,
         active_qixue: combat_qixue_names,
+        techniques: req.techniques,
         hooks,
         actions,
         window,
@@ -309,7 +335,7 @@ pub fn build_timeline_input(req: TimelineRequestDTO) -> Result<timeline::Timelin
 
 /// 时间轴模拟（DTO 请求 → 结果 DTO）
 pub fn calculate_timeline(req: TimelineRequestDTO) -> Result<TimelineResultDTO, String> {
-    calculate_timeline_with_cooldowns(req, &[])
+    calculate_timeline_with_cooldowns(prepare_timeline(req)?, &[])
 }
 
 /// 装备 CD 调整在 overlay/秘籍/奇穴之后应用，供基线和批量搜索共用。
@@ -319,7 +345,7 @@ pub fn calculate_timeline_with_cooldowns(
 ) -> Result<TimelineResultDTO, String> {
     let mut input = build_timeline_input(req)?;
     apply_cooldowns(&mut input, adjustments)?;
-    Ok(TimelineResultDTO::from(timeline::simulate(&input)))
+    Ok(TimelineResultDTO::from(simulate_input(&input)?))
 }
 
 fn apply_cooldowns(
@@ -404,18 +430,28 @@ pub fn timeline_mc_input(req: TimelineRequestDTO) -> Result<TimelineMcInput, Str
     mc_input_from_input(&build_timeline_input(req)?)
 }
 
+fn simulate_input(input: &timeline::TimelineInput) -> Result<timeline::TimelineResult, String> {
+    crate::runtime::clear_error();
+    let result = timeline::simulate(input);
+    if let Some(error) = crate::runtime::take_error() {
+        return Err(error);
+    }
+    Ok(result)
+}
+
 fn mc_input_from_input(input: &timeline::TimelineInput) -> Result<TimelineMcInput, String> {
     let hp0 = if input.hostile.max_hp > 0 {
         input.hostile.max_hp as f64
     } else {
         input.hostile.target_hp as f64
     };
-    let result = timeline::simulate(input);
+    let result = simulate_input(input)?;
     let mut timed: Vec<(f32, crate::kill_mc::McEvent)> = Vec::new();
     for e in &result.visible_events {
         let (time, dice) = match &e.kind {
             TimelineEventKind::Cast { hit_time, dice, .. } => (*hit_time, *dice),
-            TimelineEventKind::ChannelTick { dice, .. } => (e.time, *dice),
+            TimelineEventKind::AdditionalHit { dice, .. }
+            | TimelineEventKind::ChannelTick { dice, .. } => (e.time, *dice),
             TimelineEventKind::DotTick { dice, .. } => (e.time, *dice),
             _ => continue,
         };
@@ -509,7 +545,8 @@ impl From<timeline::TimelineResult> for TimelineResultDTO {
 fn event_damage(kind: &TimelineEventKind) -> f64 {
     match kind {
         TimelineEventKind::Cast { damage, .. } => *damage as f64,
-        TimelineEventKind::ChannelTick { damage, .. } => *damage as f64,
+        TimelineEventKind::AdditionalHit { damage, .. }
+        | TimelineEventKind::ChannelTick { damage, .. } => *damage as f64,
         TimelineEventKind::DotTick { damage, .. } => *damage as f64,
         _ => 0.0,
     }
@@ -535,6 +572,9 @@ fn event_to_dto(e: TimelineEvent) -> TimelineEventDTO {
                 gcd_secs,
                 gcd_ready_at,
             },
+            TimelineEventKind::AdditionalHit {
+                skill_name, damage, ..
+            } => TimelineEventKindDTO::AdditionalHit { skill_name, damage },
             TimelineEventKind::ChannelTick {
                 skill_name,
                 index,
@@ -596,6 +636,7 @@ mod tests {
             timed_buffs: Vec::new(),
             qixue: Vec::new(),
             miji: Vec::new(),
+            techniques: Vec::new(),
             actions: vec![
                 TimelineActionDTO::Cast {
                     skill_id: 1,

@@ -155,7 +155,7 @@ fn dispatch(method: &str, request: &str) -> Result<String, String> {
         "calculate_timeline" => {
             let req: jpcg_api::TimelineRequestDTO =
                 serde_json::from_str(request).map_err(|e| format!("请求解析失败: {}", e))?;
-            let out = crate::timeline_host::calculate_timeline_from_store(req)?;
+            let out = crate::timeline_host::calculate_timeline(req)?;
             serde_json::to_string(&out).map_err(|e| format!("响应序列化失败: {}", e))
         }
         _ => Err(format!("未知方法: {}", method)),
@@ -362,8 +362,8 @@ mod tests {
         let out = call("calculate_timeline", req);
         assert!(out.contains("window_dps"), "应返回窗口 DPS: {}", out);
         assert!(
-            out.contains("\"skipped_actions\":2"),
-            "客户端伪造技能不能参与计算: {}",
+            out.contains("\"skipped_actions\":0"),
+            "FFI 应直接计算应用提交的完整定义: {}",
             out
         );
         assert!(out.contains("total_damage"));

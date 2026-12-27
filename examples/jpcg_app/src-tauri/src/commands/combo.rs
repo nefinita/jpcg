@@ -137,7 +137,7 @@ pub fn calculate_timeline_cmd(req: TimelineRequestDTO) -> Result<TimelineResultD
 
 #[cfg(feature = "static")]
 fn calculate_timeline_impl(req: TimelineRequestDTO) -> Result<TimelineResultDTO, String> {
-    jpcg_combo::timeline_host::calculate_timeline_from_store(req)
+    jpcg_combo::timeline_host::calculate_timeline(req)
 }
 
 #[cfg(feature = "dynamic")]
