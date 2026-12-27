@@ -88,7 +88,7 @@ pub(crate) fn load_config_from(dirs: &[PathBuf], profession: &str) -> TomlConfig
 }
 
 /// 严格读取首个存在的文件；损坏或不可读的高优先级文件不得被低优先级文件遮盖。
-fn read_config_strict_paths(
+pub(crate) fn read_config_strict_paths(
     paths: &[PathBuf],
     profession: &str,
 ) -> Result<Option<TomlConfig>, String> {
@@ -169,7 +169,14 @@ fn validate_attribute_rules(config: &TomlConfig) -> Result<(), String> {
 /// 值集与请求是否一致由调用的配装层校验。
 pub fn load_attribute_rules(profession: &str) -> Result<jpcg_api::AttributeRules, String> {
     let paths = super::paths::shuxing_file_paths(profession)?;
-    let mut config = read_config_strict_paths(&paths, profession)?
+    load_attribute_rules_from_paths(&paths, profession)
+}
+
+pub(super) fn load_attribute_rules_from_paths(
+    paths: &[PathBuf],
+    profession: &str,
+) -> Result<jpcg_api::AttributeRules, String> {
+    let mut config = read_config_strict_paths(paths, profession)?
         .ok_or_else(|| format!("找不到心法 {profession} 的 TOML 配置"))?;
     validate_attribute_rules(&config)?;
     config
@@ -187,13 +194,7 @@ pub(crate) fn load_attribute_rules_from(
         .iter()
         .map(|dir| dir.join(format!("{profession}.toml")))
         .collect();
-    let mut config = read_config_strict_paths(&paths, profession)?
-        .ok_or_else(|| format!("找不到心法 {profession} 的 TOML 配置"))?;
-    validate_attribute_rules(&config)?;
-    config
-        .attributes
-        .take()
-        .ok_or("心法 TOML 缺少 [attributes] 规则表".into())
+    load_attribute_rules_from_paths(&paths, profession)
 }
 
 /// 保存技能配置到可写数据根的职业目录。旧编辑器没有 attributes 字段时保留当前优先配置中的规则。
