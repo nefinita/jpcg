@@ -1,5 +1,6 @@
 """用小型资产测试两个通道的相对路径、运行数据过滤及缺库/损坏检测。"""
 
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -10,8 +11,8 @@ tools = Path(sys.argv[1] if len(sys.argv) > 1 else "target/debug").resolve()
 script = root / "scripts/release-assets.py"
 
 
-def run(*args, reject=None):
-    proc = subprocess.run(args, cwd=work, capture_output=True, text=True)
+def run(*args, reject=None, env=None):
+    proc = subprocess.run(args, cwd=work, capture_output=True, encoding="utf-8", env=env)
     if reject:
         if not proc.returncode or reject not in proc.stderr:
             raise RuntimeError(f"预期拒绝 {reject}，实际 {proc.stderr}")
@@ -55,13 +56,15 @@ with tempfile.TemporaryDirectory() as tmp:
         installer = output / f"JPCG-{platform}{package}"
         installer.write_bytes(b"package")
         command = [sys.executable, script, "check-platform", output, platform]
-        run(*command)
+        # 模拟英文 Windows runner 的重定向输出，成功信息和异常都包含中文。
+        console = dict(os.environ, PYTHONIOENCODING="cp1252") if platform.startswith("windows") else None
+        run(*command, env=console)
         extra = output / "test.png"
         extra.write_bytes(b"unrelated")
         run(*command, reject="test.png")
         extra.unlink()
         installer.write_bytes(b"")
-        run(*command, reject="不是有效文件")
+        run(*command, reject="不是有效文件", env=console)
         installer.unlink()
         run(*command, reject=installer.name)
     for channel, tag, folder in (("beta", "v2.2.0-beta.2", "JPCG_beta"),

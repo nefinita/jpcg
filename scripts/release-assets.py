@@ -4,6 +4,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import shutil
+import sys
 import tomllib
 
 
@@ -102,6 +103,9 @@ def verify(stage, channel, tag, source):
 
 
 if __name__ == "__main__":
+    # Windows runner 捕获输出时可能默认使用 cp1252，GitHub Actions 日志统一用 UTF-8。
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("stage-data").add_argument("dest", type=Path)

@@ -1,6 +1,6 @@
 //! 门派扫描只负责发现 ID。展示与计算按同一候选顺序读取首个存在的文件。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use super::{
@@ -29,7 +29,6 @@ fn list_from_roots(roots: &[PathBuf]) -> Vec<XinfaSummary> {
         .into_iter()
         .map(|(id, _)| id)
         .collect();
-    let mut aliases = BTreeMap::new();
     for root in roots {
         let Ok(entries) = std::fs::read_dir(root.join("shuxing")) else {
             continue;
@@ -43,13 +42,9 @@ fn list_from_roots(roots: &[PathBuf]) -> Vec<XinfaSummary> {
             else {
                 continue;
             };
-            let key = stem.split('_').next().unwrap_or(stem);
-            if paths::validate_profession(key).is_err() {
-                continue;
-            }
-            ids.insert(key.to_owned());
-            if key != stem {
-                aliases.entry(stem.to_owned()).or_insert(path);
+            // 旧布局也按完整文件名读取，避免凭空生成不可加载的前缀 ID。
+            if !stem.starts_with('_') && paths::validate_profession(stem).is_ok() {
+                ids.insert(stem.to_owned());
             }
         }
     }
@@ -63,15 +58,7 @@ fn list_from_roots(roots: &[PathBuf]) -> Vec<XinfaSummary> {
                     crate::log::error(&error);
                     None
                 }
-                // 仅无精确文件时保留旧布局按前缀聚合历史版本的行为。
-                Ok(None) => aliases
-                    .iter()
-                    .filter(|(stem, _)| stem.split('_').next() == Some(id.as_str()))
-                    .filter_map(|(_, path)| {
-                        let text = std::fs::read_to_string(path).ok()?;
-                        Some(summary(id.clone(), toml::from_str(&text).ok()?))
-                    })
-                    .max_by_key(|s| (s.version.level, s.version.season, s.version.modified)),
+                Ok(None) => None,
             }
         })
         .collect()
@@ -164,26 +151,6 @@ mod tests {
             "莫问新布局"
         );
         let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn legacy_versions_do_not_mask_an_exact_file() -> std::io::Result<()> {
-        let root = tmp("aliases");
-        let legacy = root.join("shuxing");
-        std::fs::create_dir(&legacy)?;
-        let roots = std::slice::from_ref(&root);
-        for level in [50, 130] {
-            std::fs::write(
-                legacy.join(format!("demo_{level}.toml")),
-                format!("[version]\nlevel = {level}\n"),
-            )?;
-        }
-        assert_eq!(list_from_roots(roots)[0].version.level, 130);
-        std::fs::write(legacy.join("demo.toml"), "[version]\nlevel = 50\n")?;
-        assert_eq!(list_from_roots(roots)[0].version.level, 50);
-        std::fs::write(legacy.join("demo.toml"), "[invalid")?;
-        assert!(list_from_roots(roots).is_empty());
-        std::fs::remove_dir_all(root)
     }
 
     #[test]
