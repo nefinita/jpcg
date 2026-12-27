@@ -80,6 +80,20 @@ jobs:
           cargo test --workspace
           cargo test -p jpcg_app --lib --no-default-features --features dynamic
 
+      - name: 验证自研心法接入示例
+        run: |
+          demo=$(mktemp -d)
+          cp -R data/values docs/examples/community/demo "$demo/"
+          JPCG_DATA_DIR="$demo" cargo run --locked -p jpcg_combo --example check_profession -- demo live-50 900001 0
+          if JPCG_DATA_DIR="$demo" target/debug/examples/check_profession demo live-130; then
+            echo "不应接受跨等级值集"
+            exit 1
+          fi
+          if JPCG_DATA_DIR="$demo" target/debug/examples/check_profession demo live-50 12345 0; then
+            echo "不应接受不存在的技能"
+            exit 1
+          fi
+
       - name: 双 cdylib 数值快照修复回归
         run: |
           cargo build -p jpcg_core -p jpcg_combo -p jpcg_gear

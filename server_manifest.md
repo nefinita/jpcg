@@ -24,7 +24,7 @@
 
 ## 部署 stage 目录结构（`deploy-gen` 输出）
 
-`release.yml` 的 package job 以 GitHub Release 资产为输入调 `deploy-gen` 生成可直接落位的 stage：
+`release.yml` 的 package job 汇总本次构建的三平台产物后调 `deploy-gen` 生成可直接落位的 stage：
 
 ### 稳定版（版本目录式）
 
@@ -36,15 +36,16 @@ JPCG/
     ├── jpcg-app-macos-aarch64       # macOS aarch64（Apple Silicon，单架构）
     ├── jpcg-app-linux-x86_64        # Linux x86_64
     ├── jpcg-app-windows-x86_64.exe  # Windows x86_64
-    ├── modules/                     # 模块 dll（三平台合并，9 个）
+    ├── modules/                     # 模块 dll（三平台合并，15 个）
     │   ├── modules_manifest.toml
-    │   ├── libjpcg_{core,update,const}.dylib
-    │   ├── libjpcg_{core,update,const}.so
-    │   └── jpcg_{core,update,const}.dll
+    │   ├── libjpcg_{core,combo,gear,update,const}.dylib
+    │   ├── libjpcg_{core,combo,gear,update,const}.so
+    │   └── jpcg_{core,combo,gear,update,const}.dll
     └── data/                        # 数据文件（目录名 = data_version）
         ├── data_manifest.toml
-        ├── readme.md
-        ├── shuxing/*.toml
+        ├── <profession>/shuxing.toml
+        ├── <profession>/combat.toml
+        ├── <profession>/gear/*.toml
         └── values/*.toml
 ```
 
@@ -63,10 +64,10 @@ JPCG_beta/
 ├── jpcg-app-windows-x86_64.exe
 ├── modules/
 │   ├── modules_manifest.toml
-│   └── ...（三平台 dll ×9）
+│   └── ...（三平台 dll ×15）
 └── data/
     ├── data_manifest.toml
-    └── ...（shuxing/、values/ 等清单列出的文件）
+    └── ...（各心法目录及 values/ 下清单列出的运行数据）
 ```
 
 > 文件名/清单 `os`+`arch` 与客户端 `std::env::consts::{OS, ARCH}` 严格一致
@@ -143,7 +144,7 @@ cp target/debug/jpcg_updater \
 data_version = "v2.1.0"
 
 [[files]]
-path = "shuxing/mowen.toml"
+path = "mowen/shuxing.toml"
 hash = "sha256hex值"
 hash_type = "SHA256"
 
@@ -153,9 +154,9 @@ hash = "sha256hex值"
 hash_type = "SHA256"
 ```
 
-- 清单当前覆盖 `readme.md`、`data/shuxing/*.toml`、`data/values/*.toml`
+- 发布流程先用 `scripts/release-assets.py stage-data` 整理运行目录，再交给 `manifest-gen` 递归生成清单。只包含心法属性、战斗时序、配装与值集 TOML。
 - 客户端按 hash 差量下载；stable 存 `{data_version}/data/`，beta 存 `data/`
-- 数据版本（`data_version`）用于数据更新判断；shuxing 文件内另有 `[version]={level,season,modified}`
+- 数据版本（`data_version`）用于数据更新判断；shuxing 文件内另有 `[version]` 记录等级、赛季（若适用）与修改日期
 
 ## 模块库（dll）增量更新（B 模式 / 动态模式）
 

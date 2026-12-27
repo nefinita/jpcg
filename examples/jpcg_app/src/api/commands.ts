@@ -83,6 +83,7 @@ export async function saveConfig(config: Record<string, unknown>): Promise<void>
       atk_up: Number(xinfa.atk_up) || 0,
       pofang_up: Number(xinfa.pofang_up) || 0,
       huixin_up: Number(xinfa.huixin_up) || 0,
+      gcd_base: Number(xinfa.gcd_base) || 0,
     },
     buff: {
       base_atk_pct: Number(buff.base_atk_pct) || 0,
@@ -300,6 +301,10 @@ function _sanitizeNumbers(obj: Record<string, unknown>): Record<string, unknown>
 async function mockResponse(command: string, args?: Record<string, unknown>): Promise<unknown> {
   await new Promise((r) => setTimeout(r, 200));
   switch (command) {
+    case "list_compute_backends":
+      return [{ id: "cpu", kind: "cpu", label: "CPU（浏览器演示）", detail: "非桌面环境", available: true }];
+    case "cancel_gear_optimize":
+      return null;
     case "panel_stats":
       // 浏览器仅演示固定结果，不能以 JS 实现另一套属性公式。
       return { huixin_pct: 30, pofang_pct: 45, jianshang_pct: 0 };
@@ -393,7 +398,11 @@ async function mockResponse(command: string, args?: Record<string, unknown>): Pr
       return {
         skills: await mockResponse("load_skill_pool", args),
         combat: {
-          meta: { profession, version: "mock", note: "浏览器预览数据", miji_per_skill_cap: 4, mixed_qixue_cap: 3, mixed_slot_from: 7 },
+          meta: {
+            profession, version: "mock", note: "浏览器预览数据",
+            qifeng_names: { yangchun: "阳春白雪", gaoshan: "高山流水", pingsha: "平沙落雁" },
+            miji_per_skill_cap: 4, mixed_qixue_cap: 3, mixed_slot_from: 7,
+          },
           form: forms,
           qifeng: ["yangchun", "gaoshan", "pingsha"],
           skill_combat: [
@@ -495,7 +504,7 @@ async function mockResponse(command: string, args?: Record<string, unknown>): Pr
         }
         t += skill?.cast_time ?? 1.5;
       }
-      // 浏览器预览：补一条器形切换与一条曲风切换事件，便于检查视觉
+      // 浏览器预览：补一条器形切换与一条形态切换事件，便于检查视觉
       if (events.length >= 2) {
         events.splice(1, 0, {
           time: events[0].time,
@@ -526,7 +535,7 @@ async function mockResponse(command: string, args?: Record<string, unknown>): Pr
           legal: time != null,
           instrument: initialInstrument,
           qifeng: initialQifeng,
-          skipped_reason: time == null ? "当前器形/曲风不满足技能要求" : "",
+          skipped_reason: time == null ? "当前器形/形态不满足技能要求" : "",
           required_instrument: def?.requires_instrument ?? null,
           required_qifeng: def?.requires_qifeng ?? null,
           switches: [] as TimelineStepSwitchDTO[],
@@ -624,8 +633,8 @@ async function mockResponse(command: string, args?: Record<string, unknown>): Pr
     }
     case "check_update":
       return {
-        current_app_version: "v2.2.0-beta.1",
-        latest_app_version: "v2.2.0-beta.1",
+        current_app_version: "v2.2.0-beta.2",
+        latest_app_version: "v2.2.0-beta.2",
         has_app_update: false,
         current_data_version: null,
         latest_data_version: null,
@@ -637,11 +646,11 @@ async function mockResponse(command: string, args?: Record<string, unknown>): Pr
       };
     case "get_module_versions":
       return {
-        core: "2.2.0-beta.1",
-        update: "2.2.0-beta.1",
+        core: "2.2.0-beta.2",
+        update: "2.2.0-beta.2",
         const: "130.3.20260602",
-        combo: "2.2.0-beta.1",
-        app: "2.2.0-beta.1",
+        combo: "2.2.0-beta.2",
+        app: "2.2.0-beta.2",
       };
     case "perform_app_update":
       return "重启中...（模拟）";
@@ -656,9 +665,14 @@ async function mockResponse(command: string, args?: Record<string, unknown>): Pr
 
 // 桌面配装入口：失败必须显示，浏览器不伪造 Rust 合成或 TOML 解析。
 // 旧版本存档可能带已删除字段（如 sockets）；统一在这里剔除，避免后端 deny_unknown_fields 拒绝。
-export async function gearCatalog(): Promise<import("../types/gear").GearCatalog> {
+export async function gearCatalog(profession: string): Promise<import("../types/gear").GearCatalog> {
   if (!isTauri()) throw new Error("配装模板需要桌面应用；可切换手动属性模式");
-  return invoke("gear_catalog");
+  return invoke("gear_catalog", { profession });
+}
+/** 默认配装与旧配装修复由 Rust 决定；前端只提交当前职业和已有状态。 */
+export async function prepareGearLoadout(profession: string, loadout?: import("../types/gear").GearLoadout | null): Promise<import("../types/gear").GearLoadout> {
+  if (!isTauri()) throw new Error("配装初始化需要桌面应用");
+  return invoke("prepare_gear_loadout", { profession, loadout: loadout ? sanitizeGearLoadout(loadout) : null });
 }
 export async function composeGear(loadout: import("../types/gear").GearLoadout): Promise<import("../types/gear").GearComposition> {
   if (!isTauri()) throw new Error("配装合成需要桌面应用");
@@ -676,6 +690,15 @@ export async function importGear(toml: string): Promise<import("../types/gear").
 export async function optimizeGear(request: import("../types/gear").GearOptimizeRequest): Promise<import("../types/gear").GearOptimizeResult> {
   if (!isTauri()) throw new Error("配装调优需要桌面应用");
   return invoke("optimize_gear", { request: { ...request, loadout: sanitizeGearLoadout(request.loadout) } });
+}
+
+/** 列举本机可用计算平台（CPU / wgpu 适配器）。 */
+export async function listComputeBackends(): Promise<import("../types/gear").ComputeBackend[]> {
+  return invoke("list_compute_backends");
+}
+/** 停止当前正在进行的配装调优。 */
+export async function cancelGearOptimize(): Promise<void> {
+  return invoke("cancel_gear_optimize");
 }
 
 export async function panelStats(req: CalculateRequest): Promise<PanelStatsDTO> {
