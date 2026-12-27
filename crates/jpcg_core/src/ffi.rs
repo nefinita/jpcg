@@ -143,6 +143,15 @@ unsafe fn cstr_to_string(ptr: *const c_char) -> Option<String> {
 /// 业务方法分发：method + request_json → response_json
 fn dispatch(method: &str, request: &str) -> Result<String, String> {
     match method {
+        "player_attribute_capabilities" => {
+            Ok(crate::host::calc::player_attribute_capabilities().to_string())
+        }
+        "panel_stats" => {
+            let req: jpcg_api::CalculateRequest =
+                serde_json::from_str(request).map_err(|e| format!("请求解析失败: {e}"))?;
+            serde_json::to_string(&crate::host::calc::panel_stats(req))
+                .map_err(|e| format!("响应序列化失败: {e}"))
+        }
         "calculate" => {
             let req: jpcg_api::CalculateRequest =
                 serde_json::from_str(request).map_err(|e| format!("请求解析失败: {}", e))?;
@@ -170,14 +179,14 @@ fn dispatch(method: &str, request: &str) -> Result<String, String> {
             }
             let req: SaveConfigReq =
                 serde_json::from_str(request).map_err(|e| format!("请求解析失败: {}", e))?;
-            crate::host::config::save_config(
+            crate::host::config::try_save_config(
                 req.player,
                 req.hostile,
                 req.xinfa,
                 req.buff,
                 req.coefficient,
                 req.value_set,
-            );
+            )?;
             serde_json::to_string(&serde_json::Value::Null)
                 .map_err(|e| format!("响应序列化失败: {}", e))
         }
@@ -454,6 +463,69 @@ mod ffi_tests {
 
     fn cstring(s: &str) -> CString {
         CString::new(s).unwrap()
+    }
+
+    #[test]
+    fn save_config_reports_write_failure_through_ffi() {
+        const CHILD: &str = "JPCG_SAVE_CONFIG_TEST_CHILD";
+        const COMPLETED: &str = "JPCG_SAVE_CONFIG_CHILD_ASSERTIONS_PASSED";
+        if std::env::var_os(CHILD).is_none() {
+            let path = std::env::temp_dir().join(format!(
+                "jpcg-save-config-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            std::fs::create_dir(&path).unwrap();
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .current_dir(&path)
+                .env(CHILD, "1")
+                .args([
+                    "--exact",
+                    "ffi::ffi_tests::save_config_reports_write_failure_through_ffi",
+                    "--nocapture",
+                ])
+                .output();
+            std::fs::remove_dir_all(path).unwrap();
+            let output = output.unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(output.status.success(), "{stdout}\n{stderr}");
+            // libtest can exit successfully even if --exact matched zero tests.
+            assert!(
+                stdout.contains(COMPLETED),
+                "save-config child did not complete its assertions:\n{stdout}\n{stderr}"
+            );
+            return;
+        }
+
+        let _guard = ffi_guard();
+        let req = serde_json::json!({
+            "player": jpcg_api::PlayerConfigDTO::default(),
+            "hostile": jpcg_api::HostileConfigDTO::default(),
+            "xinfa": jpcg_api::XinfaConfigDTO::default(),
+        })
+        .to_string();
+        std::fs::create_dir("saved_config.toml").unwrap();
+        let err = unsafe { call_owned("save_config", &req) }.unwrap_err();
+        assert!(err.contains("保存配置到文件失败"), "{err}");
+        std::fs::remove_dir("saved_config.toml").unwrap();
+        assert_eq!(unsafe { call_owned("save_config", &req) }.unwrap(), "null");
+        assert!(std::path::Path::new("saved_config.toml").is_file());
+        println!("{COMPLETED}");
+    }
+
+    #[test]
+    fn converted_attack_capability_is_available_through_ffi() {
+        let _g = ffi_guard();
+        let output = unsafe { call_owned("player_attribute_capabilities", "{}") }.unwrap();
+        let output: Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(
+            output["supported"],
+            serde_json::json!(["converted_attack_v1"])
+        );
     }
 
     #[test]

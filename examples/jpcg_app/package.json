@@ -1,7 +1,7 @@
 {
   "name": "jpcg-app",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
   "license": "GPL-3.0",
   "scripts": {
@@ -13,18 +13,21 @@
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "recharts": "^3.8.1"
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
-    "@tauri-apps/api": "^2.5.0",
-    "@tauri-apps/cli": "^2.5.0",
-    "@types/react": "^19.1.2",
-    "@types/react-dom": "^19.1.2",
-    "@vitejs/plugin-react": "^4.4.1",
-    "jsdom": "^26.1.0",
-    "typescript": "~5.7.2",
-    "vite": "^6.3.5",
-    "vitest": "^3.2.7"
+    "@tauri-apps/api": "~2.12.5",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }

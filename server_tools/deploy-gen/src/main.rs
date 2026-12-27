@@ -5,7 +5,7 @@
 //       data_manifest.toml + channel.txt）、仓库 data 目录、版本号、通道
 // 输出：可直接 push 到服务器 downloads 根的 stage 目录：
 //   beta  : stage/JPCG_beta/{update.toml, manifest.toml, 二进制,
-//           modules/{dll×9, modules_manifest.toml}, data/{data_manifest.toml, 数据}}
+//           modules/{dll×15, modules_manifest.toml}, data/{data_manifest.toml, 数据}}
 //   stable: stage/JPCG/update.toml +
 //           stage/JPCG/{version}/{manifest.toml, 二进制, modules/}
 //           stage/JPCG/{data_version}/data/{data_manifest.toml, 数据}
@@ -67,7 +67,7 @@ const APP_BINS: [(&str, &str, &str); 3] = [
 
 // 各平台 dll 文件名（三平台合并；客户端按扩展名取本平台）。
 // mac 仅 aarch64 单架构，故 dylib 无同名冲突
-const MODULES: [&str; 9] = [
+const MODULES: [&str; 15] = [
     "libjpcg_core.dylib",
     "libjpcg_update.dylib",
     "libjpcg_const.dylib",
@@ -77,6 +77,12 @@ const MODULES: [&str; 9] = [
     "jpcg_core.dll",
     "jpcg_update.dll",
     "jpcg_const.dll",
+    "libjpcg_gear.dylib",
+    "libjpcg_gear.so",
+    "jpcg_gear.dll",
+    "libjpcg_combo.dylib",
+    "libjpcg_combo.so",
+    "jpcg_combo.dll",
 ];
 
 fn sha256_hex(path: &Path) -> String {
@@ -165,8 +171,8 @@ fn main() {
         root = stage.join("JPCG");
         let vdir = root.join(format!("v{ver}"));
         fs::create_dir_all(vdir.join("modules")).expect("mkdir modules");
-        data_rel = root.join(&data_version).join("data");
-        fs::create_dir_all(&data_rel).expect("mkdir data");
+        data_rel = Path::new(&data_version).join("data");
+        fs::create_dir_all(root.join(&data_rel)).expect("mkdir data");
         // 版本目录内含 manifest + 二进制 + modules
         for (name, _, _) in APP_BINS {
             copy_asset(&assets.join(name), &vdir.join(name));
