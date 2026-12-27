@@ -82,32 +82,33 @@ jobs:
       - name: 收集平台独有产物
         shell: bash
         run: |
-          mkdir -p assets
+          mkdir release-assets
           platform=${{ matrix.os }}-${{ matrix.arch }}
           suffix=''
           prefix=lib
           if [[ "$RUNNER_OS" == Windows ]]; then suffix='.exe'; prefix=''; fi
           for lib in core combo gear update const; do
-            cp "target/release/${prefix}jpcg_$lib.${{ matrix.ext }}" assets/
+            cp "target/release/${prefix}jpcg_$lib.${{ matrix.ext }}" release-assets/
           done
-          cp "target/release/jpcg_app$suffix" "assets/jpcg-app-$platform$suffix"
-          cp "target/release/jpcg_updater$suffix" "assets/jpcg_updater-$platform$suffix"
+          cp "target/release/jpcg_app$suffix" "release-assets/jpcg-app-$platform$suffix"
+          cp "target/release/jpcg_updater$suffix" "release-assets/jpcg_updater-$platform$suffix"
           case "$RUNNER_OS" in
-            Windows) cp target/release/bundle/nsis/*-setup.exe "assets/JPCG-$platform-setup.exe" ;;
+            Windows) cp target/release/bundle/nsis/*-setup.exe "release-assets/JPCG-$platform-setup.exe" ;;
             macOS)
               app=(target/release/bundle/macos/*.app)
               diff -qr runtime-data "${app[0]}/Contents/Resources/data"
-              ditto -c -k --keepParent "${app[0]}" "assets/JPCG-$platform.zip" ;;
+              ditto -c -k --keepParent "${app[0]}" "release-assets/JPCG-$platform.zip" ;;
             Linux)
               mkdir JPCG
               cp target/release/{jpcg_app,jpcg_updater} JPCG/
               cp -R runtime-data JPCG/data
-              tar -czf "assets/JPCG-$platform.tar.gz" JPCG ;;
+              tar -czf "release-assets/JPCG-$platform.tar.gz" JPCG ;;
           esac
+          python scripts/release-assets.py check-platform release-assets "$platform"
       - uses: actions/upload-artifact@v4
         with:
           name: binaries-${{ matrix.os }}
-          path: assets/
+          path: release-assets/
           if-no-files-found: error
           retention-days: 7
 
@@ -122,10 +123,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 创建空的汇总目录
+        run: mkdir release-assets
       - uses: actions/download-artifact@v4
         with:
           pattern: binaries-*
-          path: assets
+          path: release-assets
           merge-multiple: true
       - name: 汇总数据与模块，校验版本和哈希
         run: |
@@ -143,21 +146,21 @@ jobs:
             [[ "$GITHUB_HEAD_REF" == "prep/${tag#v}" ]]
             [[ "$GITHUB_BASE_REF:$channel" == beta:beta || "$GITHUB_BASE_REF:$channel" == release:stable ]]
           fi
-          echo "$channel" > assets/channel.txt
+          echo "$channel" > release-assets/channel.txt
           python scripts/release-assets.py stage-data runtime-data
-          cargo run --locked -p manifest-gen -- --version "$tag" --data-dir runtime-data --output assets/data_manifest.toml
+          cargo run --locked -p manifest-gen -- --version "$tag" --data-dir runtime-data --output release-assets/data_manifest.toml
           cargo run --locked -p deploy-gen -- --channel "$channel" --version "$tag" \
-            --assets-dir assets --data-dir runtime-data --output stage
+            --assets-dir release-assets --data-dir runtime-data --output stage
           python scripts/test-release-assets.py
           python scripts/release-assets.py verify stage "$channel" "$tag"
-          cp "$base/modules/modules_manifest.toml" assets/
+          cp "$base/modules/modules_manifest.toml" release-assets/
           tgz="jpcg-$channel-$tag.tgz"
-          tar -C stage -czf "assets/$tgz" .
-          (cd assets && sha256sum "$tgz" > "$tgz.sha256")
+          tar -C stage -czf "release-assets/$tgz" .
+          (cd release-assets && sha256sum "$tgz" > "$tgz.sha256")
       - uses: actions/upload-artifact@v4
         with:
           name: release-candidate
-          path: assets/
+          path: release-assets/
           if-no-files-found: error
           retention-days: 7
 
@@ -172,8 +175,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: release-candidate
-          path: assets
+          path: release-assets
       - uses: softprops/action-gh-release@v2
         with:
-          files: assets/*
+          files: release-assets/*
           fail_on_unmatched_files: true
