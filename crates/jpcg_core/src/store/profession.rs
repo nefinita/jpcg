@@ -1,84 +1,65 @@
-// ============================================================================
-// profession — 门派列表扫描
-// 扫描 data_dirs()（多目录合并：安装版用户覆盖优先，其后随包资源），
-// 同文件名先出现者优先，按前缀分组，每组取赛季版本最新的一份。
-// ============================================================================
+//! 门派扫描只负责发现 ID。展示与计算按同一候选顺序读取首个存在的文件。
 
-use std::collections::HashMap;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+use super::{
+    paths,
+    toml::{TomlConfig, read_config_strict_paths},
+};
 use crate::type_set::xinfa::XinfaSummary;
 
-use super::toml::TomlConfig;
-
-fn group_key(filename: &str) -> Option<String> {
-    let stem = filename.strip_suffix(".toml")?;
-    if stem.starts_with('_') {
-        return None;
-    }
-    Some(stem.split('_').next().unwrap_or(stem).to_string())
-}
-
 pub fn list_available_professions() -> Vec<XinfaSummary> {
-    list_from_dirs(&super::paths::data_dirs())
+    list_from_roots(&paths::data_roots())
 }
 
-/// 显式目录列表版（便于测试多目录合并）：同文件名先出现者优先，跨目录并集。
-pub(crate) fn list_from_dirs(dirs: &[PathBuf]) -> Vec<XinfaSummary> {
-    // 先按文件名去重（目录按优先级，先到先得）
-    let mut seen: HashMap<String, PathBuf> = HashMap::new();
-    for dir in dirs {
-        let Ok(entries) = std::fs::read_dir(dir) else {
+fn summary(key: String, cfg: TomlConfig) -> XinfaSummary {
+    let version = cfg.version.unwrap_or_default();
+    XinfaSummary {
+        value: key,
+        label: cfg.xinfa.xinfa_name,
+        nom: cfg.xinfa.xinfa_nom,
+        version_label: version.label(),
+        version,
+    }
+}
+
+fn list_from_roots(roots: &[PathBuf]) -> Vec<XinfaSummary> {
+    let mut ids: BTreeSet<String> = paths::profession_files_in_roots(roots)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    for root in roots {
+        let Ok(entries) = std::fs::read_dir(root.join("shuxing")) else {
             continue;
         };
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("toml") {
-                continue;
-            }
-            let Some(fname) = path.file_name().and_then(|n| n.to_str()) else {
+            let Some(stem) = path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .and_then(|s| s.strip_suffix(".toml"))
+            else {
                 continue;
             };
-            seen.entry(fname.to_string()).or_insert(path);
+            // 旧布局也按完整文件名读取，避免凭空生成不可加载的前缀 ID。
+            if !stem.starts_with('_') && paths::validate_profession(stem).is_ok() {
+                ids.insert(stem.to_owned());
+            }
         }
     }
-
-    let mut by_group: HashMap<String, Vec<XinfaSummary>> = HashMap::new();
-    for (fname, path) in seen {
-        let Some(key) = group_key(&fname) else {
-            continue;
-        };
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        let Ok(mut cfg) = toml::from_str::<TomlConfig>(&content) else {
-            continue;
-        };
-
-        let ver = cfg.version.clone().unwrap_or_default();
-        let version_label = ver.label();
-
-        cfg.xinfa.profession = key.clone();
-        by_group.entry(key.clone()).or_default().push(XinfaSummary {
-            value: key.clone(),
-            label: cfg.xinfa.xinfa_name,
-            nom: cfg.xinfa.xinfa_nom,
-            version_label,
-            version: ver,
-        });
-    }
-
-    by_group
-        .into_values()
-        .filter_map(|mut list| {
-            list.sort_by(|a, b| {
-                b.version
-                    .level
-                    .cmp(&a.version.level)
-                    .then_with(|| b.version.season.cmp(&a.version.season))
-                    .then_with(|| b.version.modified.cmp(&a.version.modified))
-            });
-            list.into_iter().next()
+    ids.into_iter()
+        .filter_map(|id| {
+            let candidates = paths::shuxing_paths_in_roots(roots, &id).ok()?;
+            match read_config_strict_paths(&candidates, &id) {
+                Ok(Some(config)) => Some(summary(id, config)),
+                Err(error) => {
+                    // 列表接口不返回错误。隐藏损坏项，不能展示低优先级文件的版本。
+                    crate::log::error(&error);
+                    None
+                }
+                Ok(None) => None,
+            }
         })
         .collect()
 }
@@ -95,27 +76,29 @@ mod tests {
     }
 
     #[test]
-    fn list_merges_across_dirs_user_first() {
+    fn list_merges_across_dirs_user_first() -> std::io::Result<()> {
         let resources = tmp("lp-res");
         let user = tmp("lp-user");
+        std::fs::create_dir(resources.join("shuxing"))?;
+        std::fs::create_dir(user.join("shuxing"))?;
         std::fs::write(
-            resources.join("mowen.toml"),
+            resources.join("shuxing/mowen.toml"),
             "[xinfa]\nxinfa_name = \"莫问\"\nxinfa_nom = \"gengu\"\n",
         )
         .unwrap();
         std::fs::write(
-            resources.join("wanhua.toml"),
+            resources.join("shuxing/wanhua.toml"),
             "[xinfa]\nxinfa_name = \"万花\"\nxinfa_nom = \"gengu\"\n",
         )
         .unwrap();
         // 用户目录只有 mowen（模拟“保存单个心法”）
         std::fs::write(
-            user.join("mowen.toml"),
+            user.join("shuxing/mowen.toml"),
             "[xinfa]\nxinfa_name = \"莫问改\"\nxinfa_nom = \"gengu\"\n",
         )
         .unwrap();
 
-        let list = list_from_dirs(&[user.clone(), resources.clone()]);
+        let list = list_from_roots(&[user.clone(), resources.clone()]);
         let mut values: Vec<String> = list.iter().map(|s| s.value.clone()).collect();
         values.sort();
         // 跨目录并集：保存单个心法后其他心法仍在
@@ -128,5 +111,98 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&resources);
         let _ = std::fs::remove_dir_all(&user);
+        Ok(())
+    }
+
+    #[test]
+    fn canonical_professions_override_legacy_and_form_a_union() {
+        let root = tmp("canonical-union");
+        let legacy = root.join("shuxing");
+        std::fs::create_dir_all(root.join("mowen")).unwrap();
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(
+            root.join("mowen/shuxing.toml"),
+            "[xinfa]\nxinfa_name = \"莫问新布局\"\nxinfa_nom = \"gengu\"\n",
+        )
+        .unwrap();
+        std::fs::write(
+            legacy.join("mowen.toml"),
+            "[xinfa]\nxinfa_name = \"莫问旧布局\"\nxinfa_nom = \"gengu\"\n",
+        )
+        .unwrap();
+        std::fs::write(
+            legacy.join("badao.toml"),
+            "[xinfa]\nxinfa_name = \"刀宗旧布局\"\nxinfa_nom = \"liliang\"\n",
+        )
+        .unwrap();
+
+        let list = list_from_roots(std::slice::from_ref(&root));
+        assert_eq!(
+            list.iter()
+                .map(|item| item.value.as_str())
+                .collect::<Vec<_>>(),
+            vec!["badao", "mowen"]
+        );
+        assert_eq!(
+            list.iter()
+                .find(|item| item.value == "mowen")
+                .unwrap()
+                .label,
+            "莫问新布局"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn user_legacy_precedes_bundle_for_listing_skills_and_rules()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let root = tmp("cross-layout");
+        let roots = [root.join("user"), root.join("bundle")];
+        std::fs::create_dir_all(roots[0].join("shuxing"))?;
+        std::fs::create_dir_all(roots[1].join("demo"))?;
+        let legacy = roots[0].join("shuxing/demo.toml");
+        let bundled = roots[1].join("demo/shuxing.toml");
+        let fixture = r#"
+[xinfa]
+xinfa_name = "示例"
+xinfa_nom = "根骨"
+[version]
+level = 50
+[[skill]]
+skill_name = "新技能"
+[attributes]
+level = 50
+id = "fixture"
+value_set = "test-50"
+source = "synthetic"
+main_stat = "gengu"
+damage_kind = "lunar"
+qixue_multiplier = { numerator = 1, denominator = 1 }
+conversions = [{from = "gengu", to = "gongji_extra", numerator = 1, denominator = 1}]
+"#;
+        std::fs::write(bundled, fixture)?;
+        let paths = paths::shuxing_paths_in_roots(&roots, "demo")?;
+        let read = || read_config_strict_paths(&paths, "demo");
+        let rules = || super::super::toml::load_attribute_rules_from_paths(&paths, "demo");
+        let old = fixture
+            .split("[attributes]")
+            .next()
+            .ok_or("fixture")?
+            .replace("50", "130")
+            .replace("新技能", "旧技能");
+        std::fs::write(&legacy, &old)?;
+        assert_eq!(list_from_roots(&roots)[0].version.level, 130);
+        assert_eq!(read()?.ok_or("缺少旧配置")?.skill[0].skill_name, "旧技能");
+        assert!(matches!(rules(), Err(e) if e.contains("缺少 [attributes]")));
+        assert_eq!(std::fs::read_to_string(&legacy)?, old);
+        std::fs::write(&legacy, "[invalid")?;
+        assert!(list_from_roots(&roots).is_empty());
+        assert!(read().is_err() && rules().is_err());
+        std::fs::remove_file(&legacy)?;
+        assert_eq!(list_from_roots(&roots)[0].version.level, 50);
+        assert_eq!(read()?.ok_or("缺少随包配置")?.skill[0].skill_name, "新技能");
+        assert_eq!(rules()?.id, "fixture");
+        std::fs::remove_dir_all(root)?;
+        Ok(())
     }
 }

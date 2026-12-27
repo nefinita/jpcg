@@ -1,0 +1,21 @@
+# 纯合成数据，仅用于验证文件和接口，不代表任何游戏心法。
+[version]
+level = 50
+season = 1
+modified = 20261227
+
+[xinfa]
+xinfa_name = "接口演示"
+xinfa_nom = "元气"
+atk_up = 0.0
+pofang_up = 0.0
+huixin_up = 0.0
+gcd_base = 1.5
+
+[[skill]]
+skill_name = "示例一击"
+skill_id = 900001
+sub_id = 0
+base_damage1 = 100
+base_damage2 = 100
+atk_xishu = 1.0
