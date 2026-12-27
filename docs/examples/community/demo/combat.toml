@@ -1,0 +1,13 @@
+[meta]
+profession = "demo"
+version = "synthetic-1"
+miji_per_skill_cap = 4
+mixed_qixue_cap = 3
+mixed_slot_from = 7
+note = "仅验证时序覆盖，所有数值均为合成示例"
+
+[[skill_combat]]
+skill_id = 900001
+sub_id = 0
+cast_time = 0.5
+cooldown = 3.0

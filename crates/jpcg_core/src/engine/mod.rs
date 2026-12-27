@@ -64,28 +64,9 @@ pub fn start_calculation_with_config(
         error("无法获取数据文件目录");
         return Err(Error::other("无法获取数据文件目录"));
     }
-    let file_path = paths.iter().find(|p| p.exists());
-
-    let skill_table: TomlConfig = match file_path {
-        // 文件不存在时使用默认空技能表
-        None => TomlConfig::default(),
-        Some(p) => {
-            let content = match std::fs::read_to_string(&p) {
-                Ok(c) => c,
-                Err(e) => {
-                    error(format!("读取心法技能 TOML 失败: {}", e).as_str());
-                    return Err(Error::other(format!("读取心法技能 TOML 失败: {}", e)));
-                }
-            };
-            match toml::from_str(content.as_str()) {
-                Ok(config) => config,
-                Err(e) => {
-                    error(format!("心法技能 TOML 解析失败: {}", e).as_str());
-                    return Err(Error::other(format!("心法技能 TOML 解析失败: {}", e)));
-                }
-            }
-        }
-    };
+    let skill_table = crate::store::toml::read_config_strict_paths(&paths, &xinfa.profession)
+        .map_err(Error::other)?
+        .unwrap_or_default();
 
     // ---- 步骤4: 逐技能计算伤害 ----
     Ok(call_back(&skill_table, &player, &hostilepile, buff, coeff))
