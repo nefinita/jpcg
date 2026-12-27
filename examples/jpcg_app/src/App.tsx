@@ -20,8 +20,8 @@ import { buildTimelineRequest } from "./utils/timelineRequest";
 import { usePersistentState, writePreference, readPreference } from "./hooks/usePersistentState";
 import { cockpitSchema, defaultCockpit, comboDraftSchema, defaultComboDraft } from "./state/cockpit";
 import SnapshotDiff from "./components/SnapshotDiff";
-import type { GearCatalog, GearLoadout, GearComposition, OptimizeOptions, GearOptimizeResult } from "./types/gear";
-import { initialLoadout, gearInputKey, gearPlayerForm, PROFESSION_ATTRIBUTE_RULES } from "./state/gear";
+import type { GearCatalog, GearLoadout, GearComposition, OptimizeOptions, GearOptimizeResult, GearOptimizeRequest, GearTimelineMetric } from "./types/gear";
+import { gearInputKey, gearPlayerForm, PROFESSION_ATTRIBUTE_RULES } from "./state/gear";
 import CockpitCombo from "./components/CockpitCombo";
 import GearPanel from "./components/GearPanel";
 import styles from "./App.module.css";
@@ -55,9 +55,12 @@ export default function App() {
   const [validatedRules, setValidatedRules] = useState<{ inputKey: string; catalog: GearCatalog; composition: GearComposition } | null>(null);
   const formData = cockpit.form;
   const [comboDraft, setComboDraft] = usePersistentState(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(formData.xinfa)}`, defaultComboDraft, comboDraftSchema);
+  const comboPresetLoadRevision = useRef(0);
   const [comboBusy, setComboBusy] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const optimizeLock = useRef(false);
+  const optimizeCancelled = useRef(false);
+  const optimizeRunning = useRef(false);
   const [optProgress, setOptProgress] = useState<number | null>(null);
   const [optResult, setOptResult] = useState<{ result: GearOptimizeResult; metric: OptimizeOptions["metric"] } | null>(null);
   const saveComboResult = useCallback((inputKey: string, result: TimelineResultDTO) => {
@@ -87,15 +90,22 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    api.gearCatalog().then((value) => { if (!cancelled) { setCatalog(value); setGearError(""); } })
+    // 切换职业时旧目录立即可用性失效，不能拿同 revision 的其他职业目录计算。
+    setCatalog(null);
+    api.gearCatalog(formData.xinfa).then((value) => { if (!cancelled) { setCatalog(value); setGearError(""); } })
       .catch((err) => { if (!cancelled) setGearError(String(err)); });
     return () => { cancelled = true; };
-  }, [catalogAttempt]);
+  }, [catalogAttempt, formData.xinfa]);
 
   useEffect(() => {
-    if (!catalog || loadout) return;
-    const next = initialLoadout(catalog, formData.xinfa);
-    if (next) setCockpit((previous) => ({ ...previous, loadouts: { ...previous.loadouts, [next.school]: next } }));
+    // 默认配装与真实目录的旧规则迁移均由后端决定；前端只保存并显示返回的 DTO。
+    if (!catalog || (loadout && (catalog.version.sample || loadout.attribute_rules))) return;
+    let cancelled = false;
+    api.prepareGearLoadout(formData.xinfa, loadout).then((next) => {
+      if (cancelled) return;
+      setCockpit((previous) => ({ ...previous, loadouts: { ...previous.loadouts, [next.school]: next } }));
+    }).catch((err) => { if (!cancelled) setGearError(String(err)); });
+    return () => { cancelled = true; };
   }, [catalog, loadout, formData.xinfa, setCockpit]);
 
   const desiredGearKey = loadout ? gearInputKey(formData, loadout) : "";
@@ -103,7 +113,9 @@ export default function App() {
   const professionRules = loadout?.attribute_rules === PROFESSION_ATTRIBUTE_RULES;
   const rulesCurrent = !professionRules || (validatedRules?.inputKey === desiredGearKey
     && validatedRules.catalog === catalog && validatedRules.composition === cockpit.calculation?.composition);
-  const compatible = contextReady && !!catalog && !!loadout && loadout.school === formData.xinfa && loadout.revision === catalog.version.revision
+  // 真实目录的旧配装必须先由后端补齐规则；迁移返回前不能把旧模式送入合成。
+  const awaitingLoadoutPreparation = !!catalog && !catalog.version.sample && !!loadout && !loadout.attribute_rules;
+  const compatible = contextReady && !awaitingLoadoutPreparation && !!catalog && !!loadout && loadout.school === formData.xinfa && loadout.revision === catalog.version.revision
     && loadout.value_set === catalog.version.value_set && formData.value_set === loadout.value_set;
   const stale = !!cockpit.calculation && (gearMode
     ? !acceptedAttributeMode || !rulesCurrent || cockpit.calculation.mode !== "gear" || cockpit.calculation.inputKey !== desiredGearKey
@@ -162,6 +174,7 @@ export default function App() {
     ++requestRevision.current; ++actionRevision.current; setCalculating(false); setGearError("");
     const base = cockpit.baseline;
     if (base.comboDraft) {
+      ++comboPresetLoadRevision.current;
       if (base.form.xinfa === formData.xinfa) setComboDraft(base.comboDraft);
       else writePreference(`${STORAGE_KEYS.comboDraft}:${encodeURIComponent(base.form.xinfa)}`, JSON.stringify({ version: comboDraftSchema.version, data: base.comboDraft }));
     }
@@ -209,31 +222,79 @@ export default function App() {
   }, [gearMode, loadout, contextReady]);
   const changeLoadout = (next: GearLoadout) => { ++actionRevision.current; setCockpit((previous) => ({ ...previous, loadouts: { ...previous.loadouts, [next.school]: next } })); };
 
-  const handleOptimize = useCallback(async (opts: OptimizeOptions) => {
-    if (optimizeLock.current) return;
-    if (!catalog || !loadout || !compatible || !rulesCurrent) { addToast("配装模板或职业规则尚未就绪", "warning"); return; }
-    if (!comboDraft.sequence.length) { addToast("请先在排轴器编辑连招", "warning"); return; }
-    const targetHp = Number(formData.hostile?.target_hp) || 0;
-    if (opts.metric === "kill_probability" && targetHp <= 0) { addToast("击杀率目标需要先设置目标血量", "warning"); return; }
+  /** 组装调优请求：app 调优与「导出全量穷举请求」共用同一份口径。 */
+  const buildOptimizeRequest = useCallback(async (opts: OptimizeOptions): Promise<GearOptimizeRequest | null> => {
+    const calculation = cockpit.calculation;
+    if (!catalog || !loadout || !compatible || !rulesCurrent || calculation?.mode !== "gear" || calculation.inputKey !== desiredGearKey) {
+      addToast("配装、属性计算或职业规则尚未就绪", "warning"); return null;
+    }
+    if (!comboDraft.sequence.length) { addToast("请先在排轴器编辑连招", "warning"); return null; }
+    const config = toCalculateRequest(calculation.form);
+    // 与时间轴击杀率口径一致：最大血量优先，旧目标血量作为回退。
+    if (opts.metric === "kill_probability" && config.hostile.max_hp <= 0 && config.hostile.target_hp <= 0) {
+      addToast("击杀率目标需要先设置目标最大血量或目标血量", "warning"); return null;
+    }
     const arenaSet = catalog.sets.find((x) => x.source === "mingjian" && x.kind === "armor");
     const requiredSets: Record<string, number> = opts.arena4 && arenaSet ? { [arenaSet.id]: 4 } : {};
     const stats: Record<string, { min?: number; max?: number }> = opts.hasteMin != null ? { jiasu: { min: opts.hasteMin } } : {};
-    const samples = opts.metric === "kill_probability" ? 50000 : 0;
+    // 伤害专用联合穷举固定纯防御附魔；其余候选全部独立执行精确 MC。
+    const metric: GearTimelineMetric = opts.metric;
+    const samples = metric === "kill_probability" ? 50000 : 0;
+    const bundle = await api.loadCombatBundle(calculation.form.xinfa_config.profession);
+    const request = buildTimelineRequest(calculation.form, bundle, comboDraft.sequence, comboDraft.miji ?? [], comboDraft.qixue ?? [], samples, samples > 0 ? 12345 : null);
+    return {
+      loadout,
+      config,
+      objective: { kind: "timeline", request, metric },
+      constraints: { sources: ["mingjian", "weiwang", "baowu"], allow_upgraded: true, locked: [], banned: [], required_sources: {}, banned_sources: {}, stats, allow_cross_source_2plus2: true, required_sets: requiredSets },
+      max_combinations: 1_000_000,
+      compute: opts.compute,
+    };
+  }, [catalog, loadout, compatible, rulesCurrent, cockpit.calculation, desiredGearKey, comboDraft, addToast]);
+
+  const handleCancelOptimize = useCallback(async () => {
+    optimizeCancelled.current = true;
+    try {
+      if (optimizeRunning.current) await api.cancelGearOptimize();
+      addToast("已请求停止调优", "info");
+    } catch (err) {
+      addToast(String(err), "error");
+    }
+  }, [addToast]);
+
+  const handleExportOptimizeRequest = useCallback(async (opts: OptimizeOptions) => {
+    try {
+      const request = await buildOptimizeRequest(opts);
+      if (!request) return;
+      const blob = new Blob([JSON.stringify(request, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `jpcg-exhaustive-request-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      addToast("已导出全量穷举请求（含当前约束；击杀率目标使用所选后端精确 MC）", "success");
+    } catch (err) {
+      addToast(String(err), "error");
+    }
+  }, [buildOptimizeRequest, addToast]);
+
+  const handleOptimize = useCallback(async (opts: OptimizeOptions) => {
+    if (optimizeLock.current) return;
     optimizeLock.current = true;
+    optimizeCancelled.current = false;
     ++actionRevision.current; // 作废调优开始前尚未完成的导入/环境切换
     setOptimizing(true); setOptProgress(null); setStatus("配装自动调优中…");
     let unlisten = () => {};
     try {
+      const request = await buildOptimizeRequest(opts);
+      if (!request || optimizeCancelled.current) {
+        setStatus(optimizeCancelled.current ? "配装自动调优已取消" : "配装自动调优未启动");
+        return;
+      }
       unlisten = api.listenGearOptimizeProgress((pct) => setOptProgress(pct));
-      const bundle = await api.loadCombatBundle(formData.xinfa_config.profession);
-      const request = buildTimelineRequest(formData, bundle, comboDraft.sequence, comboDraft.miji ?? [], comboDraft.qixue ?? [], samples, samples > 0 ? 12345 : null);
-      const result = await api.optimizeGear({
-        loadout,
-        config: toCalculateRequest(formData),
-        objective: { kind: "timeline", request, metric: opts.metric },
-        constraints: { sources: ["mingjian", "weiwang", "baowu"], allow_upgraded: true, locked: [], banned: [], required_sources: {}, banned_sources: {}, stats, allow_cross_source_2plus2: true, required_sets: requiredSets },
-        max_combinations: 100000,
-      });
+      optimizeRunning.current = true;
+      const result = await api.optimizeGear(request);
       setOptResult({ result, metric: opts.metric });
       if (result.best) {
         changeLoadout(result.best.composed.loadout);
@@ -250,12 +311,13 @@ export default function App() {
       addToast(String(err), "error");
       setStatus("配装自动调优失败");
     } finally {
+      optimizeRunning.current = false;
       unlisten();
       setOptProgress(null);
       optimizeLock.current = false;
       setOptimizing(false);
     }
-  }, [catalog, loadout, compatible, rulesCurrent, comboDraft, formData, changeLoadout, addToast]);
+  }, [buildOptimizeRequest, changeLoadout, addToast]);
   const exportLoadout = async () => {
     if (!loadout) return;
     try {
@@ -329,19 +391,30 @@ export default function App() {
           <div className={styles.gearBody}>
             {catalog && loadout && <GearPanel catalog={catalog} loadout={loadout} composition={composition} pending={stale || calculating}
               onOptimize={(options) => void handleOptimize(options)} optimizing={optimizing} optProgress={optProgress} optResult={optResult} onChange={changeLoadout}
-              onReset={() => { const next = initialLoadout(catalog, formData.xinfa); if (next) changeLoadout(next); }}
-              onExport={() => void exportLoadout()} onImport={importLoadout} />}
+              onReset={() => {
+                const profession = formData.xinfa;
+                const action = ++actionRevision.current;
+                void api.prepareGearLoadout(profession).then((next) => {
+                  if (action !== actionRevision.current || cockpitRef.current.form.xinfa !== profession) return;
+                  changeLoadout(next); setGearError("");
+                }).catch((err) => { if (action === actionRevision.current) setGearError(String(err)); });
+              }}
+              onExport={() => void exportLoadout()} onImport={importLoadout} onExportRequest={(options) => void handleExportOptimizeRequest(options)} />}
             {resultPanel}
           </div>
         </> : <div className={styles.manualBody}><div className={styles.configPanel}>{configPanel}</div>{resultPanel}</div>}
       </div>
       {visitedPages.has("forum") && <div className={styles.residentPage} hidden={curPage !== "forum"}><ForumPage addToast={addToast} /></div>}
-      {visitedPages.has("combo") && <div className={styles.residentPage} hidden={curPage !== "combo"}><ComboPage key={formData.xinfa} xinfaName={formData.xinfa} formData={activeForm} draft={comboDraft} onDraftChange={setComboDraft} /></div>}
+      {visitedPages.has("combo") && <div className={styles.residentPage} hidden={curPage !== "combo"}>
+        <ComboPage key={formData.xinfa} xinfaName={formData.xinfa} formData={activeForm} draft={comboDraft}
+          onDraftChange={setComboDraft} presetLoadRevision={comboPresetLoadRevision} />
+      </div>}
       {visitedPages.has("optimize") && <div className={styles.residentPage} hidden={curPage !== "optimize"}><OptimizePage formData={activeForm} /></div>}
       {visitedPages.has("editor") && <div className={styles.residentPage} hidden={curPage !== "editor"}><SkillEditorPage addToast={addToast} /></div>}
     </div>
   </div>{optimizing && <div className={styles.optimizeLock} role="status" aria-live="polite">
     <strong>正在调优配装{optProgress == null ? "…" : ` · ${optProgress}%`}</strong>
     <p>调优期间已锁定配装、属性和连招，完成后自动解锁。</p>
+    <button className={styles.optimizeStop} onClick={() => void handleCancelOptimize()} title="停止当前调优计算"><span className={styles.stopIcon} aria-hidden="true" />停止</button>
   </div>}<StatusBar message={status} /><Toast toasts={toasts} onRemove={removeToast} /></div>;
 }

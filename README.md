@@ -2,7 +2,10 @@
 
 > **精确计算每一发伤害，科学规划连招，轻松掌握击杀线。**
 >
-> **版本**: v2.1.0 | **更新日期**: 2026年10月
+> **当前分支**　v2.2.0-beta.2 评审候选 · Tauri 多门派应用
+>
+> **已发布公测版**　[v2.2.0-beta.1](https://github.com/nefinita/jpcg/releases/tag/v2.2.0-beta.1)（截至 2026-12-27）
+>
 > **适用平台**: Windows / macOS / Linux
 
 ---
@@ -11,13 +14,13 @@
 
 JPCG 是一款专为剑网3 PVP 玩家打造的桌面端伤害计算工具。从面板属性录入、目标防御设定、阵眼奇穴增益，到全技能伤害计算、连招击杀概率分析、技能数据编辑，覆盖 PVP 伤害计算的完整链路。
 
-与网页版计算器不同，JPCG 采用桌面原生应用架构，数据本地保存，切换页面不丢失，离线可用，毫秒级响应。支持所有心法，数据文件随版本持续更新，社区论坛互通配置。
+与网页版计算器不同，JPCG 采用桌面原生应用架构，数据本地保存，切换页面不丢失，离线可用，毫秒级响应。客户端保留多心法选择和导入功能。当前 50 级随包数据仅含莫问，旧版 130 级数据不能直接用于 50 级计算。
 
 ---
 
 ## 🚀 核心功能
 
-### 📊 全门派 PVP 伤害模拟
+### 📊 多心法 PVP 伤害模拟
 
 完整实现从属性输入到伤害输出的全链路计算：
 
@@ -112,7 +115,30 @@ kill_prob = kills / 50_000
 
 ---
 
-## 📦 本次更新 (v2.1.0)
+## 📦 v2.2 功能预览（beta.2 尚未发布）
+
+> 以下内容概述 v2.2 开发进展，部分功能已随 beta.1 发布。详见公告草稿 [`docs/announcements/v2.2.0-beta.2.md`](docs/announcements/v2.2.0-beta.2.md)。
+
+- **战斗时序引擎**（#92 / #97）—— 加速（16 帧/秒量化、25% 封顶）、GCD / 读条 / 引导、CD 与充能、
+  形态切换、秘籍 / 奇穴替换映射、DOT 施加快照全部数据化建模，伤害事件进入真实时间轴，
+  配套数据在 `data/{门派}/combat.toml`
+- **配装驱动驾驶台**（#91 / #95 / #96 / #107）—— 12 个部位卡片平铺、随改随算（125ms 防抖）、
+  钉住基准 + 差值对比、配装 / 连招草稿 / 结果基准全局持久化，手动属性降级为模式切换
+- **逐职业属性换算**（#100 / #98）—— 裸装基础值 + 装备模板 → 逐职业 TOML 规则 → 玩家属性，
+  全链路可追溯；旧手填配装打开时提示并一键切换，避免静默少算
+- **配装调优：全量穷举 × GPU/CPU 双后端**（#94）—— 新 crate `jpcg_compute`：CPU AVX-512 16 路 +
+  wgpu GPU 适配器批量跑 50k 蒙特卡洛（同 seed 计数逐候选一致，Metal 已对拍）；
+  莫问升级档示例共 2^12 = 4096 套。仅当 `complete = true` 且 `stop_reason = "exhausted"` 时，才完成了所选空间的遍历；
+  前端「平台」下拉 + 「停止」按钮；默认竞技场四件套 + 最低加速 928；
+  固定种子便于比较同一样本下的击杀率估计，结果仍有抽样误差；穷举请求可导出至 `gear-opt` CLI 工作站跑批
+- **数值修正** —— 11-12 技改「洞天」伤害 −5%（4851→4608）；变宫 / 变徵正确继承基础技能秘籍；
+  测量窗口改「动作归属 + 显式边界」，总伤 / DPS / 击杀曲线 / 伤害日志同一口径
+- ⚠️ **旧 130 级配置文件不兼容新特性**；旧计算器引擎保留切换入口至 v2.3 后将逐步删除，
+  v2.1 单独开源提供下载但不再维护
+
+---
+
+## 📦 往期版本记录（v2.1.0，2026-10-13）
 
 > v2.1.0 于 2026-10-13 发布：三平台产物、通道更新包（tgz + sha256）与模块 dll 同步上线。
 
@@ -165,7 +191,7 @@ kill_prob = kills / 50_000
 - **击杀概率曲线**：蒙特卡洛模拟（50,000 路径），配每步伤害柱状图 / 预设管理
 
 ### 🎯 动态职业列表
-自动识别 `data/shuxing/` 下的数据文件，下拉菜单显示心法名称及版本信息（如"莫问 130级第3赛季"），无需手动配置。
+自动识别 `data/{门派}/shuxing.toml`（并兼容旧 `data/shuxing/`），下拉菜单显示心法名称及版本信息，无需手动配置。
 
 ### 📋 配装导入/导出
 支持导出当前配置为 TOML 文件，方便保存和分享；也支持导入外部配置。
@@ -186,7 +212,8 @@ pub enum Roadmap {
     AttributeAutoDiffDone,
     /// 智能配装器 — 基于约束搜索的最优方案推荐
     /// 输入预算/品级/套装条件，自动输出最优属性配比
-    SmartGearOptimizer,
+    /// — 已实现（v2.2：有界优化 + 全量穷举调优，GPU/CPU 批量 MC）
+    SmartGearOptimizerDone,
     /// 论坛用户系统 + 评论互动
     ForumCommunity,
     /// 更多可视化分析工具（属性收益曲线、装备对比等）
@@ -196,7 +223,8 @@ pub enum Roadmap {
 
 - ~~**正式稳定版本发布**~~（已完成：v2.1.0，2026-10-13）
 - **更多心法数据持续更新**，覆盖全部门派
-- **智能配装器**：基于约束条件搜索最优配装方案
+- ~~**智能配装器**~~（已实现：v2.2 配装调优 —— 有界优化 + 升级档全量穷举，
+  CPU AVX-512 / wgpu GPU 双后端批量精确 MC，穷举请求可导出 CLI 跑批）
 - **论坛系统**：用户账号、评论互动、配置评分
 - **安装包**：Windows（.msi）/ macOS（.dmg）安装包
 
@@ -204,7 +232,7 @@ pub enum Roadmap {
 
 ## 🔧 编译与运行
 
-> 源码编译需要 Rust ≥ 1.85（rustup 默认 toolchain）与 Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`（前端工具链要求，CI 使用 Node 22）。
+> 源码编译需要 Rust ≥ 1.85（rustup 默认 toolchain）、Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`（前端工具链要求，CI 使用 Node 22），以及 Tauri CLI（`cargo install tauri-cli --locked`）。
 > Windows / macOS / Linux 三平台均可构建。
 
 ### 一键构建（推荐）
@@ -213,16 +241,19 @@ pub enum Roadmap {
 make setup        # 安装前端依赖（npm ci；npm 缓存默认工作区 .cache/npm）
 make frontend     # 前端构建（tsc + vite build → dist/，Tauri 嵌入前置）
 make updater      # 编译 jpcg_updater 并复制为 Tauri externalBin（host-triple 后缀）
-make all          # setup → frontend → updater → modules-dir（dynamic app + 4 模块 dll）→ build-static
+make all          # setup → frontend → updater → modules-dir（dynamic app + 5 模块 dll）→ build-static
                   # 结束后：jpcg_app = static；jpcg_app-dynamic = dynamic 变体
 make check-all    # fmt + clippy + 模块库 + 双模式构建 + 全量测试 + 前端测试/构建
 
-# release 产物：make all BUILD=release
+# 默认即 release，产物位于 target/release/bundle/：make all
+# 显式调试构建：make all BUILD=debug
 ```
 
 > 顺序要点：前端 `dist/` 与 updater sidecar（externalBin）都在**编译 app 阶段**被 tauri-build 校验/嵌入，
 > 故两者必须先于任何 app 编译（`make all` 与 `build-static`/`build-dynamic`/`clippy`/`test` 均已通过
-> `APP_BUILD_DEPS` 排好序，`make build-*` 单独跑也不会缺文件；`scripts/check-make-order.sh` 在 CI 中守卫该顺序）；
+> `APP_BUILD_DEPS` 排好序，`make build-*` 单独跑也不会缺文件；`scripts/check-make-order.sh` 在 CI 中守卫该顺序）。
+> `build-static` / `build-dynamic` 统一执行 `cargo tauri build`，会运行前端构建并生成 `target/<build>/bundle/`
+> 下的平台 app／安装包，不再以裸 `cargo build` 代替完整 Tauri 打包。
 > static/dynamic 编译产物同名 `target/<build>/jpcg_app`，`modules-dir` 会先把 dynamic 产物另存为
 > `jpcg_app-dynamic`，最后 `build-static` 落地默认 `jpcg_app`（static），两种产物同时保留。
 > npm 缓存默认写工作区 `.cache/npm`，可用 `NPM_CACHE=/path` 覆盖。
@@ -259,22 +290,17 @@ npm run build
 |------|------|------|
 | **static**（默认） | `cargo build-app-static` / `make build-static` | 编译期静态链接引擎，调试最直接 |
 | **dynamic** | `cargo build-app-dynamic` / `make build-dynamic` | 运行时 dlopen `libjpcg_core`，更新只需替换 dll |
-| **模块 dll** | `cargo build-modules` / `make build-modules` | 构建四个 cdylib：core / combo / update / const |
-| **模块目录** | `make modules-dir` | 构建 dynamic app + 4 个模块 dll，复制到 `target/<build>/modules/`（ffi_bridge 动态加载首选目录，优先于 exe 同目录），并把 dynamic app 另存为 `jpcg_app-dynamic` |
+| **模块 dll** | `cargo build-modules` / `make build-modules` | 构建五个 cdylib：core / combo / gear / update / const |
+| **模块目录** | `make modules-dir` | 构建 dynamic app + 5 个模块 dll，复制到 `target/<build>/modules/`（ffi_bridge 动态加载首选目录，优先于 exe 同目录），并把 dynamic app 另存为 `jpcg_app-dynamic` |
 
 ### 打包发布
 
 ```sh
-# 1. 先编译 updater 并复制到 Tauri binaries（必需，否则 build 失败）
-make updater
-#  等价手工命令：
-#  cargo build -p jpcg_updater
-#  cp target/debug/jpcg_updater \
-#    examples/jpcg_app/src-tauri/binaries/jpcg_updater-$(rustc -vV | grep host | cut -d' ' -f2)
+# 完整 Tauri 打包：自动准备前端与 updater，生成 app／安装包
+make build-static BUILD=release
 
-# 2. Tauri 打包安装包
-cd examples/jpcg_app
-npx tauri build
+# 动态模式；产物均在 target/release/bundle/
+make build-dynamic BUILD=release
 ```
 
 ### 更新发布（自动链路）
@@ -307,7 +333,7 @@ make check-all      # fmt + clippy + 模块库 + 双模式构建 + 全量测试 
 # 连招引擎 / 核心引擎单测
 cargo test -p jpcg_combo -p jpcg_core
 
-# Python FFI 调用演示（需 JPCG_DATA_DIR 指向含 shuxing/ 的目录）
+# Python FFI 调用演示（JPCG_DATA_DIR 指向数据根，兼容旧 shuxing/）
 JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 
 # 论坛服务（配置分享，端口 8080）
@@ -320,11 +346,14 @@ cargo run -p forum
 crates/jpcg_api/      纯 DTO 类型契约（serde，跨端单一来源）
 crates/jpcg_core/     核心计算引擎 + host JSON 层 + FFI（句柄 + JSON 协议）
 crates/jpcg_combo/    连招引擎（依赖 core；cdylib+rlib 双产物）
+crates/jpcg_gear/     配装契约/模板合成/有界搜索/全量穷举调优 + host/ffi（cdylib）
+crates/jpcg_compute/  批量 MC 计算后端（CPU AVX-512 / wgpu GPU 枚举与批量执行）
 crates/jpcg_update/   App / 数据 / 模块(dll) 自动更新（nefinita-ai.com）
 crates/jpcg_updater/  独立更新器（替换主程序并重启）
 crates/jpcg_const/    药品/食物/等级常量（独立版本 130.3.{日期}，编译期由 preset TOML 固化）
 examples/jpcg_app/    Tauri v2 桌面应用（React 19 + TypeScript + Vite）
-data/shuxing/         各心法技能/属性数据（TOML，[version] 等级.赛季.修改日期）
+data/{门派}/          单职业技能 shuxing.toml、时序 combat.toml 与 gear/ 配装目录
+data/_template/       技能与时序结构模板，不参与职业列表
 data/values/          数值集清单 index.toml + 各值集快照（换算常数，运行期可选）
 server_tools/         manifest-gen（清单）/ deploy-gen（发布通道布局）/ forum（论坛）/ json-to-toml（技能数据转换）
 ```
@@ -336,7 +365,7 @@ server_tools/         manifest-gen（清单）/ deploy-gen（发布通道布局�
 心法数据以 TOML 格式存储，结构清晰易懂：
 
 ```toml
-# data/shuxing/mowen.toml — 莫问 130级第3赛季
+# data/mowen/shuxing.toml — 莫问 130级第3赛季
 [xinfa]
 xinfa_name = "莫问"
 xinfa_nom = "根骨"

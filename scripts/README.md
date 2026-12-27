@@ -12,6 +12,17 @@
 
 ---
 
+## 仅走发布评审时
+
+从目标分支创建 `prep/<版本>`，在独立工作树核对提升内容、历史变更记录和 workspace 版本，运行 `scripts/sync-version.sh`，更新 Cargo.lock 并验证。提交候选后对 beta 或 release 开 PR。评审期间不要执行会自动打标签的 `release.sh`。
+
+候选 PR 的 Release 工作流构建 Windows NSIS、macOS 应用 ZIP 和 Linux 便携包，并生成 `release-candidate` 供验收。只有推送与 workspace 版本一致的版本标签才会进入发布作业。单独验证通道工具可运行以下命令。
+
+```sh
+cargo build --locked -p manifest-gen -p deploy-gen
+python3 scripts/test-release-assets.py
+```
+
 ## release.sh 操作说明
 
 ### 模型（三分支线性）
