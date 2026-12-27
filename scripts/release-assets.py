@@ -39,6 +39,26 @@ def stage_data(source, dest):
         shutil.copyfile(source / name, dest / name)
 
 
+# 平台附件直接提供给用户下载，不属于 deploy-gen 的通道目录。
+PLATFORMS = {
+    "windows-x86_64": ("", ".dll", ".exe", "-setup.exe"),
+    "linux-x86_64": ("lib", ".so", "", ".tar.gz"),
+    "macos-aarch64": ("lib", ".dylib", "", ".zip"),
+}
+
+
+def check_platform(folder, platform):
+    prefix, ext, exe, package = PLATFORMS[platform]
+    expected = {f"jpcg-app-{platform}{exe}", f"jpcg_updater-{platform}{exe}",
+                f"JPCG-{platform}{package}"}
+    expected.update(f"{prefix}jpcg_{name}{ext}" for name in ("core", "combo", "gear", "update", "const"))
+    actual = {path.name for path in folder.iterdir()}
+    require(actual == expected, f"{platform} 附件不匹配，缺少 {sorted(expected - actual)}，多出 {sorted(actual - expected)}")
+    for path in folder.iterdir():
+        require(path.is_file() and path.stat().st_size > 0, f"{path} 不是有效文件")
+    print(f"{platform} 附件验证通过，共 {len(expected)} 个文件")
+
+
 def verify_files(root, entries, key, expected):
     names = [entry[key] for entry in entries]
     require(len(names) == len(expected) and set(names) == expected, f"{root} 清单文件集合错误")
@@ -85,6 +105,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("stage-data").add_argument("dest", type=Path)
+    platform = commands.add_parser("check-platform")
+    platform.add_argument("folder", type=Path)
+    platform.add_argument("platform", choices=PLATFORMS)
     check = commands.add_parser("verify")
     check.add_argument("stage", type=Path)
     check.add_argument("channel", choices=["stable", "beta"])
@@ -92,5 +115,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.command == "stage-data":
         stage_data(Path("data"), args.dest)
+    elif args.command == "check-platform":
+        check_platform(args.folder, args.platform)
     else:
         verify(args.stage, args.channel, args.tag, Path("data"))

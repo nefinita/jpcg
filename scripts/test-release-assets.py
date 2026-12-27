@@ -34,19 +34,42 @@ with tempfile.TemporaryDirectory() as tmp:
               for p in (work / "runtime").rglob("*") if p.is_file()}
     if actual != {"values/index.toml", "demo/shuxing.toml", "demo/combat.toml", "demo/gear/items.toml"}:
         raise RuntimeError(actual)
-    assets = work / "assets"
+    assets = work / "release-assets"
     assets.mkdir()
     for name in ("jpcg-app-linux-x86_64", "jpcg-app-macos-aarch64", "jpcg-app-windows-x86_64.exe"):
         (assets / name).write_bytes(name.encode())
     for lib in ("core", "combo", "gear", "update", "const"):
         for prefix, ext in (("lib", "so"), ("lib", "dylib"), ("", "dll")):
             (assets / f"{prefix}jpcg_{lib}.{ext}").write_bytes(lib.encode())
+    for platform, ext, exe, package in (
+        ("windows-x86_64", ".dll", ".exe", "-setup.exe"),
+        ("linux-x86_64", ".so", "", ".tar.gz"),
+        ("macos-aarch64", ".dylib", "", ".zip"),
+    ):
+        output = work / platform
+        output.mkdir()
+        for file in assets.iterdir():
+            if file.name == f"jpcg-app-{platform}{exe}" or file.name.endswith(ext):
+                (output / file.name).write_bytes(file.read_bytes())
+        (output / f"jpcg_updater-{platform}{exe}").write_bytes(b"updater")
+        installer = output / f"JPCG-{platform}{package}"
+        installer.write_bytes(b"package")
+        command = [sys.executable, script, "check-platform", output, platform]
+        run(*command)
+        extra = output / "test.png"
+        extra.write_bytes(b"unrelated")
+        run(*command, reject="test.png")
+        extra.unlink()
+        installer.write_bytes(b"")
+        run(*command, reject="不是有效文件")
+        installer.unlink()
+        run(*command, reject=installer.name)
     for channel, tag, folder in (("beta", "v2.2.0-beta.2", "JPCG_beta"),
                                  ("stable", "v2.2.0", "JPCG/v2.2.0")):
         run(tools / "manifest-gen", "--version", tag, "--data-dir", "runtime",
-            "--output", "assets/data_manifest.toml")
+            "--output", "release-assets/data_manifest.toml")
         deploy = [tools / "deploy-gen", "--version", tag, "--channel", channel,
-                  "--assets-dir", "assets", "--data-dir", "runtime", "--output", "stage"]
+                  "--assets-dir", "release-assets", "--data-dir", "runtime", "--output", "stage"]
         verify = [sys.executable, script, "verify", "stage", channel, tag]
         missing = assets / "jpcg_combo.dll"
         missing.unlink()
