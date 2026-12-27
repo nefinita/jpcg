@@ -8887,14 +8887,895 @@ flag 时刻对齐「下一个施放的起手」。
 - 先运行新测试，原实现仅调优 payload 多出 `sockets` 而失败；应用单行修复后重跑。
 - 验证范围与完整检查结果见本 PR 说明。组件与数据版本不变。
 
-## [Unreleased]
+## [2.2.0] - 2026-12-27
 
-### v2.2 发布候选
+### 版本摘要
 
 - 延续 Tauri 多心法前端，按心法目录读取技能、时序和配装数据。官方只维护莫问，欢迎社区开发者向本仓库贡献其他职业前端。提供接口文档、AI 提示词与可运行示例。
 - 修复用户旧版心法与随包新版共存时列表版本和实际计算文件不一致的问题，保留用户文件。
 - 改进配装搜索、击杀率计算与预设管理，修复配置写入失败仍提示成功、基础公共调息丢失等问题。
-- 发布候选在三个平台构建，集中生成通道清单并校验五类模块及运行数据。
+- 在三个平台构建，集中生成通道清单并校验五类模块及运行数据。
+
+### 来自 changes/2026-11-12-103500.md
+
+# 莫问第一重奇穴「洞天」伤害降低 5%
+
+## 背景
+2026-11-12 技改：第一重奇穴【洞天】伤害降低 5%。
+
+## 改动
+- `data/combat/mowen.toml` 洞天替换技能（`qixue.dongtian.replacement`）：
+  `base_damage1` / `base_damage2` 由 **4851 → 4608**（4851 × 0.95 = 4608.45，取整 4608）。
+  3 跳合计 14553 → **13824**，约降低 5%。
+- 洞天的 `accelerate_dot` 钩子（让商/角下一跳提前生效）不受影响。
+- 同步注释：`data/combat/mowen.toml` 第 784 行、`crates/jpcg_combo/tests/qixue_hooks.rs` 注释。
+- `data/combat/mowen.toml` `[meta].version` 2026-11-05 → 2026-11-12。
+
+## 验证
+- 新增回归 `dongtian_damage_is_nerfed_to_4608`：洞天 3 跳，单跳经引擎伤害链路为 4149
+  （pvp_global_jianshang=1，零化劲等级仍有 102/1024 基础减伤，floor(4608 × (1 - 102/1024))；削弱前 base 4851 约 4368，4149/4368 ≈ 0.95）。
+- `cargo test --workspace` / `cargo fmt --check` 全绿；前端 test/build 同步验证。
+
+## 说明
+- 未改 3 点曲风消耗（当前引擎未建模该消耗）。
+- `dot_up` 是「每跳等比递增」系数，不适合做整体 5% 削弱，因此直接缩基础伤害。
+
+### 来自 changes/2026-11-12-151500.md
+
+# 修复：只放「计算开始」时，击杀测量窗口默认到 300 秒
+
+## 问题
+排轴器里只放了「计算开始」、没放「计算结束」时，击杀概率的测量窗口默认是 300 秒模拟窗口。
+连招结束后 DOT 会继续跳完，击杀率被高估；用户期望窗口「紧跟最后一个技能」结束。
+
+## 修复
+- `crates/jpcg_combo/src/timeline.rs`：`end_flag_time` 缺失、但存在「计算开始」标记时，
+  默认取**最后一个动作的结束时刻**（`now`，即最后一次施放命中时刻），而不是固定窗口。
+- 没有放任何 flag 时保持原默认（模拟窗口），不改变未使用 flag 的确定性击杀率口径。
+
+## 验证
+- 新增 `kill_end_defaults_to_last_action_not_window`：只放开始标记 + 3 次瞬发，断言 `kill_end` = 最后一次命中 3.0s，而不是 30s 窗口。
+- `cargo test --workspace` / `cargo fmt --check` 全绿。
+
+## 说明
+- 总伤 / 区间 DPS 仍按模拟窗口统计（含 DOT 尾跳）；本次只改击杀率测量窗口。
+
+### 来自 changes/2026-11-12-153000.md
+
+# 总伤 / DPS / 模拟伤害记录改为「测量窗口内」的伤害
+
+## 问题
+之前 `total_damage` / `window_dps` / 模拟伤害记录都按 300 秒模拟窗口统计，
+连招结束后的 DOT 会继续跳完；用户期望「计算开始 → 最后一个技能」窗口内的伤害。
+
+## 修复
+- `crates/jpcg_combo/src/timeline.rs`：
+  - 有效测量窗口 `kill_start → kill_end`：开始缺省 0；结束缺省 = 最后一个动作结束
+    （若最后一次施放带 DOT，则取该 DOT 的最后一跳到尾，因为那是最后一次施放自己的伤害）。
+  - 总伤 / DPS 只统计窗口内伤害：`DPS = 窗口总伤 / (末次伤害时刻 - 窗口起点)`。
+  - 返回有效窗口：`kill_start` / `kill_end` 始终为 `Some(..)`（缺省已折算）。
+- 前端：
+  - `TimelineDamageLog` 只展示窗口内事件，累计伤害按窗口内重新累加（末行 = 窗口总伤）。
+  - `ComboPage` 结果行新增「测量窗口 X–Ys」。
+  - `CockpitCombo` 显示窗口起止。
+
+## 验证
+- `cargo test --workspace` / `cargo fmt --check` 全绿（更新了 3 个旧口径测试）。
+- 前端 `tsc` + 157 项 vitest + `npm run build` 通过。
+- 用户保存排轴：窗口 `7.88–14.44s`，窗口总伤 74301（原 300s 口径 84270）。
+
+### 来自 changes/2026-11-12-154500.md
+
+# 击杀概率曲线横轴关联到技能名
+
+## 问题
+`kill_prob_curve` 只有 `(第几招, 概率)`，而 `TimelineStepDTO` 不带技能名，
+前端曲线横轴只能显示「第 N 招」，无法和技能对应。
+
+## 修复
+- `TimelineStepDTO` / 内部 `TimelineStep` 新增 `skill_name`：
+  - 施放动作 = 解析后的技能名；
+  - 计算开始 / 计算结束 = 对应说明文字；
+  - 器形切换 = 「切换器形」。
+- `timeline_host` 转换补 `skill_name`。
+- 前端曲线横轴改为 `序号.技能名`（如 `3.商`），并旋转 35° 防重叠；
+  技能名缺失时回退 `第N招`。
+
+## 验证
+- `cargo test --workspace` / `cargo fmt --check` 全绿。
+- 前端 `tsc` + 157 项 vitest + `npm run build` 通过。
+
+### 来自 changes/2026-11-12-160500.md
+
+# 变宫 / 变徵 共享基础技能的秘籍
+
+## 问题
+`MijiDef::targets` 只按 `skill_id + sub_id` 精确匹配；《音·宫》秘籍绑定宫（14064/14474），
+变宫（14298/18860）没有秘籍条目，秘籍面板里也不出现变宫——数据注释里的「复用秘籍」没有实现。
+
+## 修复
+- `MijiDef` / `MijiDefDTO` 新增 `applies_to: [[skill_id, sub_id], ...]`：
+  - 非空时优先按共享列表匹配（基础技能 + 变体），为空时回退原 `skill_id/sub_id`；
+  - 新增 `MijiDef::targets_skill(skill_id, sub_id)`，`targets` 复用它。
+- `enrich_combat_dto` 的 `miji_ids` 配对改用 `targets_skill`：变宫的 `miji_ids` 现在包含宫的秘籍。
+- 数据 `data/combat/mowen.toml`：
+  - 《音·宫》系列 `applies_to = [[14064, 14474], [14298, 18860]]`；
+  - 《音·徵》系列 `applies_to = [[14067, 14227], [14299, 18859]]`。
+
+## 验证
+- 新增单测 `miji_applies_to_shares_between_base_and_variant`；
+- 新增集成测试 `variant_skills_share_base_miji`（真实 combat 数据：变宫/变徵 的 miji_ids 含基础技能秘籍）；
+- `cargo test --workspace` / `cargo fmt --check` 全绿；前端 `tsc` + 157 项 vitest + build 通过。
+
+### 来自 changes/2026-11-12-161500.md
+
+# 击杀概率曲线只覆盖「计算开始 → 计算结束」
+
+## 问题
+`kill_prob_curve` 对整条 `steps`（所有动作）逐招建点，飞行窗口（计算开始前、计算结束后）的步骤
+也出现在曲线上，看起来像击杀率计算覆盖了整条连招。
+
+## 修复
+- `crates/jpcg_combo/src/timeline.rs`：记录 start/end flag 所在的 step 下标，
+  曲线只保留 `[start_flag_step, end_flag_step]` 之间的点；无对应 flag 时回退到整条序列。
+- 曲线点仍带原始 step 序号（1-based），前端「序号.技能名」映射不受影响。
+
+## 验证
+- 新增 `kill_curve_only_covers_flag_window`：cast/开始/cast/结束/cast 时曲线首尾为 2..4。
+- `cargo test --workspace` / `cargo fmt --check` 全绿；前端 tsc + 157 项 vitest + build 通过。
+
+### 来自 changes/2026-11-12-162500.md
+
+# 修复：计算结束标记会把同 GCD 的下一招算进窗口
+
+## 问题
+「计算结束」flag 吸附到**下一个施放的起手**，而下一招的命中时刻通常也等于这个起手时刻；
+击杀率 / 总伤的窗口过滤是 `t <= kill_end`（闭区间），于是结束标记下方的那一招（同一时刻）被算进了窗口，
+表现为「在计算结束下方加一个羽，击杀率反而变高」。
+
+## 修复
+- `crates/jpcg_combo/src/timeline.rs`：结束 flag 吸附时用 `start - 1e-3`（起手前 1ms）作为窗口终点，
+  下一招命中（= start）不再落入窗口；放在序列末尾、无下一招时仍用最后一个动作结束时刻（包含最后一招）。
+- 新增回归 `end_flag_excludes_cast_at_same_time`：cast / 结束 / cast 时，总伤只有第一招，目标打不死。
+
+## 验证
+- `cargo test --workspace` / `cargo fmt --check` 全绿；前端 157 项 vitest + build 通过。
+
+### 来自 changes/2026-11-13-010500.md
+
+# 测量窗口改为「动作归属 + 显式边界」（修复同刻前后技能 / start=0 / 零窗口）
+
+## 问题
+上一版用「结束标记时刻 - 1e-3」整体平移上界，带来：
+- 上一招 `cast_time=2s`、命中与下一招起点同为 2s 时，结束标记会把上一招的合法命中也剔除；
+- `start=0` 时 `max(0)` 让减 epsilon 失效，结束标记 + 瞬发仍会进入总伤；
+- 显式开始/结束邻接（零窗口）没有被统一处理。
+
+## 修复（按动作归属，不再平移时间上界）
+- `TimelineEvent` 新增 `owner_step`（产生事件的 step；DOT 跳 = 施加该 DOT 的 step），
+  `DotInstance` 新增 `step_index`，动作循环里按 `steps.len()` 标记。
+- 测量窗口 = **动作 step 区间**：`window_first = 开始标记 step + 1`、`window_last = 结束标记 step - 1`；
+  显式开始/结束邻接 → 空窗口（总伤/击杀率均为 0）。
+- 窗口内判定：
+  - 施放/引导：按 `owner_step` 归属（同刻前后两招可区分），并受模拟窗口约束；
+  - DOT 跳：按时间窗口（`kill_start <= t <= kill_end`），窗口外 DOT 尾跳不计入。
+- 击杀率曲线按窗口 step 输出；`TimelineResult` 新增 `visible_events`（窗口内事件），
+  DTO 伤害日志只返回它——日志/总伤/击杀率同一口径。
+
+## 验证
+- 新增：`end_flag_keeps_previous_cast_at_same_time`、`end_flag_before_first_instant_cast_excludes_it`、
+  `adjacent_start_end_is_empty_window`；更新 `kill_curve_only_covers_flag_window`、DOT 加速测试（窗口内可见）。
+- `cargo test --workspace` / `cargo fmt --check` 全绿；前端 tsc + 157 项 vitest + build 通过。
+
+### 来自 changes/2026-11-15-151500.md
+
+# 配装搜索：只考虑升级装备 + 全量遍历
+
+## 背景
+之前的搜索用「支配剪枝（基础档被升级档逐项支配时删除）」+ 大空间确定性抽样，
+属于启发式，不能保证最优。
+
+## 修复
+- `jpcg_gear` 的 `build_candidates` 改为按档位收敛：
+  - `allow_upgraded = true` 且**没有上限约束**时，每个槽位只保留**升级档**（没有升级档的槽位回退到全部候选）；
+  - 存在上限约束时保留全部档位——上限可能只有基础档能满足（保留 `upper_bounds_keep_feasible_base_tiers_*` 行为）；
+  - 移除旧的支配剪枝与 `stats_ge`/`template_total`。
+- 升级档空间（莫问 2 件/槽位 → 2^12 = **4096**）小于预算时走全量遍历，`complete = true`。
+- 前端 `max_combinations` 由 100000 提到 **1_000_000**（引擎上限），保证升级档空间全量遍历，不再抽样。
+
+## 验证
+- 新增 `allow_upgraded_searches_upgraded_tiers_only`：串行/并行搜索的最优配装全部为升级档，且 `complete = true`。
+- `cargo test --workspace` / `cargo fmt --check` 全绿；前端 tsc + 157 项 vitest + build 通过。
+
+### 来自 changes/2026-11-15-153000.md
+
+# 修复：排轴器击杀率显示与配装调优使用同一种子
+
+## 问题
+用户手调属性后，排轴器显示的击杀率会高于调优结果面板里的「最优击杀率」。
+根因之一：调优器对每个候选都用固定种子 12345 + 50k 样本评估（common random numbers），
+而排轴器/驾驶台的击杀率显示用的是**随机种子**——同一配装两次 MC 会有 ±0.2~0.5% 的抽样差，
+手调后的显示值可能碰巧高于调优结果。
+
+## 修复
+- `ComboPage` / `CockpitCombo` 的时间轴请求统一传 `seed = 12345`，与 `handleOptimize` 的调优评估一致；
+  击杀率显示变为确定性，和调优结果可直接比较。
+
+## 说明（仍可能高于调优结果的情况，不是 bug）
+- 调优只优化「升级档装备 + 附魔/五彩石」；调**基础属性面板**、换**基础档**、或**手动模式**都在搜索空间之外。
+- 附魔是坐标下降（贪心）局部最优，极端情况下手动附魔组合可能更高。
+
+### 来自 changes/2026-11-15-160000.md
+
+# 修复：击杀率目标下附魔「无 / 无用属性」被判为最优
+
+## 问题
+击杀率是 50k 蒙特卡洛估计（分辨率 1/50000 ≈ 0.002%）。很多附魔/装备的微小属性差
+不会改变击杀计数，导致多个候选的击杀率**完全相等**；而搜索/附魔阶段用严格 `>` 比较，
+会保留输入配装里的「无附魔」或「元气附魔」等无用选择，最终输出「无附魔」或「根骨职业带元气附魔」。
+
+## 修复
+- `jpcg_gear` 的 `score()`：击杀率目标的返回值改为
+  `final_kill_prob + total_damage * 1e-12`。
+  - 主指标仍是击杀率；`total_damage * 1e-12`（约 1e-8）远小于击杀率分辨率 2e-5，
+    不会覆盖真实的击杀率差异，只在击杀率相等时用**确定性总伤**做 tie-break。
+  - 效果：击杀率相同的候选里，总伤更高（有效属性附魔/装备）的胜出，不再保留「无附魔」或无用属性附魔。
+
+## 验证
+- `cargo test -p jpcg_gear` 全绿（23 项）；`cargo test --workspace` / `cargo fmt --check` 全绿。
+
+### 来自 changes/2026-11-15-163000.md
+
+# 配装全量联合穷举（多核）
+
+## 背景
+`optimize_parallel` 的搜索空间 = 装备候选 × 附魔 × 五彩石（`decoration_axes` 含「无」），
+莫问下约 **2620 亿**组合；旧逻辑按 `max_combinations` 预算**抽样**（默认 100 万，覆盖 ~0.0004%），
+所以调优结果的附魔/装备可能被手调超过，也会出现「无附魔」「根骨职业带元气附魔」这类抽样结果。
+
+## 新增
+- `jpcg_gear::optimize_joint(catalog, req, progress)`：**全量联合穷举**（不抽样、不用预算）：
+  - 装备候选（只升级档，4096）× 附魔（每槽位**必选一个**，不含「无」）× 五彩石（有则必装）；
+  - 多核并行（rayon），进度 = visited/total，`complete = true` 表示整个空间遍历完；
+  - 结果结构复用 `OptimizeResult`（best/baseline/delta/pareto/progress）。
+- CLI：`gear-opt joint --request <toml|json>`，每 10 秒向 stderr 打印进度百分比。
+- 规模（莫问实测数据）：装备 4096 × 附魔 777,600 = **3,185,049,600** 组合。
+  评估成本（ws 64 核 release 实测）：确定性总伤约 **51 µs/候选**；50k MC 击杀率约 **15 ms/候选**。
+
+## 说明
+- 击杀率全量穷举（3.18e9 × 15ms）在现有算力下不可行（约 1240 核·天），
+  因此全量穷举按**确定性总伤**跑，击杀率结果用确定性前列 + top-K 50k MC 复核。
+
+### 来自 changes/2026-11-15-165000.md
+
+# 调优使用固定击杀范围（所有候选同一绝对时间段）
+
+## 问题
+调优按每个候选自己的 flag 窗口评估：攻速越高，序列越快、窗口越短，窗口内 DOT 跳数变少 →
+加速被系统性低估（实测：御劲手窗口 3.0–10.5s 共 7.5s，加速手 2.875–10.0625s 共 7.19s，加速手反而少伤害）。
+
+## 修复
+- `TimelineRequestDTO` 新增 `fixed_window: Option<[f32; 2]>`；`TimelineInput.fixed_window` 提供时
+  直接作为击杀窗口（覆盖 flag 推导），总伤/击杀率/DOT 时间窗都按这个固定时间段统计。
+- `jpcg_gear::prepare_request`：时间轴目标先按**基准（当前）配装**跑一次，取 `kill_start/kill_end`
+  写进 `fixed_window`；之后所有候选共用同一绝对时间段——「划定的击杀范围」。
+- 排轴器/驾驶台不受影响（不传 fixed_window，仍按实际 flag 窗口）。
+
+## 验证
+- 新增单测 `fixed_window_counts_dot_ticks_beyond_flag_window`：固定窗口能统计 flag 窗口外的 DOT 跳。
+- `cargo test --workspace` / `cargo fmt --check` 全绿；前端 tsc + 157 项 vitest + build 通过。
+
+### 来自 changes/2026-11-15-171500.md
+
+# 调优评估窗口与计算器击杀率口径完全一致（移除固定窗口实验）
+
+## 结论
+调优器的候选评分本来就是**逐候选跑计算器同一套** `timeline_host::calculate_timeline`：
+同一序列（排轴器编辑的 draft 是实时共享状态）、同一 flag 窗口规则（开始/结束吸附、DOT 时间窗）、
+同一种子 12345 + 50k 样本。因此调优结果面板的最优击杀率 = 把该配装放回计算器里显示的击杀率。
+
+## 本次改动
+- 移除试验性的 `fixed_window`（DTO/引擎/前端类型/测试）：它用「基准配装的绝对时间段」覆盖 flag 窗口，
+  和计算器口径不一致（实测会把击杀率从 90.95%/86.08% 压到 20.2%/15.3%）。
+- 保留：击杀率目标的 `total_damage * 1e-12` tie-break（击杀率并列时选总伤更高者，不影响窗口）。
+
+## 说明
+御劲手胜出（90.95% vs 加速手 86.08%）就是计算器口径下的结果：加速手 GCD 更快 → 同样动作序列的
+flag 窗口更短 0.31s（3.0–10.5s vs 2.875–10.0625s）→ 商/角 DOT 在窗口内少跳。若认为窗口设计本身要改
+（DOT 尾跳/加速估值），应改计算器的窗口规则，调优器会自动跟随。
+
+### 来自 changes/2026-11-15-172000.md
+
+# 调优默认最低加速 928
+
+## 改动
+- 配装调优的「加速 ≥」默认值由空改为 **928**（仍可手动清空/修改），
+  对应 `constraints.stats = { jiasu: { min: 928 } }`，全量穷举与采样搜索都会过滤。
+
+## 验证
+- 实测（ws, 真实数据）：带 `jiasu >= 928` 的调优，基准配装加速 938 满足约束；
+  `best.composed.stats.jiasu = 938`。
+
+## 追加
+- 「必须竞技场四件套」默认勾选（`arena4: true` → `required_sets = { "jingji-armor": 4 }`），
+  与 928 最低加速一起作为调优默认约束；目录缺该套装时自动忽略。
+
+### 来自 changes/2026-11-15-213000.md
+
+# 调优请求导出 + 全量穷举自跑流程
+
+## 改动
+- 配装「调优设置」新增「**导出穷举请求**」按钮：导出与 app 调优同一口径的请求 JSON
+  （指标固定 `total_damage`/确定性、约束沿用 928 加速 + 竞技场四件套等当前设置），
+  可直接给 ws 上的 `gear-opt joint` 跑全量穷举。
+- `jpcg_gear` 的 JSON API 新增 `export` 方法：把 loadout 转成 TOML 字符串，
+  全量穷举得到的 `best.composed.loadout` 可转回 app 的「导入配装」格式。
+
+## 用法
+1. app → 配装 → 调优设置 → 导出穷举请求 → 得到 `jpcg-exhaustive-request-*.json`；
+2. `scp` 到 ws，`cargo build --release -p jpcg_gear --bin gear-opt`；
+3. `JPCG_DATA_DIR=$PWD/data ./target/release/gear-opt --catalog data/gear joint --request req.json > out.json`
+   （64 核约 6~10 分钟，stderr 每 10 秒打印进度）；
+4. `best.composed.loadout` 用 `api {"method":"export"}` 转 TOML，回 app 导入。
+
+## 验证
+- 前端 tsc + 157 项 vitest + build 通过；`cargo test -p jpcg_gear` 通过。
+
+### 来自 changes/2026-11-15-220000.md
+
+# 击杀率目标的全量穷举：总伤+方差近似搜索 + Pareto 候选 MC 复核
+
+## 澄清
+「确定性总伤 = 击杀率」不成立：总伤是期望值，击杀率是 P(伤害分布 ≥ 目标血量)，
+取决于分布（会心/会效 → 方差），而不只是均值。之前那次测量里 Pareto 前几名都在 90.946% 并列，
+只是那个目标血量下的特例，不能当通则。
+
+## 实现
+- 时间轴结果新增 `damage_variance`：窗口内各独立会心事件的方差累计
+  `rate*(1-rate)*(h-g)^2`（真伤等非线性部分忽略，属近似）。
+- `jpcg_gear` 新增 `approx_kill_prob`：总伤害 ≈ N(total, variance)，P(D ≥ hp) 用正态近似
+  （Abramowitz-Stegun erf）——确定性、与总伤同级成本，可全量穷举。
+- `optimize_joint` 在击杀率目标下：
+  1. 搜索阶段用 `approx_kill_prob`（全量遍历 31.85 亿）；
+  2. 结束后只对 **Pareto 候选** 跑真实 50k MC 击杀率复核，取真最优；
+  3. `baseline`/`best` 的最终分数都是 MC 击杀率，`delta` 口径一致。
+- app 的「导出穷举请求」不再强制总伤指标：击杀率目标导出时保持 kill_probability。
+
+## 验证
+- 新增 `normal_kill_prob_matches_known_values` / `erf_matches_known_values` 单测；
+- `cargo test --workspace` / `cargo fmt --check` 全绿；前端 tsc + 157 项 vitest + build 通过。
+
+### 来自 changes/2026-11-16-150000.md
+
+# 计算后端枚举 + 批量精确 MC + 调优停止按钮
+
+## 新增
+- `crates/jpcg_compute`：`list_backends()`（CPU：AVX-512/AVX2/NEON + 型号 + 线程数；
+  wgpu：枚举全部适配器）与 `run_batch()`（CPU 或 `wgpu:<n>` 批量跑 50k MC）。
+  同一 seed 下 CPU 与 wgpu 的击杀计数逐候选相同（Mac Metal 上已对拍）。
+- `jpcg_combo::kill_mc`：f32 + 计数器哈希的 MC 内核（标量参考 + x86 AVX-512 16 路），
+  时间轴引擎的击杀率 MC 改用它（调优与计算器同口径）。
+- `jpcg_gear::optimize_joint`：击杀率目标改为「按选中后端的批量精确 50k MC」
+  （32k 候选/批，跨批跟踪 best/pareto，支持取消），替换原来的正态近似搜索。
+- Tauri：`list_compute_backends`、`cancel_gear_optimize`；`optimize_gear` 改走
+  `optimize_joint`，并把运行中的 `OptimizeProgress` 存进 `OptimizeState` 供停止。
+- 前端调优设置：新增「平台」下拉（自动/CPU/各 wgpu 适配器）与运行中的「停止」按钮；
+  请求携带 `compute` 字段。
+
+## 验证
+- `kill_mc` 单测（ws：标量与 AVX-512 完全相等）；`jpcg_compute` 测试（Mac：CPU 与 Metal 相等）；
+  `jpcg_gear` 测试全绿；前端 157 项 vitest + tsc + build 通过。
+
+### 来自 changes/2026-11-17-015933.md
+
+# 修复本机 npm 12+ 下 make setup 的 EALLOWREMOTE 失败
+
+## 现象与原因
+
+- `make`（首步 `make setup` → `npm ci`）在本机（Node 26 / npm 12.2.2）报错：
+  `EALLOWREMOTE: Fetching packages of type "remote" have been disabled`，
+  拒绝抓取 `yallist@https://registry.npmmirror.com/...` 等锁文件内 URL。
+- npm 12 起 `allow-remote` 默认从 `all` 收紧为 `none`：凡 tarball 主机名与
+  当前配置 registry（本机为 registry.npmjs.org）不同的依赖一律拒绝。
+- 前端锁文件 `examples/jpcg_app/package-lock.json` 有 114 个 resolved 指向
+  `registry.npmmirror.com`（历史生成与 dependabot 来源），与默认 registry 主机不同，
+  故 npm ≥ 12 的用户本地必现；CI 用 node 22 / npm 10（无此限制）不受影响。
+
+## 改动
+
+- 新增 `examples/jpcg_app/.npmrc`：`allow-remote=all`。
+  - 不改锁文件（延续 2026-10-30 决策，dependabot 会继续以 npmmirror 再生成）；
+  - 按 npm 官方建议「按项目显式放行」，行为对齐 npm ≤ 11（从锁文件记录的主机拉取，
+    integrity 逐包校验不变）；
+  - 对 make / 裸 `npm ci` / `npm install`（tauri dev）等所有调用方式一致生效；
+  - CI 的 npm 10 不认识该键，仅告警不失败。
+
+## 验证
+
+- `make setup`：npm ci 成功（added 162 packages）。
+- 完整 `make`（默认目标 build-static：setup → frontend → updater → cargo build）通过。
+
+### 来自 changes/2026-11-17-021322.md
+
+# 联合穷举：在面板合成前按四件套和加速约束剪枝
+
+## 问题与修改
+
+- 原 `optimize_joint` 对装备 × 附魔 × 五彩石的每个叶子解码、合成完整面板后才检查约束；GPU/AVX-512 只加速后面的 MC，无法消除这些无效候选的 CPU 开销。
+- 新增轻量、流式的 `JointSearch`：优先选择套装防具，预计算各后缀的套装最大可达件数与加速范围。无法满足必选套装、跨来源 2+2 限制或加速上下界时直接跳过整个分支。其余属性约束仍由正式面板合成器复核。
+- 加速范围包含裸装、装备、固定镶嵌、附魔、五彩石和套装奖励；混档奖励按各阈值的升级件数分别判断。装备轴与装饰轴遵循原有不同方向的混合进制解码，重新排序遍历不会改变具体配装。
+- CPU 和 wgpu 共用筛选后的候选批次，不预扫描完整空间；`visited` 包含已证明无解的分支叶子数，`evaluated` 记录实际评分，取消时不报告完整搜索。原有有界入口及预算语义保持不变。
+- 补齐单候选附魔的必装行为，同分时不再把缺少必选装饰的基线作为搜索结果；基线仍保留用于比较。未指定随机种子时，联合搜索固定为 0，保证基线与批量 MC 使用相同样本。
+
+## 验证与边界
+
+- 原始穷举逐项对拍：混档、各部位不同加速、套装奖励、镶嵌、装饰、加速上下界、不可达约束、流式分批和取消；另覆盖数十亿以上理论叶子的整支跳过。
+- 本机 M4 Max：Metal 与 CPU 的 50,000 样本击杀计数一致，完整配装搜索与 CPU/原始穷举评分一致；gear/combo/compute 回归（含桌面动态桥接）、clippy、格式检查及 gear model-only 检查通过。clippy 仍有原有警告。
+- 在用户要求暂停 ws 前，9970X 的 AVX-512/标量对拍，以及两张 R9700 Vulkan 的 50,000 样本内核与完整配装搜索对拍已通过；附加 RX 7900 GRE 也通过。ws 采用 `/tmp/jpcg-gpu.IwmwP6` 隔离源码，未修改原工作区；后续 ws 测试暂停，等待用户通知。
+- release 合成样例的候选准备基准：1,048,576 个原始组合，仅 23,808 个进入完整合成；M4 Max 单次旧路径 2,207.471 ms，新路径 56.293 ms，约 39.21 倍。基准含完整候选集合一致性断言，可用 `cargo test -p jpcg_gear --release --lib joint_prefilter_benchmark -- --ignored --nocapture` 重现。
+- 上述耗时仅代表候选准备/硬约束筛选，不含时间轴和 MC，不代表实际完整配装的端到端加速倍数。仍可行的大量候选需要计算。
+
+### 来自 changes/2026-11-17-023456.md
+
+# 本机真实配置的全量约束筛选基准
+
+- 从本机开发版 WebKit localStorage 只读取得用户确认的莫问存档：live-50、竞技场四件套、加速至少 928、三来源升级装备、每槽必选附魔/五彩石。测试请求快照保存在 `/tmp/jpcg-current-request.json`，不修改本地存档。
+- 抽出 `joint_space`，使生产联合搜索和基准共用装备/装饰候选定义。新增显式忽略的 `full_current_config_filter` 基准：逐批实际遍历生产筛选器产出的全部合格叶子，不运行时间轴或 MC；每批首尾通过正式合成器复核。
+- 独立计数使用装饰加速整数分布 DP，并对全部 4,096 种装备调用正式合成器检查套装与加速。该计数仅用于核对，不替代实际筛选器遍历。
+- M4 Max release 单次测试结果：原始 3,185,049,600 组合，768 种装备满足套装要求；最终 395,020,800 个组合合格，剪掉 2,790,028,800 个（87.60%），完整筛选约 29.8 秒，24,112 个首尾样本合成复核全部通过。生产筛选总数与独立计数完全一致，visited 等于完整空间。
+- 结果保存在 `/tmp/jpcg-current-filter-result.json`，详细日志 `/tmp/jpcg-current-filter.log`。复现方式：设置 `JPCG_DATA_DIR` 为实际数据绝对路径、`JPCG_FILTER_REQUEST` 为请求快照路径，运行 `cargo test -p jpcg_gear --release --lib full_current_config_filter -- --ignored --nocapture`；可用 `JPCG_FILTER_REPORT` 指定报告路径。
+- 这里测量的是 CPU 提前筛选（含每批首尾合成复核），不包含所有合格组合的完整合成、时间轴或 Metal MC，不能当作完整自动调优耗时。仍有近四亿合法组合需要后续处理。ws 未连接或运行测试。
+
+### 来自 changes/2026-11-17-024636.md
+
+# 完整调优硬件验证入口
+
+- `gear-opt backends` 输出与桌面共用的 CPU/wgpu 后端清单，包含设备索引、名称和图形 API，供无 GUI 的真实配置测试明确选择 Metal/Vulkan 设备，避免凭枚举顺序猜测硬件。
+- 按用户授权恢复 ws 测试，在隔离目录 `/tmp/jpcg-gpu.IwmwP6` 使用与本机相同的莫问配置、四件套、加速至少 928、50,000 样本和 seed 12345。该条仅记录测试入口和启动安排，完成情况以独立结果文件为准。
+- 本机日志/结果目录 `/tmp/jpcg-full-metal`；ws 分别为 `full-cpu`、`full-wgpu-1`、`full-wgpu-2`。测试记录脚本写入启动时间、进程号、退出码、完整遍历标记和耗时。远端 CPU 使用 32 个 Rayon 线程，两张 Vulkan 卡各使用 8 个主机准备线程，同时测试的耗时不作为独占硬件的公平性能对比。
+
+## 用户调整测试安排
+
+- 用户要求 GPU 测试只保留一张卡，并禁止同机 CPU/GPU 同时测试以免污染 CPU 计时。
+- 已停止上述三个并发测试，旧运行的耗时不用于正式对比；ws 改为 `full-cpu-solo`（默认 64 线程）完整完成后，才启动 `full-wgpu-1-solo`（单张 R9700 Vulkan）。串行调度记录于隔离目录的 `solo-test-plan.json`。本机 Metal 属于另一台机器，继续独立运行。
+
+### 来自 changes/2026-11-17-030017.md
+
+# 配装穷举正确性与性能审查
+
+- 新增 `docs/gear-exhaustive-audit-2026-11-17.md`，记录候选空间、双构建入口、CD效果、排序、GPU边界、取消及重复计算问题的源码证据、当前测试影响与建议修复顺序。
+- 使用只读源码和轻量整数/数值推演确认：跨门派候选遗漏；动态入口仍为有界搜索；GPU大批次缺少候选偏移；总伤tie-break可以反转击杀率优先级；当前莫问四个防御附魔槽形成36重相同进攻输入。证据输出到 `/tmp/jpcg-gear-audit-evidence.json`。
+- 本次仅新增审查记录，不替换正在运行的程序，也不在硬件计时期间启动额外Rust/GPU回归。两台机器的完整测试继续按用户要求执行（ws先独占CPU，再单张GPU）。旧空间测试不能作为包含可穿跨门派装备的全局最优证明。
+
+后续实现记录见 `changes/2026-11-17-033000.md`；本文审查问题对应修复前代码，行号是审查时快照。后续修复按用户要求尚未运行编译、回归或硬件验证。
+
+### 来自 changes/2026-11-17-033000.md
+
+# 穷举正确性、动态入口和评分流水修复（尚未执行验证）
+
+用户要求先修代码，修完待机，不做测试。已停止本机/远端长测；本次只编辑源码、回归用例和文档，进行格式整理，不运行构建、clippy、测试或硬件测量。
+
+## 正确性
+
+- 候选、锁定/禁用支持标记可跨门派的模板，并统一 own-school 的省略/显式写法。跨门派选择保留 school，合成和提前筛选均不把外门派装备计入本门派套装。基线必须属于实际裁剪后的候选空间。
+- 目标值与总伤 tie-break 分开存储，比较顺序为目标值、总伤；击杀率不再加上微量总伤。新增兼容默认字段 `tie_break_damage`。
+- 时间轴在 overlay、秘籍、奇穴解析后统一应用装备 CD，模板每个候选先恢复原始 CD/充能间隔，避免套装效果跨候选泄漏；基线和批量路径共用。联合搜索汇总合成警告。
+- 验证采用完成配置覆盖后的有效目标，固定一次搜索内的默认随机种子。非法后端明确报错。
+- 早期取消不再重置，退出/错误通过守卫标记 done；桌面不再在取消/报错时强制发送100%。CLI注册真正的中断处理器，停止后输出已完成的部分；增加 `joint --seconds <n>`，供后续短轮测速。
+- AVX-512 入口检测完整 f/dq/vl/bw 子集；设备标签不再把实际标量回退误报为 AVX2/NEON。
+
+## 双构建入口
+
+- model-only 模式也提供进度模型，dynamic 壳不链接计算引擎。
+- gear JSON/FFI协议新增联合搜索 start/poll/cancel/release，会话持有进度和结果，线程错误/Panic通过poll返回；释放正在运行的会话先取消，结束前保留占用，避免重入任务。
+- 动态桌面改用同一联合搜索引擎，轮询进度并转发取消；动态计算平台列表由 gear DLL 返回。旧有有界 optimize API继续保留，避免改变已有调用者的预算语义。
+
+## 性能
+
+- 击杀率联合路径使用有界进攻输入缓存（包含玩家输出属性和装备CD），相同进攻输入复用时间轴和MC，所有防御方案仍参加约束/生存Pareto。异步在途评分用共享一次性结果，避免CPU预取时重复提交未完成的相同输入。
+- 一个批次容量的生产消费队列重叠CPU准备与评分；退出时停止生产并释放队列。缓存清理不破坏已发批次的结果引用。
+- 批内合并相同目标/总伤/三维生存的等价代表，保留首个稳定代表，减少Pareto重复扫描。
+- 提前筛选冻结已选装备的套装加速奖励，装饰层共享不可变套装计数，减少逐叶重复求奖励和小堆分配。
+- GPU按设备dispatch及缓冲区限制真正切片，每片独立输入，修复超过65535候选时重复首段/遗漏尾段。事件步长按实际轴长确定，解除64事件硬上限；单个候选仍须满足设备存储限制。
+- GPU复用输入/输出/回读缓冲区，工作组内归约后一次写回，减少全局原子争用。CPU/设备的 f32 HP、事件顺序及计数器哈希保持同源。
+- 新增 `mc_evaluations` 区分合法配装评分数和实际MC计算数；修正前端旧“正态近似搜索”提示。
+
+## 新增待执行回归
+
+跨门派选择/锁定/套装、纯防御进攻缓存键、生存代表保留、击杀率优先排序、早期取消及错误done、CD重复候选恢复、会话错误领取释放、纯防御方案跨批评分复用与生存Pareto、GPU65536候选尾部、65事件长轴及缓冲区缩小复用。既有真实配置的完整长测结果未完成，不作为新实现已通过的依据。
+
+仍需后续授权验证：编译/双模式、单元与集成回归、Metal/Vulkan/AVX-512数值对拍及短轮独占测速。没有实现断点恢复或一次搜索的自动多卡分片；本次增加正常取消和限时输出，不能等同于断点续算。
+
+### 来自 changes/2026-11-17-130644.md
+
+# ws 隔离验证与短轮测试支持
+
+- 用户授权仅在 ws 恢复验证，Mac 保持不测试；CPU/GPU阶段串行，GPU只选择一张R9700 Vulkan，测速采用十秒正常取消，不跑完整小时级空间。
+- 新增测试环境开关 `JPCG_TEST_CPU_ONLY`、`JPCG_TEST_WGPU_INDEX`，避免CPU回归时意外启动GPU，或GPU回归时枚举所有卡运行。补充 model-only 动态桥接的真实启动/取消/领取结果，以及联合会话完整结果与直调的一致性回归。
+- 编译验证清理了新增 unused_mut、函数指针转整数、重复类型转换等简单警告；AVX-512 unsafe 接口补全所需指令子集的安全说明。
+- 验证时发现 core 的 info/warn/success 写 stdout 会污染 gear CLI 的 JSON；将这些诊断统一到stderr，并补充带战斗数据加载的CLI JSON回归。正常限时取消即使尚无最佳候选也返回成功响应，完整性仍以complete/stop_reason为准。
+- ws 原临时目录已被清理，新的隔离副本迁到 `/home/qin13/.cache/jpcg-validation-JRaDfR`（`/tmp/jpcg-validation.JRaDfR`兼容软链）。迁移原因是tmpfs用户配额耗尽；没有修改 `/home/qin13/jpcg` 原工作区。
+- 验证结果与短轮报告在该隔离目录的 `validation-*.log/json`；最终结果将在完成后补充。
+
+## ws 已完成验证
+
+- core/combo/gear/compute CPU回归通过，包含新增取消、跨门派、排序、CD和缓存用例；后续新增CLI纯JSON/会话完整结果回归也通过。
+- Tauri静态、动态 `cargo check` 均通过；model-only壳实际加载动态库、启动/取消/领取联合搜索结果通过；前端157项测试与tsc/Vite构建通过。
+- 单张 R9700 Vulkan 的50,000样本内核对拍、65,536候选尾部、65事件长轴与缓冲区缩小复用、配装联合路径对拍通过。
+- 缩小真实配置空间：32个组合、24个合法候选、18次实际MC，CPU/GPU最佳配装、Pareto、评分、delta、进度与MC次数完全一致，最佳击杀率均为0.61154。
+- 十秒独占串行测速：CPU 10.214秒完成3,637,248个合法候选（约356,111/秒），单卡GPU 10.276秒完成3,375,104个（约328,430/秒）；实际MC均仅1,890次，复用率约99.94%。这是短前缀的端到端吞吐，不代表全量空间或纯MC内核速度；缓存后主要成本已转移到CPU合成/遍历/归并，不能宣称GPU在此场景一定更快。
+- 修复后含跨门派的原始空间为7,166,361,600；两个测速均按限时正常取消（complete=false），不是完整最优性证明。Mac本轮未测试。
+- 本地结果副本：`.scratch/ws-validation-2026-11-17/validation-short-report.json`。
+
+### 来自 changes/2026-11-17-131600.md
+
+# GitHub CI 失败原因核对
+
+- 按用户要求将本机 gh active account 显式切到 BeforeCompletion，并通过已认证API读取 CI 运行 `43915172620`（head `9f2cc220ce13c3fee76d2282a08f18575815e940`）。
+- 失败步骤是 `cargo test -p jpcg_app --lib --no-default-features --features dynamic`；Rust E0425：`jpcg_gear::OptimizeProgress` 在 model-only 模式被 `engine` 特性排除。前端和金标准作业均成功，不是npm故障。
+- 该根因由本次将OptimizeProgress移入无engine模型层、从根pub use model导出的改动修复；动态壳继续不静态链接计算引擎。工作流无需放宽检查或切换nightly。
+- 已在ws隔离副本追加执行CI当时失败的完整命令及实际DLL数值快照脚本；结果另行记录。尚未提交/推送本次本地变更，因此GitHub旧提交的失败状态不会被本地验证自动改变。
+- 运行链接：https://github.com/nefinita/jpcg/actions/runs/43915172620 。原始失败日志保存到 `.scratch/ci-43915172620-failed.log`。
+
+## 验证结论
+
+- ws nightly和stable 1.100.0均成功执行 `cargo test -p jpcg_app --lib --no-default-features --features dynamic`，4项测试全部通过。
+- stable 的 `cargo fmt --all -- --check` 通过；真实DLL数值集修复脚本与gear动态/属性换算脚本通过。
+- GitHub API `GET /user` 返回 BeforeCompletion，确认不是仅修改显示配置。
+- 已完成的ws短轮和回归结果保存在 `.scratch/ws-validation-2026-11-17/`；本次未提交/推送或重跑旧提交的CI，也未在Mac运行测试。
+
+### 来自 changes/2026-11-17-132411.md
+
+# 完整穷举测速交接
+
+- 按用户要求提交并推送当前联合搜索修复、动态模式CI修复及已完成的ws验证记录，不包含无关的 `data/data/`。
+- 保存用户此前确认的完整配置快照到 `scripts/benchmarks/gear-full-20261117.json`，默认计算后端改为cpu供脚本显式覆盖，其余配置保持不变。
+- 新增 `scripts/bench-gear-joint.py` 与 `docs/gear-full-benchmark.md`，每次只选择单个后端，完整遍历、不设短轮时限；保存实际请求、stderr进度、引擎结果及端到端计时摘要。
+- 脚本不把取消视为全量成功，不把剪枝计数当MC吞吐；编译时间不计入耗时。用户将自行启动长测，本次不启动Mac/ws计算任务。
+- 验证仅检查新增Python脚本语法/帮助、配置JSON及git diff空白；引擎验证沿用此前ws回归与串行短轮结果。
+
+### 来自 changes/2026-11-17-134400.md
+
+# docs: v2.2.0-beta.2 发布公告 + README 更新
+
+## 背景
+v2.2.0-beta.1（2026-11-10）之后，fix/dongtian-nerf-20261112 分支上累计了约 100 个提交：
+v2.2 主体功能（战斗时序引擎 #92/#97、驾驶台 #91/#95/#96/#107、逐职业换算 #100/#98、
+配装优化器 #94 全链路）+ 配装调优全量穷举（jpcg_compute AVX-512/wgpu、kill_mc 内核、
+optimize_joint）、11-12 技改（洞天 −5%）、测量窗口口径修复等。计划发布 v2.2.0-beta.2。
+
+## 改动
+- 新增 `docs/announcements/v2.2.0-beta.2.md`：沿用上一份公告（v2.2.0-alpha.2）的结构与文案，
+  保留 v2.2 四大支柱的完整介绍，新增「配装调优：全量穷举 × GPU/CPU 双后端」
+  与「数值修正：11-12 技改与口径统一」两节，标题语升级为
+  「从『改一件装备、看到每一次伤害变化』，到『交出约束、拿回整个装备空间的最优解』」。
+- `README.md`：
+  - 头部版本 → v2.2.0-beta.2 / 2026年11月；
+  - 新增「📦 本次更新 (v2.2.0-beta.2)」段（摘要 + 指向公告文件），原 v2.1.0 段降为往期记录；
+  - Roadmap 中 SmartGearOptimizer 标记已实现；
+  - workspace 结构补 jpcg_gear / jpcg_compute 与 data/combat、data/gear；
+  - 模块 dll 数量 4 → 5（core / combo / gear / update / const）。
+
+## 说明
+- 公告中数值均取自 changes/ 条目与提交说明（4096 全量空间、固定种子 12345、
+  64 核 6~10 分钟等）；洞天削弱 4851→4608 有回归测试锁定。
+- 未改任何代码与构建配置。
+
+### 来自 changes/2026-11-17-171500.md
+
+# 伤害专用联合穷举：固定防御装饰并移除评分缓存
+
+- 按用户确认的语义，时间轴击杀率联合搜索不再构造生存 Pareto。纯防御且未受硬约束的附魔/五彩石固定为用户当前选项；未选择时固定为排序后的首项。若存在体质、气血、御劲、化劲约束，则保留相关完整搜索轴，避免漏解。
+- 删除 `CombatKey`、`OnceLock` 和跨批评分缓存。保留下来的每个合法候选都独立构建时间轴输入并执行精确 MC；`mc_evaluations` 不再含缓存命中，`pareto` 仅保留伤害最佳项，并返回明确 warning。
+- 搜索游标只负责轻量分发，两个无共享可变状态的准备 worker 并行合成/生成 MC 输入，消费端按批次序号归并，保持确定性。没有新增 unsafe。
+- 真实配置原始空间由 7,166,361,600 降为 199,065,600，折叠因子 36。小空间回归验证用户防御选项固定、约束保护、保留候选逐一 MC，以及原有 CPU/GPU 数值一致性。
+- 本地 M4 Max 和 ws（Ryzen 9970X AVX-512 / 单张 R9700 Vulkan）均通过 gear/compute 回归及真实配置限时短测。ws AVX-512 短测约 4600% CPU；R9700 最终短测完成 1,081,344 次实际 MC，Mac Metal 完成 622,592 次。短测均为正常取消的部分结果，不能当作全量最优证明或稳定基准。
+- 更新 gear README、DTO 注释和桌面请求注释，避免继续宣称联合路径保留生存 Pareto 或复用进攻缓存。
+- Mac M4 Max Metal 完整穷举通过：198.58 秒覆盖全部 199,065,600 个原始组合，12,268,800 个合法候选全部实际 MC；`complete=true`、`stop_reason=exhausted`。最佳击杀率 0.62822，基线 0.56310，delta 0.06512，Pareto 一项。产物保存在 `.scratch/gear-full/20261117-173843-wgpu-0-31130/`。
+
+### 来自 changes/2026-11-19-003900.md
+
+# PR #115：修复 PigeonMuyz 的未解决审查问题
+
+## 修改与原因
+
+- 调优在首次异步加载前取得互斥锁，请求构建纳入统一错误处理与 finally；空请求、加载失败及执行结束均可靠解锁，连续点击不会启动多个任务。
+- 停止按钮移到 inert 编辑区及点击拦截器之外；保持其余输入锁定。准备请求时也可以请求停止，准备完成后不会再启动后端搜索；运行中的停止仍调用取消入口，等待后端返回部分结果后解锁。
+- 调优设置接入「导出穷举请求」，传递当前目标、平台、四件套及加速约束；下载过程异常会显示错误提示。
+- 时间轴未显式结束时统一在 DOT 排程后推导结束时间。只有开始标记时不再截断最后技能自己的 DOT 尾跳，显式结束标记仍截断尾跳。
+- 伤害日志直接展示 Rust 返回的可见事件与累计值，不再按旧时间窗口二次过滤，保留同刻边界前一招的读条命中。
+- 恢复秘籍数值回归的 #[test] 标记，去掉重复标记；补基础技能和共享变体的实际增伤、读条修正断言。
+- 更正洞天测试注释及原变更说明：4149 来自零化劲等级下 102/1024 基础减伤；降低比例为约 5%，断言不变。
+
+## 已有修复核对
+
+当前 HEAD 已具备完整 AVX-512 特性检测、唯一附魔应用、CLI 中断处理和 joint 缺省种子统一。试验性的 fixed_window 已移除，近似/MC 混分路径已由精确 MC 替换，本次不重复改动这些实现。
+
+## 验证
+
+- 新增回归覆盖：单瞬发开始标记、带/不带开始标记的 DOT 尾跳对照、显式结束截断、前端合法边界命中、异步加载期间双击/失败/取消、空请求解锁、停止入口与 JSON 下载当前约束。
+- Rust 时间轴边界 13 项与秘籍 2 项定向测试通过；core/combo 全量测试通过（含金标准）。
+- `make check-all CARGO_JOBS=4` 全部通过：fmt、clippy、五个模块库、工作区测试、dynamic 冒烟、前端 162/162 测试及生产构建、dynamic/static 应用构建。
+- 前端定向 35/35 测试通过；交互回归使用 jsdom，未另做原生桌面 GUI 手工验收。
+- clippy 仍有仓库既有警告，未引入本次修改相关的编译错误。
+
+修复仅保存在本地，未向 GitHub 发布评论或推送。
+
+### 来自 changes/2026-11-20-114730.md
+
+# 文档收敛为根与数据目录 Agent 指南
+
+## 改动
+
+- 重写根 `AGENTS.md`：保留长期有效的 workspace 职责、构建验证、DTO/FFI、static/dynamic、combo/timeline/gear 数值边界、路径兼容、分支版本与文档索引；补充 `jpcg_compute` 和五模块现状，移除易过期的版本号与一次性修复叙述。
+- 新增 `data/AGENTS.md`：合并原数据根说明、shuxing 转换指南与 combat README，并补齐 gear、values、属性换算、来源/等级匹配、验证和发布注意事项。字段名按当前 combat 实现修正，不沿用旧 `switch_form` 等示例。
+- 删除已完成或过时文档：`ai_code_note.md`、`.opencode/plans/atk_formula_fix.md`、`examples/jpcg_app/README.md`、`docs/npm-vs-bun.md`、`data/readme.md`、`data/shuxing/datamake.md`、`data/combat/README.md`。
+- 更新 `server_tools/json-to-toml/fetch-json.sh` 的指南引用。
+- 修正 `server_manifest.md`：五模块三平台共 15 个库，数据目录包含 combat/gear，说明 manifest 会递归收集所有文件及发布前排除本地缓存的要求。
+- 修正保留文档的过期事实：`docs/attribute-engine.md` 默认改为 `live-50`，`crates/jpcg_gear/README.md` 区分当前 live-50 目录、早期 synthetic-v1 与调用样例，并更新 JSON 示例。
+
+## 保留决策
+
+- 保留 `PLAN.md`，因为 M2 数据授权、M4 场景扩展与 M5 资源泛化仍是未来路线，不并入长期 Agent 指令。
+- 保留 `docs/attribute-engine.md`、配装 crate README、完整测速方法与带日期的审查快照；它们有独立技术契约或证据价值。
+- 保留 README、CONTRIBUTING、CHANGELOG、changes、发布清单、脚本说明、公告和 GitHub 模板。历史变更记录不改写，其中对已删除文件名的提及仅作历史事实。
+- 未触碰已有的 README、代码、公告和变更记录改动，也未处理未跟踪的 `data/data/` 副本。
+
+## 验证
+
+- 自定义本地 Markdown 链接检查：17 份非历史文档通过，无失效相对链接。
+- `git diff --check` 通过。
+- `sh -n server_tools/json-to-toml/fetch-json.sh` 通过。
+- 本次不改计算逻辑或数据数值，未运行 Rust/前端测试。
+- 尝试切到 `dev` 时 Git 检出会覆盖现有未提交改动，已安全中止；未 stash、还原、提交或切换分支。
+
+### 来自 changes/2026-11-20-135726.md
+
+# 修复配装默认属性规则与 Tauri release 打包
+
+## 问题与原因
+
+- 新建配装默认填写了五维基础值，却没有写入 `attribute_rules`；真实装备也包含五维与额外气血，因此默认状态必然触发“旧模式不能忽略这些输入”。随附 `sample-loadout.toml` 也存在同样矛盾。
+- `make build-static` / `make build-dynamic` 绕过 Tauri CLI 直接执行 `cargo build`，没有形成完整的应用打包流程，且默认产物落在 `target/debug/`。
+- Tauri `bundle.resources` 缺少配装目录加载必需的 `enchants.toml` 与 `wucai.toml`，安装版需要手工补数据。
+
+## 修改
+
+- 新建配装默认显式使用 `attribute_rules="profession-toml"`；真实装备目录加载时修复旧版本遗留的无规则配装。合成样例及历史规则 ID 不做隐式迁移，后端仍拒绝旧模式静默丢弃五维／额外气血。
+- 随附配装样例显式选择职业 TOML 规则，CLI 与动态桥接不再依赖调用方补字段。
+- 两个应用构建目标统一改为 `cargo tauri build`，执行前端 `beforeBuildCommand` 并生成平台 app／安装包；保留 static／dynamic 特性区分。
+- `BUILD` 默认改为 `release`，默认产物位于 `target/release/` 与 `target/release/bundle/`；显式 `BUILD=debug` 才使用调试目录。
+- 动态桥接测试按当前测试 profile 查找动态库，避免 release 测试仍写死 `target/debug`。
+- 打包资源补齐 `data/gear/enchants.toml`、`data/gear/wucai.toml`；README、属性引擎说明及 Makefile 顺序守卫同步更新。
+
+## 验证
+
+- `bash scripts/check-make-order.sh`：六个入口全部通过，默认入口显示 `BUILD=release`。
+- `npm test`：17 个测试文件、163 项测试通过；覆盖真实目录旧配装修复、新配装默认规则及既有样例兼容。
+- `JPCG_DATA_DIR="$PWD/data" cargo run -p jpcg_gear --bin gear-opt -- compose --loadout data/gear/sample-loadout.toml`：合成成功并返回职业规则面板。
+- `make test`：默认 release 下 workspace 全量测试与桌面动态模式 4 项测试通过；此前因未构建动态库而失败的 4 项 gear 动态桥接测试全部通过。
+- `cargo fmt --all -- --check` 与 `git diff --check` 通过。
+- 默认 `make build-static` 成功生成 release `.app` 与 DMG，产物位于 `target/release/bundle/`。
+- 安装包内 12 份运行数据与源文件逐一比对一致，包含完整 gear、shuxing、combat 与 values 数据。
+- 实际启动 release `.app` 验证窗口与 Web 界面正常；职业 TOML 换算规则已选中，附魔等配装数据正常加载，状态显示“配装已更新 — 45 个技能”，未复现属性规则报错。
+
+### 来自 changes/2026-11-20-154916.md
+
+# 多职业数据目录、后端职责与连招界面通用化
+
+## 修改
+
+- 正式运行数据改为 `data/<profession>/{shuxing.toml,combat.toml,gear/}`，共享值集仍位于 `data/values/`，结构模板集中于 `data/_template/`。旧 `data/{shuxing,combat,gear}/` 仅保留读取兼容，新布局优先，技能编辑只写新布局；`_template` 不参与职业扫描。
+- 数据根解析统一覆盖开发目录、环境变量、安装版用户目录与 bundle Resources。Tauri 打包按新目录收录各职业技能、时序、配装和共享值集，产物继续由 `cargo tauri build` 写入 `target/release/bundle/`。
+- 默认配装、重置及真实目录旧配装的属性规则修复统一收口到 Rust `jpcg_gear::host::prepare_loadout`，static／dynamic 共用后端入口；前端不再复制默认配装或职业换算规则。
+- 自动调优停止按钮补齐与界面一致的样式和停止图标，保留原取消语义；用户已实机确认显示正常。
+- 连招页保留「器形」，并将莫问专属的「曲风」界面术语改为通用「形态」。器形名称与技能过滤读取 `[[form]]`，形态显示名读取 `[meta].qifeng_names`，秘籍槽数、混选槽位和上限读取 `[meta]` 规则。
+- `CombatMeta`／`CombatMetaDTO` 增加形态名称表和面板规则的双向转换。莫问与模板显式填写规则；后端默认值只用于旧文件兼容，前端不再写死 `qin/jian/yangchun`、4 个秘籍槽或「9 选 3」。
+- 同步数据维护指南与 M5 计划：本次只完成界面和数据契约通用化，内部 qifeng 字段、点数上限、事件及钩子的结算模型未改，不能据此宣称全门派资源引擎已泛化。
+
+## 数据边界
+
+- 当前仓库仍只有 `mowen/` 一份真实职业数据；非莫问语义仅使用前端 mock 与 Rust DTO 测试验证，不伪造第二职业数值。
+- 保留用户现有 `data/values/index.toml` 清单与默认选择，未把未登记快照冒充界面可选值集。
+
+## 验证
+
+- `cargo test -p jpcg_core -p jpcg_combo`：通过，覆盖 combat DTO 名称与规则往返。
+- 前端 `npm test`：17 个测试文件、166 项测试通过；新增「双持／盾／风」mock，验证器形过滤、形态名称、门控提示和 2 个秘籍槽均来自后端数据，伤害日志切换事件也使用职业显示名。
+- 前端 `npm run build`：通过。
+- `make test`：release workspace 全量测试及桌面 dynamic 4 项测试通过。
+- `make build-static`：成功生成 release `.app` 与 DMG，位于 `target/release/bundle/`。
+- bundle Resources 中 `mowen/`、`_template/`、`values/` 与源目录递归比对一致，共 16 份数据文件，包含新增形态名称和面板规则。
+- `cargo fmt --all -- --check` 与 `git diff --check` 通过。未重复做停止按钮 GUI 验收；沿用用户实机确认结果。
+
+### 来自 changes/2026-11-20-162733.md
+
+# 修复配装动态库 CI 回归请求契约
+
+## 修改
+
+- 修复 PR #121 的 Rust CI：`scripts/test-gear-dynamic.py` 仍用旧版空对象调用 `catalog`，而多职业后端已要求显式传入 `profession`，导致脚本以 `KeyError: 'result'` 失败。
+- root、shuxing 两种旧数据布局兼容用例和 missing 数据缺失用例均改为传 `{"profession":"mowen"}`，不改变真实后端行为，也不跳过检查。
+- 动态库与桌面 bridge 的禁止路径注入用例同时携带合法职业，确保失败原因确实是额外 `path` 字段，而不是缺少职业。
+
+## 验证
+
+- `python3 scripts/test-values-dynamic.py`：missing、malformed、invalid 三组快照修复回归全部通过。
+- `python3 scripts/test-gear-dynamic.py`：root、shuxing、missing、属性换算与严格路径拒绝全部通过。
+- `cargo test -p jpcg_core -p jpcg_gear`：全部通过，含桌面 dynamic bridge 4 项测试；既有 2 项需显式参数／release 的配装基准保持 ignored。
+- 本次只修测试请求契约，未改计算、数据路径或前端代码，不重复全量前端测试。
+
+### 来自 changes/2026-11-20-192924.md
+
+# 修复真实目录旧配装的启动合成竞态
+
+## 修改
+
+- 排查另一检出目录出现的「体质、具名基础属性及额外气血上限需要显式 attribute_rules」：远程 `dev` 已包含多职业修复，真实样例配装和样例调优请求也都已提交 `attribute_rules = "profession-toml"`，不是数据漏传。
+- 新增前端回归测试，复现真实目录旧配装在 `prepareGearLoadout` 尚未返回时就调用 `composeGear` 的启动竞态。旧存档仍显示旧版属性规则时，这次提前合成会触发后端拒绝。
+- 真实目录且已有配装缺少 `attribute_rules` 时，先将当前配装视为尚未就绪；后端迁移返回并写入新 DTO 后才允许合成、计算和调优。合成样例目录的旧模式行为不变，不扩大自动迁移范围。
+
+## 验证
+
+- 新回归测试在修复前失败：`composeGear` 在迁移 Promise 未决时被调用 1 次；修复后迁移前调用为 0，返回后使用带 `profession-toml` 的 DTO 合成。
+- `npm test -- --run src/GearCockpit.test.tsx`：36 项通过。
+- 完整 `npm test`：17 个测试文件、167 项通过。
+- `npm run build`：TypeScript 与 Vite 构建通过；仅保留既有大 chunk 警告。
+- 本次只改前端启动编排与测试，未改 Rust 计算或数据，无需重跑数值金标准。
+
+### 来自 changes/2026-11-20-194225.md
+
+# 修复新用户调优请求的主属性上下文
+
+## 修改
+
+- 修复「计算配置的门派/主属性/显式数值集与模板不一致」：该问题可由全新默认状态触发，不依赖旧规则或旧存档。
+- 根因是初始表单的 `xinfa_nom` 为 `gengu`，后端配装合成后返回莫问主属性「根骨」，但调优和导出穷举请求仍从初始手动表单组装，导致后端一致性校验拒绝。
+- 调优请求现在必须对应当前输入已完成的后端配装计算；配置与时间轴均使用这次计算的有效表单，使门派、主属性和显式数值集来自同一快照。前端不写死任何职业主属性。
+- 属性计算尚未完成或结果已偏离当前输入时，不启动调优，提示配装、属性计算或职业规则尚未就绪。
+
+## 验证
+
+- 在全新默认状态的调优流程中加入主属性断言；修复前两种结束路径均失败，实际值为 `gengu`、期望为后端合成结果的「根骨」。
+- 修复后针对性调优流程 2 项通过。
+- 完整 `npm test`：17 个测试文件、167 项通过。
+- `npm run build`：TypeScript 与 Vite 构建通过；仅有既有大 chunk 警告。
+- 本次只改请求编排和前端测试，未改 Rust 数值计算或数据文件。
+
+### 来自 changes/2026-11-21-141030.md
+
+# 保留技能编辑保存时的心法基础 GCD
+
+修改技能编辑器中的名称等无关字段时，加载请求和保存请求都包含 `gcd_base`，但后端重建心法配置时将它留在构造器默认值 0，造成原来的非默认公共调息被写丢。没有其他覆盖时，时序随后回退至 1.5 秒。
+
+保存入口现在保留请求中的基础 GCD。未改变计算公式、默认值、DTO 或正式数据；也不会自动修复已被旧版本写成 0 的文件。
+
+子进程回归使用隔离临时数据根，覆盖从旧布局加载、只改名称、保存到新布局及重新读取。最初 1.0 秒夹具落盘为 0.0，修复后为 1.0；默认 0.0 仍使用 1.5 秒。云端 core 测试（含金标准）和格式检查通过；未做原生桌面实机验收。
+
+### 来自 changes/2026-11-24-140000.md
+
+# 连招预设加载不再覆盖后续草稿操作
+
+连招页加载预设时，较早的请求可能最后返回，覆盖稍后选中并已加载的预设，或覆盖等待期间的手动编辑；旧数据也会持久化到当前心法草稿。现在只应用未被较新选择或手动编辑取代的加载结果，原子更新序列、预设名与选择标记；心法切换及外部恢复的草稿也不被旧加载覆盖。未改动预设文件格式、后端或计算逻辑。
+
+前端集成回归通过可控 Promise 模拟返回乱序和等待期间手动添加技能，并检查重挂载后的持久化结果。不包含原生 Tauri GUI 验证。
+
+### 来自 changes/2026-11-27-122808.md
+
+# 复用 DOT 快照计算并直接累计调优击杀数
+
+- 时间轴在每个 DOT 实例首个结算跳点计算伤害与会心参数，后续各跳复用结果和原有逐跳取整。刷新实例各自结算，沿用各次施放的进攻快照与目标减伤覆盖。
+- CPU 配装调优直接累计最终击杀数，省去每候选的逐事件计数数组和求和。击杀曲线与最终计数共享标量和 AVX-512 循环，向量尾部复用标量并延续原样本编号。
+- core 金标准及 core、combo、compute、gear 测试和 Clippy 通过。回归覆盖 DOT 递增跳伤与会心伤害、固定 seed、追加真伤、空事件及非 16 对齐样本数。独立 MC 测试通过 x86_64 交叉编译与 Rosetta 标量运行，AVX-512 和 wgpu 实机对拍仍待补。
+- ARM64 Mac 上以前后 release 二进制交替串行对拍，基线为 `8c85eaf`，输入来自莫问联合搜索快照。锁定装备后完整覆盖 21,600 个组合，评分 17,100 个候选，各跑 50,000 样本。每个版本四轮，耗时中位数 4.352 → 4.313 秒，最佳击杀率 0.61154。
+- 另用 1 样本压低 MC 开销，放开武器、暗器和双戒指作为准备阶段诊断。完整覆盖 345,600 个组合，评分 136,800 个候选。每个版本五轮，耗时中位数 0.381 → 0.369 秒。两组前后完整结果均相同，耗时仅对应各自的缩小搜索空间和输入。
+
+### 来自 changes/2026-11-27-140000.md
+
+# 修复连招预设删除选错目标
+
+- 原删除按钮把按名称排序的末项当作最近保存项，并立即删除；实际可删到用户未选择的预设。
+- 改为只删除已选预设，先显示确切名称并要求确认。删除只影响该预设，保留当前草稿；失败保留选择并显示原因。
+- 组件回归使用合成预设和模拟存储，覆盖误删、取消及失败，不动真实预设或改变预设文件格式。
+
+### 来自 changes/2026-12-03-015347.md
+
+# 连招预设加载尊重最后一次操作
+
+连招页在响应提交后重新校验请求编号，再一起更新排轴、预设名和选择标记。计算页恢复基准时会立即使待处理的预设加载失效，包括恢复同心法且排轴与名称相同的情况。
+
+前端回归覆盖旧响应已排队时切换预设，以及修改奇穴后恢复同心法基准。验证范围为前端测试与构建，未运行原生 Tauri 界面。
+
+### 来自 changes/2026-12-03-020922.md
+
+# 修复 dev 分支 Cargo.lock 与 sha2 版本不一致
+
+- 合并 dependabot PR 时出现语义冲突：先合入 #141（sha2 0.11.1 → 0.11.2），后合入 #134（tauri-build 2.7.4 → 2.7.6）时，其新增的 tauri-codegen 2.7.6 依赖条目仍写回 sha2 0.11.1，导致锁文件里依赖引用与包版本不一致。
+- 修复方式：把 tauri-codegen 依赖列表中的 sha2 0.11.1 同步为 sha2 0.11.2，其余条目保持不变。
+- 验证：在 dev 快照上修复前 `cargo metadata --locked` 失败（要求更新锁文件），修复后通过。CI 不使用 --locked，因此该问题不影响常规构建，但会让 `cargo test -p jpcg_gear --locked` 等锁文件校验失败。
+
+### 来自 changes/2026-12-03-142100.md
+
+# 修复重新保存配置时丢失心法基础公共调息
+
+- 保存配置时把 `xinfa_config.gcd_base` 一并传给桌面端，避免读取含非默认基础公共调息的配置后重新保存时把该字段写成 0。
+- 旧配置没有该字段时仍使用后端原有的默认语义，不改计算公式或存档格式。
+- 前端回归覆盖“载入后重新保存”发给桌面命令的参数，未运行桌面 GUI。
+
+### 来自 changes/2026-12-09-061324.md
+
+# 修复配装击杀率调优误拒绝最大血量
+
+- 只填写「目标最大血量」而未填写旧「目标血量」时，桌面调优请求原先会被前端拦截；自动调优和穷举请求导出共用此入口。
+- 用即将提交的计算快照校验最大血量和旧目标血量：两者都未提供有效值才提示用户。保持时间轴引擎现有的最大血量优先、旧目标血量回退语义，不改 Rust 公式或数据。
+- 从驾驶台调用路径回归覆盖仅最大/当前血量、仅旧目标血量、仅当前血量三种输入。修复前第一种确定失败，其余两种符合既有契约。
+
+### 来自 changes/2026-12-18-064200.md
+
+配置保存失败时不再提示成功：TOML 序列化或写盘错误从存储层传给静态 Tauri 命令与动态 FFI；沿用现有界面错误提示。原 Rust 保存入口、成功返回、文件格式、版本与计算逻辑不变。
+
+回归用隔离子进程构造与配置文件同名的目录，检查真实 FFI 入口拒绝保存；移除障碍后同一入口可保存成功。未做原生界面实机验证。
+
+### 来自 changes/2026-12-27-140346.md
+
+## v2.2 发布证据与文档校准
+
+- 依据 GitHub Release 和远端标签，将 README 和公告中的 beta.2 标为未发布草稿，链接已发布的 beta.1。补充穷举完成条件和有限样本估计的边界。
+- 新增 2026-12-27 发布核对记录，比较 release、beta、dev 的实际文件树与补丁，记录变更日志重复风险、发布资产及三平台验收缺口。保留 Tauri 全门派应用及原有版本。
+- 在 macOS 独立目录运行 debug 工作区、动态桥接、双库快照、配装 FFI 及前端测试，均通过。未更改分支历史、触发发布或执行三平台正式包验收。
+
+### 来自 changes/2026-12-27-141248.md
+
+## v2.2 发布候选与通道校验
+
+- 基于 beta 保留已发布历史，核实并清除已被 beta.1 完整收录的 74 份旧记录。后续变更保留在 changes/，公测候选和稳定候选均待审。
+- Tauri 前端 API 限制为 2.12 补丁版本，以匹配 Rust tauri 2.12.7，修复 CLI 拒绝构建。保留多心法前端，当前 50 级随包数据仅有莫问。
+- 三平台在 PR 中构建供验收的候选，按平台区分更新器，统一生成清单，发布上传仅由版本标签触发。运行数据排除模板、截图和开发材料。
+- 补齐三个平台的 combo 动态库，修复 stable 相对输出路径二次拼接。测试覆盖两个通道目录、缺库和数据损坏。macOS 已构建应用并比较资源，正式安装、更新与跨平台实机验收仍待完成。
+
+### 来自 changes/2026-12-27-141513.md
+
+## v2.2.0 正式版评审草稿
+
+- 以当前 release 为父提交，核对其文件树等同于 beta 历史中的 v2.1.0 回同步点。先完整复制 beta 评审候选的文件树，再同步正式版版本与 README 标识。
+- 保留 Tauri 多心法前端及当前开发线的 50 级莫问数据。独立常数库与更新器版本不变。beta 评审通过后需重比两条候选线，并完成各平台实机验收。此记录不代表已经打标签或发布。
+
+### 来自 changes/2026-12-27-192528.md
+
+## v2.2 莫问供应范围与旧版用户心法兼容
+
+- 明确官方仅维护莫问，欢迎社区开发者向仓库提交其他职业前端。补充无方贡献示例和提交流程，保留 Tauri 多心法读取能力。提供自研心法接口、AI 提示词、独立合成数据和 Rust 接入检查。示例不进入运行数据。
+- 修复评审发现的跨目录问题。列表、技能读取、属性规则和单技能计算按同一数据根顺序选择文件。用户旧文件优先于随包数据，损坏时不回退，未改写用户文件。
+- 本地通过工作区、金标准、动态桥接与配装回归，以及 macOS 应用构建和数据核对。测试覆盖同根、跨根、损坏和移走旧文件。合成心法可计算并排轴，错误等级和未知技能被拒绝。
+- 接入示例只验证接口，未验证其他真实心法的数值。三平台安装、交互与实际升级仍待验收。
+
+### 来自 changes/2026-12-27-193456.md
+
+## 隔离发布附件与仓库图片
+
+- 在评审候选的 Windows 和 Linux 附件列表中发现仓库图片 `assets/test.png`。构建、汇总和发布进程改用独立的 `release-assets/`，原始图片保留在源码中。
+- 每个平台上传前核对主程序、更新器、安装或便携包和五个动态库的名称及非空状态。三平台样例均覆盖多余图片、空包和缺包。
+- 已通过 actionlint、两条通道的模拟打包和 macOS 本地工作流收集与 ZIP 校验。三平台远端汇总与实机安装升级仍需单独验收。
+
+### 来自 changes/2026-12-27-195942.md
+
+## v2.2 发布评审修复
+
+- 旧版心法列表使用完整文件名作为 ID，保留下划线和后缀。仅有 demo_50.toml 和 demo_130.toml 时，两份文件都能独立读取、计算，列表不会再生成无法加载的 demo 项。
+- Windows 构建执行附件校验后，中文提示触发 cp1252 编码错误。发布脚本将输出流显式设为 UTF-8，补测 Windows 编码下的成功和失败路径。
+- 本地 core 测试、金标准、旧目录列表到单技能计算的子进程回归、三平台模拟附件及 beta/stable 清单校验通过。远端打包和端到端升级需独立验收。
+
+### 来自 changes/2026-12-27-200026.md
+
+## v2.2.0 正式版版本核对
+
+- 设置页的 App 版本来自 jpcg_app 的 CARGO_PKG_VERSION。工作区、Tauri 配置、前端包与锁文件、预览接口均核对为 2.2.0。保留常数库及独立更新器的版本。
+- README 标明适用平台、下载入口与升级注意事项，聚合本轮变更记录。构建检查和实际安装升级的验收范围分别记录。
+
+## [Unreleased]
+
+### 新增
+-（下次发布的变更将列于此）
 
 ## [2.1.0-alpha.1] - 2026-06
 

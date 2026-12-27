@@ -2,9 +2,9 @@
 
 > **精确计算每一发伤害，科学规划连招，轻松掌握击杀线。**
 >
-> **当前分支**　v2.2.0 正式版评审候选 · Tauri 多门派应用
+> **应用版本**　v2.2.0 · Tauri 多心法应用
 >
-> **已发布公测版**　[v2.2.0-beta.1](https://github.com/nefinita/jpcg/releases/tag/v2.2.0-beta.1)（截至 2026-12-27）
+> **下载**　[GitHub Releases](https://github.com/nefinita/jpcg/releases) · Windows x86_64 安装器 / macOS Apple Silicon 应用 ZIP / Linux x86_64 便携包
 >
 > **适用平台**: Windows / macOS / Linux
 
@@ -120,9 +120,9 @@ kill_prob = kills / 50_000
 
 ---
 
-## 📦 v2.2 功能预览（beta.2 尚未发布）
+## 📦 v2.2.0 主要变化
 
-> 以下内容概述 v2.2 开发进展，部分功能已随 beta.1 发布。详见公告草稿 [`docs/announcements/v2.2.0-beta.2.md`](docs/announcements/v2.2.0-beta.2.md)。
+> 升级前请备份自定义心法和存档。升级后请确认心法等级和数值集一致。详见[版本记录](CHANGELOG.md)。
 
 - **战斗时序引擎**（#92 / #97）—— 加速（16 帧/秒量化、25% 封顶）、GCD / 读条 / 引导、CD 与充能、
   形态切换、秘籍 / 奇穴替换映射、DOT 施加快照全部数据化建模，伤害事件进入真实时间轴，
