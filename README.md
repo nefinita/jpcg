@@ -213,6 +213,15 @@ kill_prob = kills / 50_000
 
 ## 🔧 编译与运行
 
+只构建当前开发版时，建议浅克隆以跳过历史截图。
+
+```sh
+git clone --depth 1 --branch dev https://github.com/nefinita/jpcg.git
+cd jpcg
+```
+
+构建和测试使用仓库内的 TOML 与校准 JSON。需要复核原图时，请参见[莫问素材来源与校验](examples/jpcg_mowen/data/skill-shots/README.md)。
+
 > 源码编译需要 Rust ≥ 1.85（rustup 稳定工具链）与 Python 3.9+。
 > Linux 还需 GPUI 的 X11/Wayland、字体与 Vulkan 系统依赖：
 > `sudo apt-get install -y build-essential pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1`。

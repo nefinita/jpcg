@@ -21,6 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 检查技能截图与大文件
+        run: |
+          python3 scripts/test-repo-assets.py
+          python3 scripts/check-repo-assets.py
+
       - name: 安装 Rust
         uses: dtolnay/rust-toolchain@stable
         with:

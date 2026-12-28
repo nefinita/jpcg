@@ -1,3 +1,17 @@
+# 原图和 OCR 工作目录保存在主仓库外，继续跟踪已校准的 JSON。
+**/skill-shots/**/*.[pP][nN][gG]
+**/skill-shots/**/*.[jJ][pP][gG]
+**/skill-shots/**/*.[jJ][pP][eE][gG]
+**/skill-shots/**/*.[wW][eE][bB][pP]
+**/skill-shots/**/*.[gG][iI][fF]
+**/skill-shots/**/*.[tT][iI][fF]
+**/skill-shots/**/*.[tT][iI][fF][fF]
+**/skill-shots/**/*.[bB][mM][pP]
+**/skill-shots/**/*.[aA][vV][iI][fF]
+**/skill-shots/**/*.[hH][eE][iI][cC]
+**/skill-shots/out/
+/jpcg-assets/
+
 /target
 node_modules/
 examples/jpcg_app/dist/

@@ -1,5 +1,5 @@
 //! 单目标 PVP。曲风按施放前快照，音域按每次命中判断。
-//! 数值来自 `data/skill-shots/莫问/`，只在这里实现莫问专属机制。
+//! 数值来源见 `data/skill-shots/README.md`，只在这里实现莫问专属机制。
 
 use jpcg_combo::runtime::{Adjustment, EffectRequest, Effects, MechanismRuntime, SkillKey, Strike};
 

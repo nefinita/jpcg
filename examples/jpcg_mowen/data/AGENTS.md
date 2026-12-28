@@ -26,7 +26,7 @@ data/
 | `<profession>/combat.toml` | 器形、形态、GCD/读条/CD、时序 DOT、buff、秘籍、奇穴与界面规则 | 手工维护的 overlay，不写技能基础伤害真源 |
 | `<profession>/gear/` | 装备、套装、门派映射、覆盖、附魔、五彩石与样例请求 | 按统一 revision/value_set 维护；真实值与合成样例明确区分 |
 | `values/` | 换算常数快照及 `index.toml` 清单 | 新值集新增快照并登记，不原地混用不同等级 |
-| `skill-shots/` | 技能截图、OCR 中间结果和汇总 JSON | 数据生产证据，保留来源与可复核性 |
+| `skill-shots/` | 校准 JSON、历史 OCR 快照与来源记录 | 原图和新 OCR 输出分开存放，按 README 中的清单复核 |
 | `raw-src/` | 上游 JSON 下载缓存 | 已被 gitignore，不作为入库真源 |
 
 新增职业时新增完整的 `data/<profession>/`，职业 ID 只允许字母、数字、下划线和连字符。技能、时序和配装都按同一个 ID 关联；不要只复制莫问文件改个名字就宣称支持新职业，未核实的系数和装备必须明确标记或保持缺失并报错。
