@@ -84,15 +84,20 @@ pub struct Whitelist {
 }
 
 impl Whitelist {
-    /// 从 `data/shuxing/*.toml` 读取技能名；目录不存在时只保留内置词表。
+    /// 从职业目录的 shuxing.toml 或旧版词表目录读取技能名。
     pub fn load(dir: Option<&Path>) -> Self {
         let mut words: Vec<String> = TERMS.iter().map(|s| s.to_string()).collect();
         if let Some(dir) = dir
             && dir.is_dir()
             && let Ok(entries) = std::fs::read_dir(dir)
         {
+            let single = dir.join("shuxing.toml");
+            let has_single = single.is_file();
             for entry in entries.flatten() {
                 let path = entry.path();
+                if has_single && path != single {
+                    continue;
+                }
                 if path.extension().is_some_and(|e| e == "toml") {
                     let Ok(text) = std::fs::read_to_string(&path) else {
                         continue;

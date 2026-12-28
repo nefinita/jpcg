@@ -1,7 +1,7 @@
 # skill-shots：截图 → 结构化技能数据
 
 把游戏内人工截的**技能 tooltip / 秘籍选择页 / 奇穴选择页 / 属性面板**批量 OCR，
-输出成结构化 JSON，用于校对 `data/shuxing` 与 `#92` 时序字段。
+输出成结构化 JSON，用于校对各心法的 `shuxing.toml` 和 `combat.toml`。
 
 设计前提：现代客户端把伤害公式挪进了引擎，`scripts/skill/*.lua` 里只剩
 「调用哪个伤害通道」，所以**面板数值只能靠截图**。截图的另一个好处是
@@ -10,7 +10,7 @@
 ## 目录约定
 
 ```
-data/skill-shots/                     # 根目录，每个子目录 = 一个职业
+<素材根>/                           # 每个子目录是一个职业
   莫问/
     攻击力.png                         # 可选：属性面板（最终XX攻击），放在职业根目录
     技能/
@@ -52,12 +52,12 @@ data/skill-shots/                     # 根目录，每个子目录 = 一个职�
   ```
 
   引擎侧 `jihuoqixue` 非空 = 该奇穴激活后才参与计算（未激活整条跳过），对应
-  `data/combat/*.toml` 的 `[[skill_combat]]` 覆盖。
+  心法目录的 `combat.toml` 的 `[[skill_combat]]` 覆盖。
 - **混选奇穴**：`混选奇穴/` 目录下的图片是 9 个候选。混选池一次选 3 个，游戏会
   **按混池顺序自动**排进 7~9 号槽位（不需要我们指定谁占哪个槽）。输出记成
   `pool: {size: 9, pick: 3, slot_from: 7, slot_to: 9}`，`slot_index` 为 `null`；
   `第一重`~`第六重` 则有 `slot_index: 1..6`。
-- OCR 名词纠错（`--names`，默认读 `data/shuxing/*.toml` 的 `skill_name`）：
+- OCR 名词纠错（`--names` 指定含 `shuxing.toml` 的心法目录或旧版词表目录）：
   只做两类——引号里的技能名按白名单编辑距离 1 纠正、以及实测高频错词表
   （变惩→变徵、曲凡→曲风……）。**不会**对正文做任意两字模糊替换，每次替换记录在
   输出的 `corrections` 里（`from`/`to`），便于人工复核。
@@ -67,20 +67,24 @@ data/skill-shots/                     # 根目录，每个子目录 = 一个职�
 
 ## 用法
 
-```sh
-# 依赖：brew install tesseract tesseract-lang
-cargo run -p skill-shots -- data/skill-shots
+截图存放在主仓库之外，参见[采集规范](CAPTURE.md)。下例使用独立素材库的莫问正式服 50 级归档。社区心法开发者可换成自己的本地目录，无需访问私有库。
 
-# 只跑一个职业；指定输出目录；调整整页切卡布局
-cargo run -p skill-shots -- data/skill-shots --only 莫问 --out /tmp/shots-out
-cargo run -p skill-shots -- data/skill-shots --page-cols 4 --page-rows 2 \
-  --page-area 0.02,0.13,0.994,0.815
+```sh
+# macOS 需要 sips、tesseract 和简体中文语言包
+brew install tesseract tesseract-lang
+export JPCG_SKILL_SHOTS_DIR=../jpcg-assets/mowen/live-50/skill-shots
+cargo run --locked -p skill-shots -- --only 莫问
+
+# 位置参数优先于环境变量。接入 GPUI 目录的项目可以显式传入心法词表
+cargo run --locked -p skill-shots -- "$JPCG_SKILL_SHOTS_DIR" \
+  --names examples/jpcg_mowen/data/mowen --only 莫问 \
+  --out target/skill-shots/mowen/live-50
 ```
 
-输出：
-
-- `out/<职业>.json`：每个技能的 tooltip 字段、反推倍率、秘籍卡片、奇穴卡片；
-- `out/summary.json`：总量与告警统计。
+- 未提供位置参数或环境变量时尝试旧路径 `data/skill-shots`。传入的根目录应直接包含心法子目录，如 `莫问/`。目录不存在、筛选无匹配、所有截图识别失败时，命令以非零状态退出并保留已有报告。
+- `--names` 指向心法目录时仅读取 `shuxing.toml`。未传时尝试旧目录 `data/shuxing`，不存在则只用内置词表。当前 dev 布局可传 `--names data/mowen`。
+- 默认写到 `target/skill-shots/`，包括 `<心法名>.json` 和 `summary.json`。不同值集可用 `--out` 分开。请勿指向归档或已校准的数据目录。
+- 识别结果仅供人工复核。请确认图片和告警数量，特别注意无法识别的页面，不要直接覆盖回归基准。
 
 ## 反推倍率
 

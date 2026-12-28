@@ -38,13 +38,12 @@ mod names;
     disable_version_flag = true
 )]
 struct Args {
-    /// 截图根目录（下面每个子目录是一个职业）
-    #[arg(default_value = "data/skill-shots")]
-    root: PathBuf,
+    /// 截图根目录（含各心法子目录），也可设置 JPCG_SKILL_SHOTS_DIR
+    root: Option<PathBuf>,
 
-    /// 输出目录，默认 <root>/out
-    #[arg(long)]
-    out: Option<PathBuf>,
+    /// OCR 工作目录，默认与原图、已校准的 JSON 分开
+    #[arg(long, default_value = "target/skill-shots")]
+    out: PathBuf,
 
     /// tesseract 可执行文件
     #[arg(long, default_value = "tesseract")]
@@ -82,9 +81,9 @@ struct Args {
     #[arg(long)]
     no_grid: bool,
 
-    /// 名词白名单目录（读取 data/shuxing/*.toml 的 skill_name，用于 OCR 纠错）
-    #[arg(long, default_value = "data/shuxing")]
-    names: PathBuf,
+    /// 含 shuxing.toml 的职业目录或旧版 data/shuxing，读取技能名用于纠错
+    #[arg(long)]
+    names: Option<PathBuf>,
 }
 
 /// 一次 OCR 纠错记录（from → to），保留在输出里供人工复核。
@@ -207,28 +206,48 @@ struct ProfessionSummary {
 }
 
 fn main() {
-    let args = Args::parse();
-    let out_dir = args.out.clone().unwrap_or_else(|| args.root.join("out"));
+    if let Err(error) = run(Args::parse()) {
+        eprintln!("{error}");
+        std::process::exit(1);
+    }
+}
 
-    let whitelist = names::Whitelist::load(Some(&args.names));
+fn write_report(path: &Path, value: &impl Serialize) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(value)
+        .map_err(|e| format!("序列化 {} 失败：{e}", path.display()))?;
+    fs::write(path, json).map_err(|e| format!("写 {} 失败：{e}", path.display()))
+}
+
+fn run(args: Args) -> Result<(), String> {
+    let root = args
+        .root
+        .clone()
+        .or_else(|| std::env::var_os("JPCG_SKILL_SHOTS_DIR").map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("data/skill-shots"));
+    if !root.is_dir() {
+        return Err(format!(
+            "找不到截图目录 {}，请传入素材根目录或设置 JPCG_SKILL_SHOTS_DIR",
+            root.display()
+        ));
+    }
+    let professions =
+        list_dirs(&root).map_err(|e| format!("读取截图目录 {} 失败：{e}", root.display()))?;
+    if let Some(names) = &args.names
+        && !names.is_dir()
+    {
+        return Err(format!("找不到词表目录 {}", names.display()));
+    }
+    let legacy = Path::new("data/shuxing");
+    let names = args
+        .names
+        .as_deref()
+        .or_else(|| legacy.is_dir().then_some(legacy));
+    let whitelist = names::Whitelist::load(names);
     eprintln!(
         "名词白名单：{} 个词（{}）",
         whitelist.len(),
-        args.names.display()
+        names.map_or_else(|| "仅内置词表".to_owned(), |dir| dir.display().to_string())
     );
-
-    if let Err(e) = fs::create_dir_all(&out_dir) {
-        eprintln!("创建输出目录失败：{e}");
-        std::process::exit(1);
-    }
-
-    let professions = match list_dirs(&args.root) {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("读取截图目录 {} 失败：{e}", args.root.display());
-            std::process::exit(1);
-        }
-    };
 
     let mut summary = Summary {
         professions: Vec::new(),
@@ -245,6 +264,7 @@ fn main() {
             continue;
         }
 
+        let previous_images = summary.total_images;
         let mut report = ProfessionReport {
             profession: name.clone(),
             panel: None,
@@ -398,63 +418,60 @@ fn main() {
             }
         }
 
+        if summary.total_images == previous_images {
+            for warning in &report.warnings {
+                eprintln!("{warning}");
+            }
+            eprintln!("{} 没有成功识别的截图，跳过写入", prof_dir.display());
+            continue;
+        }
         let warn = report.warnings.len();
         summary.warnings += warn;
+        let miji = report
+            .skills
+            .iter()
+            .flat_map(|s| &s.miji)
+            .map(|m| m.cards.len())
+            .sum();
         summary.professions.push(ProfessionSummary {
             profession: name.clone(),
             skills: report.skills.len(),
-            miji: report
-                .skills
-                .iter()
-                .map(|s| s.miji.iter().map(|m| m.cards.len()).sum::<usize>())
-                .sum(),
+            miji,
             qixue: report.qixue.len(),
             warnings: warn,
         });
 
-        let path = out_dir.join(format!("{name}.json"));
-        match serde_json::to_string_pretty(&report) {
-            Ok(json) => {
-                if let Err(e) = fs::write(&path, json) {
-                    eprintln!("写 {} 失败：{e}", path.display());
-                } else {
-                    println!(
-                        "{}：技能 {} / 秘籍 {} / 奇穴 {} / 提示 {} → {}",
-                        name,
-                        report.skills.len(),
-                        report
-                            .skills
-                            .iter()
-                            .map(|s| s.miji.iter().map(|m| m.cards.len()).sum::<usize>())
-                            .sum::<usize>(),
-                        report.qixue.len(),
-                        warn,
-                        path.display()
-                    );
-                }
-            }
-            Err(e) => eprintln!("序列化 {} 失败：{e}", name),
-        }
+        fs::create_dir_all(&args.out)
+            .map_err(|e| format!("创建输出目录 {} 失败：{e}", args.out.display()))?;
+        let path = args.out.join(format!("{name}.json"));
+        write_report(&path, &report)?;
+        println!(
+            "{}：技能 {} / 秘籍 {} / 奇穴槽位 {} / 提示 {} → {}",
+            name,
+            report.skills.len(),
+            miji,
+            report.qixue.len(),
+            warn,
+            path.display()
+        );
     }
 
-    match serde_json::to_string_pretty(&summary) {
-        Ok(json) => {
-            let path = out_dir.join("summary.json");
-            if let Err(e) = fs::write(&path, json) {
-                eprintln!("写 {} 失败：{e}", path.display());
-            } else {
-                println!(
-                    "总计：图片 {} / 技能 {} / 秘籍 {} / 奇穴 {} / 提示 {}",
-                    summary.total_images,
-                    summary.total_skills,
-                    summary.total_miji,
-                    summary.total_qixue,
-                    summary.warnings
-                );
-            }
-        }
-        Err(e) => eprintln!("序列化 summary 失败：{e}"),
+    if summary.total_images == 0 {
+        return Err(format!(
+            "{} 未识别到任何图片，请检查心法子目录、--only 和 OCR 依赖。未覆盖已有结果。",
+            root.display()
+        ));
     }
+    write_report(&args.out.join("summary.json"), &summary)?;
+    println!(
+        "总计：图片 {} / 技能 {} / 秘籍 {} / 奇穴 {} / 提示 {}",
+        summary.total_images,
+        summary.total_skills,
+        summary.total_miji,
+        summary.total_qixue,
+        summary.warnings
+    );
+    Ok(())
 }
 
 /// 整页截图（秘籍/奇穴选择题）→ 切卡 → 逐张 OCR → 卡片结构化。
