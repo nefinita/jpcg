@@ -5,7 +5,8 @@
 // 正式布局：data/<profession>/{shuxing.toml, combat.toml, gear/}；values/ 全职业共享。
 // 旧布局 data/{shuxing,combat,gear}/ 仅保留读取兼容，新保存与更新应写正式布局。
 // 数据根读取：JPCG_DATA_DIR → bundle 用户目录（更新落盘处）→ bundle Resources → exe 同目录 data。
-// 写入：JPCG_DATA_DIR → bundle 用户目录 → exe 同目录 data；saved_config.toml 仍位于工作目录。
+// 写入：JPCG_DATA_DIR → bundle 用户目录 → exe 同目录 data。
+// 显式配置写入工作目录下 <心法ID>/saved_config.toml；旧根目录文件仅供兼容。
 // ============================================================================
 
 use std::path::{Path, PathBuf};
@@ -69,7 +70,7 @@ fn env_data_root(p: &Path) -> Option<PathBuf> {
 }
 
 /// 当前进程的数据根。设置环境变量时只读该根，未设置时按用户目录→随包资源→exe 合并。
-fn data_roots() -> Vec<PathBuf> {
+pub(super) fn data_roots() -> Vec<PathBuf> {
     if let Some(dir) = std::env::var_os("JPCG_DATA_DIR") {
         return env_data_root(&PathBuf::from(dir)).into_iter().collect();
     }
@@ -131,7 +132,14 @@ fn profession_files_from_roots(
 
 /// 某职业技能文件的严格读取候选；调用方取首个存在者，损坏时不得回退。
 pub fn shuxing_file_paths(profession: &str) -> Result<Vec<PathBuf>, String> {
-    profession_files_from_roots(&data_roots(), profession, "shuxing", "shuxing.toml")
+    shuxing_paths_in_roots(&data_roots(), profession)
+}
+
+pub(super) fn shuxing_paths_in_roots(
+    roots: &[PathBuf],
+    profession: &str,
+) -> Result<Vec<PathBuf>, String> {
+    profession_files_from_roots(roots, profession, "shuxing", "shuxing.toml")
 }
 
 /// 某职业战斗 overlay 的严格读取候选；文件全部不存在时由调用方返回空 overlay。
@@ -146,7 +154,7 @@ pub fn shuxing_save_path(root: &Path, profession: &str) -> Result<PathBuf, Strin
 }
 
 /// 扫描正式布局的职业技能文件；返回值保留数据根优先级，由调用方按职业去重。
-fn profession_files_in_roots(roots: &[PathBuf]) -> Vec<(String, PathBuf)> {
+pub(super) fn profession_files_in_roots(roots: &[PathBuf]) -> Vec<(String, PathBuf)> {
     let mut out = Vec::new();
     for root in roots {
         let Ok(entries) = std::fs::read_dir(root) else {
@@ -170,21 +178,6 @@ fn profession_files_in_roots(roots: &[PathBuf]) -> Vec<(String, PathBuf)> {
         }
     }
     out
-}
-
-/// 正式布局职业技能文件（用于门派列表；单职业加载请用 [`shuxing_file_paths`]）。
-pub fn profession_files() -> Vec<(String, PathBuf)> {
-    profession_files_in_roots(&data_roots())
-}
-
-/// 旧 shuxing 目录候选，仅供旧布局职业列表合并读取。
-/// 新职业加载不依赖此函数；保留多目录合并，避免保存单个心法遮蔽其他心法。
-pub fn data_dirs() -> Vec<PathBuf> {
-    data_roots()
-        .into_iter()
-        .map(|root| root.join("shuxing"))
-        .filter(|dir| dir.is_dir())
-        .collect()
 }
 
 /// 数值集目录（data/values）：存放 index.toml 与各值集快照，全职业共享。

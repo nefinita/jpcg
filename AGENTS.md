@@ -1,24 +1,26 @@
 # JPCG 开发指南（Agent）
 
-本文件是维护者与 AI 的长期工作约定，不记录一次性修复过程。代码、配置和脚本是最新事实来源；本文件与它们冲突时先核实再更新文档。修改 `data/` 前必须阅读 `data/AGENTS.md`。
+本文件是维护者与 AI 的长期工作约定，不记录一次性修复过程。代码、配置和脚本是最新事实来源；本文件与它们冲突时先核实再更新文档。修改 `examples/jpcg_mowen/data/` 前必须阅读其中的 `AGENTS.md`。
 
 ## 项目与 workspace
 
-JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ Tauri v2 + React 19 + TypeScript + Vite。`examples/jpcg_app/` 是正式桌面应用，不是可随意替换的示例。
+JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ GPUI 桌面应用。`examples/jpcg_mowen/` 是当前打包对象；`examples/jpcg_app/` 是保留作对照的旧 Tauri v2 + React 19 + TypeScript + Vite 应用，不参与 GPUI 打包。
 
 | 路径 | 职责 |
 | --- | --- |
 | `crates/jpcg_api/` | serde DTO 与 `HostEventsTable`，前后端契约单一来源，尽量零业务依赖 |
-| `crates/jpcg_core/` | 单技能计算、配置/数据存储、host JSON 层、core FFI |
+| `crates/jpcg_core/` | 单技能计算、配置/数据存储、host JSON 层、core FFI；不依赖门派实现 |
 | `crates/jpcg_combo/` | 连招与战斗时间轴、期望/蒙特卡洛结算；rlib + 独立 cdylib |
 | `crates/jpcg_gear/` | 配装目录、属性合成、有界/联合搜索、gear host/FFI 与 `gear-opt` |
 | `crates/jpcg_compute/` | 批量 MC 后端：CPU/AVX-512 与 wgpu；不是独立更新模块 |
 | `crates/jpcg_const/` | 等级常数、药品/食物常量；独立版本 |
 | `crates/jpcg_update/` | App、data、模块库更新 |
 | `crates/jpcg_updater/` | 独立更新器，替换主程序并重启 |
-| `examples/jpcg_app/` | Tauri/React 桌面应用 |
+| `examples/jpcg_mowen/` | 莫问 GPUI 应用、技能定义、运行时机制宿主与自有数据（当前打包对象） |
+| `examples/jpcg_mowen/data/` | 莫问技能、时序、配装、值集与数据生产材料；规则见其中的 `AGENTS.md` |
+| `examples/jpcg_app/` | 旧 Tauri/React 桌面应用（保留对照，不参与 GPUI 打包） |
+| `packaging/gpui/` | GPUI 打包模板（macOS Info.plist / AppIcon.icns、Windows NSIS 安装器与图标） |
 | `server_tools/` | `manifest-gen`、`deploy-gen`、`forum`、`json-to-toml` |
-| `data/` | 技能、时序、配装、值集与数据生产材料；规则见 `data/AGENTS.md` |
 
 ## 每次修改的工作约定
 
@@ -32,37 +34,39 @@ JPCG 是剑网3 伤害计算器：Rust 2024 workspace（rustc >= 1.85）+ Tauri 
 ## 常用命令
 
 ```sh
-make setup                 # npm ci；缓存默认在工作区 .cache/npm，可用 NPM_CACHE 覆盖
-make all                   # 前端 + updater + dynamic app/五模块 + static app
-make check-all             # fmt、clippy、模块、双模式、Rust/前端测试与构建
-make help
+make build                 # release 编译 jpcg_mowen + jpcg_engine + jpcg_updater → target/<build>/
+make package               # 当前平台打包（先 stage-data + data-manifest）
+make verify-package        # 校验 dist/data_manifest.toml 与当前平台包
+make check-all             # fmt、clippy、GPUI/workspace 测试、动态回归、当前平台打包与校验
+make help                  # 全部目标；BUILD=release|debug、DIST_DIR、ARCH 等可覆盖
 
-make build-static          # 静态链接引擎
-make build-dynamic         # 运行时加载模块
-make build-modules         # core / combo / gear / update / const 五个 cdylib
-make modules-dir           # dynamic app + 五模块到 target/<build>/modules/
+make stage-data            # 只整理运行数据 → dist/data/（不含 _template、skill-shots、raw-src、AGENTS.md）
+make data-manifest         # manifest-gen 基于 dist/data 生成 dist/data_manifest.toml
 
-cargo test --workspace
+cargo run --locked -p jpcg_mowen
+cargo test --locked --workspace --exclude jpcg_app
 cargo test -p jpcg_core -- golden
 cargo test -p jpcg_combo -p jpcg_core
 cargo test -p jpcg_gear --locked
 
-cd examples/jpcg_app
+# 旧 Tauri 对照前端（examples/jpcg_app/）：
 npm ci && npm test && npm run build
 npm run dev                # 仅 Vite，端口 1420
-npx tauri dev              # 完整桌面开发模式
+npx tauri dev              # 旧 Tauri 完整桌面开发模式
 ```
 
-前端统一使用 npm 与 `package-lock.json`。不要只改本地命令就引入 bun/pnpm；迁移包管理器必须同时评审 Makefile、Tauri、CI、发布、Dependabot、audit 和版本同步。
+旧 Tauri 对照前端统一使用 npm 与 `package-lock.json`。不要只改本地命令就引入 bun/pnpm；迁移包管理器必须同时评审 CI、Dependabot、audit 和版本同步。
+
+GPUI 打包由 `make package` 按宿主平台调用 `scripts/package-gpui.py`：macOS 生成安装到 `/Applications` 的 `.pkg`（`Contents/Resources/data` 随包），Windows 生成 NSIS 安装器（安装到一个文件夹，完成页可选桌面快捷方式），Linux 只生成便携 `.tar.gz`，不做安装器。`verify-package` 校验数据清单与当前平台产物；Windows 和 macOS 共用 `installers.yml` 构建发布包，Linux 保留 CI 源码构建和测试，便携包仅供本地自编译。
 
 发布/数据工具的常用入口：
 
 ```sh
-cargo run -p manifest-gen -- --version vX.Y.Z --data-dir ./data
+cargo run -p manifest-gen -- --version vX.Y.Z --data-dir ./examples/jpcg_mowen/data
 cargo run -p deploy-gen -- --channel stable --version vX.Y.Z \
-  --assets-dir ./release-assets --data-dir ./data --output ./stage
+  --assets-dir ./release-assets --data-dir ./examples/jpcg_mowen/data --output ./stage
 cargo run -p forum
-JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
+JPCG_DATA_DIR=./examples/jpcg_mowen/data python3 examples/python_demo/jpcg_demo.py
 ```
 
 ## 架构与数值不变量
@@ -76,10 +80,12 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 - 更新进度经 `HostEventsTable` / `jpcg_set_host_events`，前端事件名为 `update-progress`。
 - Tauri lib 名是 `jpcg_app_lib`；`withGlobalTauri=true`，前端使用 `window.__TAURI__`，CSP 当前关闭。
 
-### static / dynamic
+### 桌面链接方式
 
-- `static` 是默认特性；`dynamic` 经 `commands/ffi_bridge.rs`、`gear_bridge.rs` 等加载模块，不能在动态壳里又静态链接计算引擎。
-- core 加载优先级：显式环境变量 → exe 同目录 `modules/` → exe 同目录 → target 候选。gear 使用 `JPCG_GEAR_LIB`，core 使用 `JPCG_CORE_LIB`。
+- GPUI 的 Makefile 构建关闭 `embedded-engine`，从主程序同目录加载 `jpcg_engine` 动态库。单技能、面板、导数、排轴、配装、设备和搜索都走该库的 C ABI。配置、预设、编辑和更新仍调用 Rust host。默认 cargo run 内嵌同一请求路由。用 `make test-engine` 验证真实动态加载。
+- `jpcg_mowen` 在应用层展开莫问技能定义，整理完整计算清单，并提交已解析的被动机制 ID；core/combo 不依赖门派 crate，也不按 profession/xinfa 分支。combo 只通过通用 `MechanismRuntime` JSON callback 调用应用机制；内嵌与动态引擎必须安装同一宿主实现，缺失或响应错误不得静默按无机制计算。
+- 旧 Tauri 对照应用仍保留 static（默认）/ dynamic 双模式：`dynamic` 经 `commands/ffi_bridge.rs`、`gear_bridge.rs` 等加载模块，不能在动态壳里又静态链接计算引擎。
+- 旧 Tauri 动态模式的 core 加载优先级：显式环境变量 → exe 同目录 `modules/` → exe 同目录 → target 候选。gear 使用 `JPCG_GEAR_LIB`，core 使用 `JPCG_CORE_LIB`。
 - 新 DTO 能力若旧模块无法支持，要显式做能力探测并报错，不能静默走错公式。例如转换后的配装要求 `converted_attack_v1`。
 
 ### combo / timeline / gear
@@ -93,15 +99,17 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 
 ## 路径与兼容细节
 
-- 正式数据布局为 `data/<profession>/{shuxing.toml, combat.toml, gear/}`；`data/values/` 全职业共享，模板集中在 `data/_template/`。新增职业只新增自己的目录，不复制其他职业数值冒充真实数据。
-- 旧 `data/{shuxing,combat,gear}/` 仅保留读取兼容；每个数据根内新布局优先，技能编辑只保存到新布局。当前仓库只有莫问真实职业数据。
-- 数据根读取顺序：`JPCG_DATA_DIR` → macOS bundle 用户数据目录 → bundle Resources → exe 同目录 `data/`。高优先级数据损坏时应报错，不能静默回退到旧数据。
-- `JPCG_DATA_DIR` 可指向数据根或旧 `shuxing/`；职业目录、旧 `combat/`、`gear/` 与共享 `values/` 按同级数据根解析。
+- 每个职业应用持有自己的 `data/`；当前莫问数据根为 `examples/jpcg_mowen/data/`。根目录不再维护共享 `data/`，新应用不得复制其他职业数值冒充真实数据。
+- 应用数据根内布局为 `<profession>/{shuxing.toml, combat.toml, gear/}`，另有 `values/` 与 `_template/`；旧 `{shuxing,combat,gear}/` 仅保留读取兼容，技能编辑只保存到新布局。
+- 数据根读取顺序：`JPCG_DATA_DIR` → macOS bundle 用户数据目录 → bundle Resources → exe 同目录 `data/`。高优先级数据损坏时应报错，不能静默回退到旧数据。Cargo 开发环境通过 `.cargo/config.toml` 指向莫问应用数据，不把源码路径编进二进制。
+- `JPCG_DATA_DIR` 可指向数据根或旧 `shuxing/`；职业目录、旧 `combat/`、`gear/` 与 `values/` 按同级数据根解析。
 - 职业目录选择、配装目录加载、默认配装生成、真实目录旧配装修复和属性规则校验都由 Rust host 完成。前端只传职业 ID／用户输入、保存并展示后端 DTO，不复制业务或计算规则。
-- `saved_config.toml` 读写自 CWD，不是 exe 目录。
+- 新配置写入 CWD 下 `<profession>/saved_config.toml`，由内核校验心法 ID、创建目录并返回错误；按心法读取走同一路径。根目录旧文件仅供旧无参数接口兼容，导出当前配置不得先覆盖磁盘。
 - `toml_input()` 自动追加 `.toml`，调用方不要重复扩展名。
 - `player.jcsx` 是 `String`，前端清理数字字段时不得把它强制转成数字。
-- `tauri.conf.json` 的 `frontendDist` 与 updater `externalBin` 会在 app 编译时校验；优先用 make 目标保证前端 dist 和 updater sidecar 的构建顺序。static/dynamic app 均经 `cargo tauri build`，默认 release 产物在 `target/release/bundle/`，不要把临时构建产物放到源码目录或 `dev` 分支。
+- GPUI 打包只携带运行数据：`make stage-data` 从当前应用的 `data/` 输出 `dist/data/`，只含 `values/` 与含 `shuxing.toml` 的职业目录；`_template`、`skill-shots`、`raw-src`、`AGENTS.md` 与系统垃圾文件不进包。不要在应用数据根里随手放松排除规则。
+- GPUI 的运行期可写数据根用 `jpcg_core::data_paths::data_root_writable()` 解析（`JPCG_DATA_DIR` → macOS 用户数据目录 → exe 同目录 `data/`）；GPUI 会话文件也写该根下的 `mowen-session.json`。不要把 `CARGO_MANIFEST_DIR` 等编译机源码路径烧进运行期路径，也不要把临时构建产物提交到 `dev` 分支。
+- 旧 Tauri 对照应用的 `tauri.conf.json` 的 `frontendDist` 与 updater `externalBin` 会在 app 编译时校验；旧 Tauri 应用不参与发布。`release.yml` 仅上传 Windows 安装版 exe 和 macOS pkg 到 GitHub Release，未接入旧更新服务器。
 
 ## 分支、版本与发布
 
@@ -115,7 +123,7 @@ JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
 
 - `README.md`：面向用户的功能、安装和构建说明。
 - `CONTRIBUTING.md`：分支、评审、验证、版本与发布流程。
-- `data/AGENTS.md`：数据目录职责、录入契约、来源和验证规则。
+- `examples/jpcg_mowen/data/AGENTS.md`：莫问应用数据目录职责、录入契约、来源和验证规则。
 - `docs/attribute-engine.md`：职业原始属性换算及证据边界。
 - `crates/jpcg_gear/README.md`：配装目录、优化、CLI/FFI 与联合搜索。
 - `docs/gear-full-benchmark.md`：完整穷举测速方法；`docs/gear-exhaustive-audit-2026-11-17.md` 是带日期的修复前审查快照。

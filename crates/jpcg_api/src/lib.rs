@@ -58,12 +58,14 @@ pub struct HostileConfigDTO {
     pub current_hp: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(default)]
 pub struct BuffConfigDTO {
     pub base_atk_pct: f32,
     pub huixin_pct: f32,
     pub huixiao_pct: f32,
+    /// 破防等级的相对增幅，先于等级换算。
+    pub pofang_dengji_pct: f32,
     pub pofang_pct: f32,
     pub wushi_fangyu_pct: f32,
     pub shanghai_pct: f32,
@@ -265,6 +267,8 @@ pub struct StepOverrideDTO {
     pub gain_override: Option<f32>,
     pub extra_crit_pct: Option<f32>,
     pub extra_crit_dmg_pct: Option<f32>,
+    /// None 按有效音域判断，Some 只覆盖本次施放。
+    pub target_in_field: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -579,6 +583,7 @@ pub struct TimedBuffDefDTO {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum QixueHookDTO {
+    Technique(String),
     FlatDamageOnCast {
         damage: f32,
         #[serde(default)]
@@ -645,6 +650,8 @@ pub struct QixueDefDTO {
     pub applies_to: Vec<(u32, u32)>,
     /// 该奇穴解锁的技能（(skill_id, sub_id)）
     pub grants_skills: Vec<(u32, u32)>,
+    #[serde(default)]
+    pub requires_qixue: Option<String>,
     /// 运行时钩子（第 3 层）
     #[serde(default)]
     pub hooks: Vec<QixueHookDTO>,
@@ -704,6 +711,10 @@ pub struct CombatDataDTO {
     /// 曲风 id 列表（yangchun / gaoshan / pingsha）
     pub qifeng: Vec<String>,
     pub skill_combat: Vec<SkillCombatDTO>,
+    /// 时序表来源的门派模块名（`skill_combat = "<模块名>"` 展开后保留；
+    /// 供机制宿主识别被动规则与诊断，不影响技能数值）
+    #[serde(default)]
+    pub passive_skills: Vec<(u32, u32)>,
     pub buff: Vec<TimedBuffDefDTO>,
     pub miji: Vec<MijiDefDTO>,
     pub qixue: Vec<QixueDefDTO>,
@@ -758,6 +769,9 @@ pub struct TimelineRequestDTO {
     /// 激活的秘籍 id 列表（可选；激活后按 [[miji]] 的 modifiers 生效）
     #[serde(default)]
     pub miji: Vec<String>,
+    /// 应用层已解析的通用运行时技术 id（例如被动招式映射）。
+    #[serde(default)]
+    pub techniques: Vec<String>,
     /// 初始器形 id（空 = 取 combat.forms 里 initial 的）
     #[serde(default)]
     pub initial_instrument: Option<String>,
@@ -792,6 +806,10 @@ pub enum TimelineEventKindDTO {
         /// 该 GCD 通道就绪时刻
         #[serde(default)]
         gcd_ready_at: f32,
+    },
+    AdditionalHit {
+        skill_name: String,
+        damage: u32,
     },
     /// 引导/倒读条单段
     ChannelTick {
@@ -915,3 +933,14 @@ pub struct ComputeBackendDTO {
     pub detail: String,
     pub available: bool,
 }
+
+/// 一体化计算库的 C ABI。返回 UTF-8 字符串，首字节 0 表示 JSON，1 表示错误文本。
+pub const ENGINE_ABI: u32 = 3;
+pub type EngineCall =
+    unsafe extern "C" fn(*const std::ffi::c_char, *const std::ffi::c_char) -> *mut std::ffi::c_char;
+pub type EngineFree = unsafe extern "C" fn(*mut std::ffi::c_char);
+/// 应用层机制 callback：method + JSON → 宿主分配的 JSON 响应。
+pub type MechanismCall =
+    unsafe extern "C" fn(*const std::ffi::c_char, *const std::ffi::c_char) -> *mut std::ffi::c_char;
+pub type MechanismFree = unsafe extern "C" fn(*mut std::ffi::c_char);
+pub type EngineSetMechanism = unsafe extern "C" fn(MechanismCall, MechanismFree);

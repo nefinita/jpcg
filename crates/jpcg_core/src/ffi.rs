@@ -179,7 +179,7 @@ fn dispatch(method: &str, request: &str) -> Result<String, String> {
             }
             let req: SaveConfigReq =
                 serde_json::from_str(request).map_err(|e| format!("请求解析失败: {}", e))?;
-            crate::host::config::try_save_config(
+            crate::host::config::save_config(
                 req.player,
                 req.hostile,
                 req.xinfa,
@@ -191,7 +191,17 @@ fn dispatch(method: &str, request: &str) -> Result<String, String> {
                 .map_err(|e| format!("响应序列化失败: {}", e))
         }
         "load_config" => {
-            let out = crate::host::config::load_config();
+            #[derive(Default, serde::Deserialize)]
+            #[serde(default)]
+            struct LoadConfigReq {
+                profession: Option<String>,
+            }
+            let req: LoadConfigReq =
+                serde_json::from_str(request).map_err(|e| format!("请求解析失败: {}", e))?;
+            let out = match req.profession {
+                Some(profession) => crate::host::config::load_config_for(&profession),
+                None => crate::host::config::load_config(),
+            };
             serde_json::to_string(&out).map_err(|e| format!("响应序列化失败: {}", e))
         }
         "list_professions" => {
@@ -466,20 +476,21 @@ mod ffi_tests {
     }
 
     #[test]
-    fn save_config_reports_write_failure_through_ffi() {
+    fn save_config_reports_write_failure_through_ffi() -> Result<(), Box<dyn std::error::Error>> {
+        // 单独的进程和工作目录，避免干扰其它测试或已有的心法配置。
         const CHILD: &str = "JPCG_SAVE_CONFIG_TEST_CHILD";
         const COMPLETED: &str = "JPCG_SAVE_CONFIG_CHILD_ASSERTIONS_PASSED";
         if std::env::var_os(CHILD).is_none() {
+            let exe = std::env::current_exe()?;
             let path = std::env::temp_dir().join(format!(
                 "jpcg-save-config-{}-{}",
                 std::process::id(),
                 std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
+                    .duration_since(std::time::UNIX_EPOCH)?
                     .as_nanos()
             ));
-            std::fs::create_dir(&path).unwrap();
-            let output = std::process::Command::new(std::env::current_exe().unwrap())
+            std::fs::create_dir(&path)?;
+            let output = std::process::Command::new(exe)
                 .current_dir(&path)
                 .env(CHILD, "1")
                 .args([
@@ -488,33 +499,38 @@ mod ffi_tests {
                     "--nocapture",
                 ])
                 .output();
-            std::fs::remove_dir_all(path).unwrap();
-            let output = output.unwrap();
+            std::fs::remove_dir_all(path)?;
+            let output = output?;
             let stdout = String::from_utf8_lossy(&output.stdout);
             let stderr = String::from_utf8_lossy(&output.stderr);
-            assert!(output.status.success(), "{stdout}\n{stderr}");
-            // libtest can exit successfully even if --exact matched zero tests.
+            // --exact 未匹配任何测试时也可能返回成功。
             assert!(
-                stdout.contains(COMPLETED),
-                "save-config child did not complete its assertions:\n{stdout}\n{stderr}"
+                output.status.success() && stdout.contains(COMPLETED),
+                "{stdout}\n{stderr}"
             );
-            return;
+            return Ok(());
         }
 
         let _guard = ffi_guard();
         let req = serde_json::json!({
             "player": jpcg_api::PlayerConfigDTO::default(),
             "hostile": jpcg_api::HostileConfigDTO::default(),
-            "xinfa": jpcg_api::XinfaConfigDTO::default(),
+            "xinfa": {"profession": "mowen"},
         })
         .to_string();
-        std::fs::create_dir("saved_config.toml").unwrap();
-        let err = unsafe { call_owned("save_config", &req) }.unwrap_err();
-        assert!(err.contains("保存配置到文件失败"), "{err}");
-        std::fs::remove_dir("saved_config.toml").unwrap();
-        assert_eq!(unsafe { call_owned("save_config", &req) }.unwrap(), "null");
-        assert!(std::path::Path::new("saved_config.toml").is_file());
+        let file = std::path::Path::new("mowen/saved_config.toml");
+        std::fs::create_dir_all(file)?;
+        let result = unsafe { call_owned("save_config", &req) };
+        assert!(
+            matches!(&result, Err(e) if e.contains("保存配置失败")),
+            "{result:?}"
+        );
+        std::fs::remove_dir(file)?;
+        assert_eq!(unsafe { call_owned("save_config", &req) }?, "null");
+        assert!(file.is_file());
+        assert!(!std::path::Path::new("saved_config.toml").exists());
         println!("{COMPLETED}");
+        Ok(())
     }
 
     #[test]
@@ -567,7 +583,7 @@ mod ffi_tests {
     #[test]
     fn save_config_roundtrip() {
         let _g = ffi_guard();
-        // 不落盘验证 JSON 契约，仅确认方法可达（会写 saved_config.toml 到 CWD）
+        // 验证保存方法可达；配置写入 CWD 下的心法独立目录。
         let req = r#"{
             "player": {"jcsx":"gengu","jichu_shuxing":18888,"jichu_gongji":4666,"huixin_dengji":33000,"huixin_xiaoguo":22000,"pofang_dengji":25000,"wuqi_shanghai":2800},
             "hostile": {"waigong_fangyu":21000,"neigong_fangyu":21000,"yujin_dengji":8500,"huajin_dengji":35000,"jianshang_bili":35,"target_hp":2000000},
@@ -575,7 +591,8 @@ mod ffi_tests {
         }"#;
         let out = unsafe { call_owned("save_config", req) }.expect("调用失败");
         assert_eq!(out, "null");
-        let _ = std::fs::remove_file("saved_config.toml");
+        let _ = std::fs::remove_file("mowen/saved_config.toml");
+        let _ = std::fs::remove_dir("mowen");
     }
 
     #[test]
@@ -591,7 +608,8 @@ mod ffi_tests {
         }"#;
         let out = unsafe { call_owned("save_config", req) }.expect("调用失败");
         assert_eq!(out, "null");
-        let after = std::fs::read_to_string("saved_config.toml").expect("读取结果失败");
+        let after =
+            std::fs::read_to_string("mowen/saved_config.toml").expect("读取心法独立配置失败");
         assert!(
             after.contains("value_set = \"live-130\""),
             "值集丢失: {}",
@@ -603,6 +621,7 @@ mod ffi_tests {
             "系数丢失: {}",
             after
         );
-        let _ = std::fs::remove_file("saved_config.toml");
+        let _ = std::fs::remove_file("mowen/saved_config.toml");
+        let _ = std::fs::remove_dir("mowen");
     }
 }

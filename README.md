@@ -2,7 +2,10 @@
 
 > **精确计算每一发伤害，科学规划连招，轻松掌握击杀线。**
 >
-> **版本**: v2.2.0-beta.2 | **更新日期**: 2026年11月
+> **开发主线 dev**　v2.3.0-alpha.1 · [莫问 GPUI 应用](examples/jpcg_mowen/) 与统一动态计算引擎，见[编译与运行](#-编译与运行)。
+>
+> **正式版**　[v2.2.0](https://github.com/nefinita/jpcg/releases/tag/v2.2.0) · Tauri 桌面应用，见 [2.2 使用说明](https://github.com/nefinita/jpcg/blob/v2.2.0/README.md)。
+>
 > **适用平台**: Windows / macOS / Linux
 
 ---
@@ -11,13 +14,15 @@
 
 JPCG 是一款专为剑网3 PVP 玩家打造的桌面端伤害计算工具。从面板属性录入、目标防御设定、阵眼奇穴增益，到全技能伤害计算、连招击杀概率分析、技能数据编辑，覆盖 PVP 伤害计算的完整链路。
 
-与网页版计算器不同，JPCG 采用桌面原生应用架构，数据本地保存，切换页面不丢失，离线可用，毫秒级响应。支持所有心法，数据文件随版本持续更新，社区论坛互通配置。
+官方维护莫问应用与数据。欢迎其他心法开发者通过 PR 向本仓库贡献独立前端和数据，详见[社区职业前端](CONTRIBUTING.md#社区职业前端)。
 
 ---
 
 ## 🚀 核心功能
 
-### 📊 全门派 PVP 伤害模拟
+以下界面和操作说明对应 v2.2 Tauri 版。v2.3 正在迁移到 GPUI，具体功能以莫问应用的实现为准。
+
+### 📊 PVP 伤害模拟
 
 完整实现从属性输入到伤害输出的全链路计算：
 
@@ -112,23 +117,22 @@ kill_prob = kills / 50_000
 
 ---
 
-## 📦 本次更新 (v2.2.0-beta.2)
+## 📦 v2.2.0 正式版
 
-> v2.2.0-beta.2 于 2026-11-17 发布：战斗时序引擎、配装驱动驾驶台、逐职业属性换算与全量穷举配装调优上线。
-> 详细公告见 [`docs/announcements/v2.2.0-beta.2.md`](docs/announcements/v2.2.0-beta.2.md)。
+> 完整发布记录见 [v2.2.0](https://github.com/nefinita/jpcg/releases/tag/v2.2.0)。
 
 - **战斗时序引擎**（#92 / #97）—— 加速（16 帧/秒量化、25% 封顶）、GCD / 读条 / 引导、CD 与充能、
   形态切换、秘籍 / 奇穴替换映射、DOT 施加快照全部数据化建模，伤害事件进入真实时间轴，
-  配套数据在 `data/{门派}/combat.toml`
+  配套数据在 `examples/jpcg_mowen/data/{门派}/combat.toml`
 - **配装驱动驾驶台**（#91 / #95 / #96 / #107）—— 12 个部位卡片平铺、随改随算（125ms 防抖）、
   钉住基准 + 差值对比、配装 / 连招草稿 / 结果基准全局持久化，手动属性降级为模式切换
 - **逐职业属性换算**（#100 / #98）—— 裸装基础值 + 装备模板 → 逐职业 TOML 规则 → 玩家属性，
   全链路可追溯；旧手填配装打开时提示并一键切换，避免静默少算
 - **配装调优：全量穷举 × GPU/CPU 双后端**（#94）—— 新 crate `jpcg_compute`：CPU AVX-512 16 路 +
   wgpu GPU 适配器批量跑 50k 蒙特卡洛（同 seed 计数逐候选一致，Metal 已对拍）；
-  升级档空间全量遍历（莫问 2^12 = 4096 套，`complete = true` 保证空间内最优）；
+  莫问升级档示例共 2^12 = 4096 套。仅当 `complete = true` 且 `stop_reason = "exhausted"` 时，才完成了所选空间的遍历；
   前端「平台」下拉 + 「停止」按钮；默认竞技场四件套 + 最低加速 928；
-  击杀率统一固定种子，手调与调优结果可直接比较；穷举请求可导出至 `gear-opt` CLI 工作站跑批
+  固定种子便于比较同一样本下的击杀率估计，结果仍有抽样误差；穷举请求可导出至 `gear-opt` CLI 工作站跑批
 - **数值修正** —— 11-12 技改「洞天」伤害 −5%（4851→4608）；变宫 / 变徵正确继承基础技能秘籍；
   测量窗口改「动作归属 + 显式边界」，总伤 / DPS / 击杀曲线 / 伤害日志同一口径
 - ⚠️ **旧 130 级配置文件不兼容新特性**；旧计算器引擎保留切换入口至 v2.3 后将逐步删除，
@@ -189,7 +193,7 @@ kill_prob = kills / 50_000
 - **击杀概率曲线**：蒙特卡洛模拟（50,000 路径），配每步伤害柱状图 / 预设管理
 
 ### 🎯 动态职业列表
-自动识别 `data/{门派}/shuxing.toml`（并兼容旧 `data/shuxing/`），下拉菜单显示心法名称及版本信息，无需手动配置。
+自动识别 `examples/jpcg_mowen/data/{门派}/shuxing.toml`（并兼容旧 `data/shuxing/`），下拉菜单显示心法名称及版本信息，无需手动配置。
 
 ### 📋 配装导入/导出
 支持导出当前配置为 TOML 文件，方便保存和分享；也支持导入外部配置。
@@ -199,131 +203,80 @@ kill_prob = kills / 50_000
 
 ---
 
-## 🗓️ 未来计划
+## 🗓️ 后续开发
 
-```rust
-// 2026 后续开发路线
-pub enum Roadmap {
-    /// 正式稳定版本发布 — 已完成（v2.1.0，2026-10-13）
-    StableReleaseDone,
-    /// 属性微分分析 (AutoDiff) — 已实现（compute_derivatives + 边际收益展示）
-    AttributeAutoDiffDone,
-    /// 智能配装器 — 基于约束搜索的最优方案推荐
-    /// 输入预算/品级/套装条件，自动输出最优属性配比
-    /// — 已实现（v2.2：有界优化 + 全量穷举调优，GPU/CPU 批量 MC）
-    SmartGearOptimizerDone,
-    /// 论坛用户系统 + 评论互动
-    ForumCommunity,
-    /// 更多可视化分析工具（属性收益曲线、装备对比等）
-    AdvancedVisualization,
-}
-```
-
-- ~~**正式稳定版本发布**~~（已完成：v2.1.0，2026-10-13）
-- **更多心法数据持续更新**，覆盖全部门派
-- ~~**智能配装器**~~（已实现：v2.2 配装调优 —— 有界优化 + 升级档全量穷举，
-  CPU AVX-512 / wgpu GPU 双后端批量精确 MC，穷举请求可导出 CLI 跑批）
-- **论坛系统**：用户账号、评论互动、配置评分
-- **安装包**：Windows（.msi）/ macOS（.dmg）安装包
+- 以莫问 GPUI 应用和统一动态引擎为主线，完善安装、更新与兼容性验证。
+- 支持社区开发者提交独立心法应用，验证通用接口和数据隔离。
+- 论坛用户系统和更多可视化分析工具见 [开发计划](PLAN.md)。
 
 ---
 
 ## 🔧 编译与运行
 
-> 源码编译需要 Rust ≥ 1.85（rustup 默认 toolchain）、Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`（前端工具链要求，CI 使用 Node 22），以及 Tauri CLI（`cargo install tauri-cli --locked`）。
-> Windows / macOS / Linux 三平台均可构建。
-
-### 一键构建（推荐）
+只构建当前开发版时，建议浅克隆以跳过历史截图。
 
 ```sh
-make setup        # 安装前端依赖（npm ci；npm 缓存默认工作区 .cache/npm）
-make frontend     # 前端构建（tsc + vite build → dist/，Tauri 嵌入前置）
-make updater      # 编译 jpcg_updater 并复制为 Tauri externalBin（host-triple 后缀）
-make all          # setup → frontend → updater → modules-dir（dynamic app + 5 模块 dll）→ build-static
-                  # 结束后：jpcg_app = static；jpcg_app-dynamic = dynamic 变体
-make check-all    # fmt + clippy + 模块库 + 双模式构建 + 全量测试 + 前端测试/构建
-
-# 默认即 release，产物位于 target/release/bundle/：make all
-# 显式调试构建：make all BUILD=debug
+git clone --depth 1 --branch dev https://github.com/nefinita/jpcg.git
+cd jpcg
 ```
 
-> 顺序要点：前端 `dist/` 与 updater sidecar（externalBin）都在**编译 app 阶段**被 tauri-build 校验/嵌入，
-> 故两者必须先于任何 app 编译（`make all` 与 `build-static`/`build-dynamic`/`clippy`/`test` 均已通过
-> `APP_BUILD_DEPS` 排好序，`make build-*` 单独跑也不会缺文件；`scripts/check-make-order.sh` 在 CI 中守卫该顺序）。
-> `build-static` / `build-dynamic` 统一执行 `cargo tauri build`，会运行前端构建并生成 `target/<build>/bundle/`
-> 下的平台 app／安装包，不再以裸 `cargo build` 代替完整 Tauri 打包。
-> static/dynamic 编译产物同名 `target/<build>/jpcg_app`，`modules-dir` 会先把 dynamic 产物另存为
-> `jpcg_app-dynamic`，最后 `build-static` 落地默认 `jpcg_app`（static），两种产物同时保留。
-> npm 缓存默认写工作区 `.cache/npm`，可用 `NPM_CACHE=/path` 覆盖。
+构建和测试使用仓库内的 TOML 与校准 JSON。需要复核原图时，请参见[莫问素材来源与校验](examples/jpcg_mowen/data/skill-shots/README.md)。
 
-### 快速开始
+> 源码编译需要 Rust ≥ 1.85（rustup 稳定工具链）与 Python 3.9+。
+> Linux 还需 GPUI 的 X11/Wayland、字体与 Vulkan 系统依赖：
+> `sudo apt-get install -y build-essential pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1`。
+> Windows 打包额外需要 Git Bash、GNU make 与 NSIS 3（`choco install make nsis`）；
+> macOS 打包使用系统自带的 `codesign`、`pkgbuild` 与 `productbuild`。
+
+### 一键构建（GPUI）
 
 ```sh
-cargo build                 # 构建全部 workspace 成员（含 Tauri 应用）
-cargo test --workspace      # 全量测试（含金标准回归）
+make build             # release 编译 jpcg_mowen、jpcg_engine 与 jpcg_updater → target/release/
+make stage-data        # 只整理运行数据 → dist/data/
+make data-manifest     # 生成 dist/data_manifest.toml（基于 dist/data，含 SHA256）
+make package           # 当前平台打包：macOS .pkg / Windows setup.exe / Linux .tar.gz
+make verify-package    # 校验数据清单与平台产物
+make check-all         # fmt + clippy + 测试 + 动态回归 + 当前平台打包 + 校验
+make clean             # 删除 dist/，不删 target/
+make help              # 全部目标与可覆盖变量
 ```
 
-### 前端与桌面应用（Tauri v2）
+默认 `BUILD=release`（`BUILD=debug` 可切换调试构建），`DIST_DIR=dist`。
+`package` 在当前主机按平台自动选择目标，不提供交叉编译；Windows 和 macOS 共用 `.github/workflows/installers.yml` 打包校验，Linux CI 保留源码构建与测试。
+
+**产物与安装方式**
+
+| 平台 | 文件 | 内容 / 安装 |
+|------|------|-------------|
+| macOS | `dist/JPCG-<version>-macos-<arch>.pkg` | `莫问PVP计算器.app` 安装到 `/Applications`；`Contents/MacOS/{jpcg_mowen,jpcg_updater,libjpcg_engine.dylib}` 与 `Contents/Resources/data` 一并安装 |
+| Windows | `dist/JPCG-<version>-windows-<arch>-setup.exe` | NSIS，每用户安装到 `%LOCALAPPDATA%\Programs\JPCG` 文件夹（`jpcg_mowen.exe`、`jpcg_updater.exe`、`jpcg_engine.dll`、`data/`）；安装向导**最后完成页**提供默认不勾选的“在桌面创建莫问PVP计算器快捷方式” |
+| Linux | 源码 | 安装上述依赖后，在源码根目录执行 `make build`，再运行 `JPCG_DATA_DIR="$PWD/examples/jpcg_mowen/data" ./target/release/jpcg_mowen`。 |
+| 数据 | `dist/data/`、`dist/data_manifest.toml` | 仅应用数据根内的 `values/` 与 `<职业>/` 运行数据；不包含 `_template`、`skill-shots`、`raw-src`、`AGENTS.md` 等非运行内容 |
+
+macOS 默认对 `.app` 做 ad-hoc 签名，正式分发时可用 `MACOS_CODESIGN_IDENTITY`、`MACOS_PKG_SIGN_IDENTITY` 指定签名身份。
+Windows 安装器的构建与结构校验由 CI 覆盖，尚未在真实 Windows 上完成交互式安装验证。
+
+### 开发运行
 
 ```sh
-# 首次：安装前端依赖
-cd examples/jpcg_app
-npm install
-
-# 方式一：仅前端 Vite dev server（端口 1420）
-npm run dev
-
-# 方式二：完整 Tauri 开发模式（Rust + 前端热重载）
-npx tauri dev
-
-# 前端构建（产物输出到 dist/）
-npm run build
+cargo run --locked -p jpcg_mowen      # 开发模式，内嵌统一引擎
+make test-engine                     # 构建并实际加载动态库，验证排轴与联合搜索
+cargo test --locked -p jpcg_mowen
+cargo test --locked --workspace --exclude jpcg_app
+cargo test --locked -p jpcg_core -- golden
 ```
 
-### 双构建模式（应用 ↔ 引擎库）
+通过 `make build` 或 `make package` 构建的客户端启动时从主程序同目录加载 `jpcg_engine`（Windows 的 `.dll`、macOS 的 `.dylib`、Linux 的 `.so`），请保留目录结构。库缺失或 ABI 不匹配时启动失败。当前计算库随安装包分发，尚未启用独立在线更新。
 
-应用与 `jpcg_core` / `jpcg_combo` 引擎存在两种链接方式：
+GPUI 前端 © 2026 悬解工场 Nefinita。应用「莫问PVP计算器」（powered by jpcg）位于 `examples/jpcg_mowen/`，其技能、时序、配装、值集和生产材料位于应用自己的 `data/`；仓库根目录不再维护共享数据。Cargo 开发环境自动选择该数据根。显式配置按心法保存为工作目录下 `<心法ID>/saved_config.toml`，导出当前配置不会先覆盖该文件。旧的 `examples/jpcg_app/` Tauri / React 应用仍保留作对照，但不参与 GPUI 打包；`make test` 与 CI 的 Rust 检查均排除 `jpcg_app`。
 
-| 模式 | 命令 | 说明 |
-|------|------|------|
-| **static**（默认） | `cargo build-app-static` / `make build-static` | 编译期静态链接引擎，调试最直接 |
-| **dynamic** | `cargo build-app-dynamic` / `make build-dynamic` | 运行时 dlopen `libjpcg_core`，更新只需替换 dll |
-| **模块 dll** | `cargo build-modules` / `make build-modules` | 构建五个 cdylib：core / combo / gear / update / const |
-| **模块目录** | `make modules-dir` | 构建 dynamic app + 5 个模块 dll，复制到 `target/<build>/modules/`（ffi_bridge 动态加载首选目录，优先于 exe 同目录），并把 dynamic app 另存为 `jpcg_app-dynamic` |
+### 发布与许可
 
-### 打包发布
+推送与工作区版本一致的 `v*` 标签后，GitHub Actions 构建并校验 Windows x86_64 的 NSIS 安装器和 macOS Apple Silicon 的 PKG。两个安装包均通过后，`release.yml` 将它们上传到同一个 GitHub Release。带预发布后缀的版本标记为预发布。Linux 用户下载对应标签源码自行编译。
 
-```sh
-# 完整 Tauri 打包：自动准备前端与 updater，生成 app／安装包
-make build-static BUILD=release
+GPUI 发布流程不生成旧 Tauri 更新服务器的通道包。独立更新器随安装包分发，在线更新服务器尚未接入 GPUI 发布流程。
 
-# 动态模式；产物均在 target/release/bundle/
-make build-dynamic BUILD=release
-```
-
-### 更新发布（自动链路）
-
-打 tag 后全链路自动完成，无需人工介入：
-
-```
-推 tag vX.Y.Z(-beta.n)
-  └─ release.yml
-       ├─ 三平台构建 → 资产上传 GitHub Release
-       └─ package job：deploy-gen 生成通道布局
-            → jpcg-<channel>-<tag>.tgz + .sha256 上传同一 Release
-GitHub Release webhook
-  └─ 更新服务器（独立私有服务，不随本仓库发布）
-       验签 → 拉取 tgz → sha256 校验 → 原子切换（beta 覆写 / stable 保留 3 版）
-```
-
-相关工具：`server_tools/deploy-gen`（布局编排）、`scripts/release.sh`（三分支发布）、
-`scripts/sync-version.sh`（版本同步）；服务器文件结构见 `server_manifest.md`。
-
-### 完整校验
-
-```sh
-make check-all      # fmt + clippy + 模块库 + 双模式构建 + 全量测试 + 前端测试/构建 全绿检查
-```
+GPUI 前端代码沿用仓库的 [GPL-3.0 许可](LICENSE)。工作室署名限于其享有版权的原创前端部分，其他贡献者和第三方仍保有各自权利。代码许可不授予以工作室名义发布官方版本或声称获得工作室背书的权利。
 
 ### 常用开发命令
 
@@ -332,7 +285,7 @@ make check-all      # fmt + clippy + 模块库 + 双模式构建 + 全量测试 
 cargo test -p jpcg_combo -p jpcg_core
 
 # Python FFI 调用演示（JPCG_DATA_DIR 指向数据根，兼容旧 shuxing/）
-JPCG_DATA_DIR=./data python3 examples/python_demo/jpcg_demo.py
+JPCG_DATA_DIR=./examples/jpcg_mowen/data python3 examples/python_demo/jpcg_demo.py
 
 # 论坛服务（配置分享，端口 8080）
 cargo run -p forum
@@ -349,39 +302,22 @@ crates/jpcg_compute/  批量 MC 计算后端（CPU AVX-512 / wgpu GPU 枚举与�
 crates/jpcg_update/   App / 数据 / 模块(dll) 自动更新（nefinita-ai.com）
 crates/jpcg_updater/  独立更新器（替换主程序并重启）
 crates/jpcg_const/    药品/食物/等级常量（独立版本 130.3.{日期}，编译期由 preset TOML 固化）
-examples/jpcg_app/    Tauri v2 桌面应用（React 19 + TypeScript + Vite）
-data/{门派}/          单职业技能 shuxing.toml、时序 combat.toml 与 gear/ 配装目录
-data/_template/       技能与时序结构模板，不参与职业列表
-data/values/          数值集清单 index.toml + 各值集快照（换算常数，运行期可选）
+crates/jpcg_engine/   单一动态计算库，统一单技能、排轴、配装和穷举入口
+examples/jpcg_mowen/   GPUI 桌面应用（当前打包对象）
+examples/jpcg_app/    旧 Tauri v2 桌面应用（React 19 + TypeScript + Vite，保留对照）
+examples/jpcg_mowen/data/{门派}/       应用持有的单职业技能、时序与 gear/ 配装目录
+examples/jpcg_mowen/data/_template/    技能与时序结构模板，不参与职业列表
+examples/jpcg_mowen/data/values/       数值集清单与各值集快照（换算常数，运行期可选）
 server_tools/         manifest-gen（清单）/ deploy-gen（发布通道布局）/ forum（论坛）/ json-to-toml（技能数据转换）
 ```
 
 ---
 
-## 📁 配置文件示例
+## 📁 心法开发资料
 
-心法数据以 TOML 格式存储，结构清晰易懂：
+v2.3 的心法应用各自维护数据。请参阅[莫问数据约定](examples/jpcg_mowen/data/AGENTS.md)、[运行数据](examples/jpcg_mowen/data/mowen/)和[接口定义](crates/jpcg_api/)。
 
-```toml
-# data/mowen/shuxing.toml — 莫问 130级第3赛季
-[xinfa]
-xinfa_name = "莫问"
-xinfa_nom = "根骨"
-atk_up = 1.96
-pofang_up = 2.0
-huixin_up = 0.0
-
-[version]
-level = 130
-season = 3
-modified = 20260602
-
-[[skill]]
-skill_name = "宫"
-base_damage1 = 160
-base_damage2 = 200
-atk_xishu = 2.609375
-```
+维护 v2.2 Tauri 版时可参考该版本的[心法开发和接口文档](https://github.com/nefinita/jpcg/blob/v2.2.0/docs/profession-development.md)与 [AI 提示词](https://github.com/nefinita/jpcg/blob/v2.2.0/docs/profession-ai-prompts.md)。
 
 ---
 

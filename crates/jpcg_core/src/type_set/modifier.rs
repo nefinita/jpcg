@@ -144,6 +144,8 @@ impl MijiDef {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum QixueHook {
+    /// 由技能模块执行的资源与触发机制。
+    Technique(String),
     /// 施放命中时追加固定伤害；`per_qifeng_spent` 为真时按本次消耗的曲风点数额外累加
     FlatDamageOnCast {
         damage: f32,
@@ -174,6 +176,8 @@ pub struct QixueDef {
     pub applies_to: Vec<(u32, u32)>,
     /// 该奇穴解锁的技能（(skill_id, sub_id)；配合技能条目的 jihuoqixue 门控）
     pub grants_skills: Vec<(u32, u32)>,
+    #[serde(default)]
+    pub requires_qixue: Option<String>,
     /// 替换后的独立技能条目（None = 不替换，仅施加 modifiers）
     pub replacement: Option<Skilltype>,
     /// 附加修正项（作用于替换后技能；无 replacement 时作用于默认技能）
@@ -329,6 +333,7 @@ mod tests {
             replaces_sub_id: 0,
             applies_to: Vec::new(),
             grants_skills: Vec::new(),
+            requires_qixue: None,
             hooks: Vec::new(),
             shelved: false,
             replacement: Some(rep),

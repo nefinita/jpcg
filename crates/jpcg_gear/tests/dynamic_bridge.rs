@@ -7,7 +7,7 @@ fn desktop_bridge_subprocess() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let status = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "desktop_bridge_child"])
-        .env("JPCG_DATA_DIR", root.join("data"))
+        .env("JPCG_DATA_DIR", root.join("examples/jpcg_mowen/data"))
         .env(
             "JPCG_GEAR_LIB",
             root.join("target")
@@ -37,7 +37,7 @@ fn desktop_bridge_child() {
     assert_eq!(catalog.version.revision, "live-50-20261106");
     let text = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../data/mowen/gear/sample-loadout.toml"),
+            .join("../../examples/jpcg_mowen/data/mowen/gear/sample-loadout.toml"),
     )
     .unwrap();
     // 随附真实装备样例已显式选择职业 TOML 换算，不再依赖调用方补字段。
@@ -75,7 +75,7 @@ fn desktop_joint_cancel_subprocess() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let status = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "desktop_joint_cancel_child"])
-        .env("JPCG_DATA_DIR", root.join("data"))
+        .env("JPCG_DATA_DIR", root.join("examples/jpcg_mowen/data"))
         .env(
             "JPCG_GEAR_LIB",
             root.join("target")
@@ -102,7 +102,10 @@ fn desktop_joint_cancel_child() {
     }
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let request: jpcg_gear::OptimizeRequest = toml::from_str(
-        &std::fs::read_to_string(root.join("data/mowen/gear/sample-request.toml")).unwrap(),
+        &std::fs::read_to_string(
+            root.join("examples/jpcg_mowen/data/mowen/gear/sample-request.toml"),
+        )
+        .unwrap(),
     )
     .unwrap();
     let id: jpcg_gear::OptimizeJobId = gear_bridge::call("optimize_joint_start", &request).unwrap();
