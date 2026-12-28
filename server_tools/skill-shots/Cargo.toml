@@ -1,0 +1,16 @@
+[package]
+name = "skill-shots"
+license.workspace = true
+readme.workspace = true
+# 本地素材工具不随桌面应用发布。
+publish = false
+edition.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
