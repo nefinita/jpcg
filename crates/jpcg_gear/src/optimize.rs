@@ -154,6 +154,7 @@ fn effective_value(composed: &Composed, name: &str) -> Result<u32, String> {
     if let Some(p) = &composed.panel {
         match name {
             "qixue" => return Ok(p.qixue),
+            "qixue_additional" => return Ok(p.qixue_additional),
             "gongji" => return Ok(p.gongji),
             "huixin" => return Ok(p.huixin),
             "pofang" => return Ok(p.pofang),
@@ -1599,6 +1600,67 @@ mod joint_search_tests {
             toml::from_str(&std::fs::read_to_string(dir.join("sample-request.toml")).unwrap())
                 .unwrap();
         (catalog, req)
+    }
+
+    #[test]
+    fn additional_qixue_constraints_use_converted_panel_points() {
+        use jpcg_api::{
+            AttributeConversion, AttributeDamageKind, AttributeRatio, AttributeRules,
+            AttributeTarget, BasicAttribute,
+        };
+        let (catalog, mut req) = fixture();
+        let mut constraints = Constraints::default();
+        // 旧模式没有额外气血转换，原始总气血口径不变。
+        let legacy = catalog.compose(&req.loadout).unwrap();
+        assert_eq!(legacy.panel, None);
+        assert_eq!(
+            effective_value(&legacy, "qixue").unwrap(),
+            legacy.stats.qixue
+        );
+        assert_eq!(effective_value(&legacy, "qixue_additional").unwrap(), 0);
+
+        req.loadout.attribute_rules = Some(crate::attributes::PROFESSION_TOML.into());
+        req.loadout.base.tizhi = 1;
+        req.loadout.base.qixue_additional = 10;
+        let rules = AttributeRules {
+            id: "synthetic-hp-constraint".into(),
+            level: 50,
+            value_set: req.loadout.value_set.clone(),
+            source: "synthetic test arithmetic; not game data".into(),
+            main_stat: BasicAttribute::Gengu,
+            damage_kind: AttributeDamageKind::Lunar,
+            qixue_multiplier: AttributeRatio {
+                numerator: 1,
+                denominator: 1,
+            },
+            constants: vec![],
+            conversions: vec![AttributeConversion {
+                from: BasicAttribute::Tizhi,
+                to: AttributeTarget::QixueAdditional,
+                numerator: 2,
+                denominator: 1,
+            }],
+        };
+        let composed = catalog
+            .compose_validated(&req.loadout, Some(&rules))
+            .unwrap();
+        let panel = composed.panel.as_ref().unwrap();
+        assert_eq!(composed.stats.qixue_additional, 10);
+        assert_eq!(panel.qixue_additional, 12);
+
+        constraints.stats.insert(
+            "qixue_additional".into(),
+            Bounds {
+                min: Some(12),
+                max: Some(12),
+            },
+        );
+        assert!(constraints.satisfied(&composed).unwrap());
+        assert!(!constraints.satisfied(&legacy).unwrap());
+        constraints.stats.get_mut("qixue_additional").unwrap().max = Some(11);
+        constraints.stats.get_mut("qixue_additional").unwrap().min = None;
+        assert!(!constraints.satisfied(&composed).unwrap());
+        assert_eq!(effective_value(&composed, "qixue").unwrap(), panel.qixue);
     }
 
     #[test]
